@@ -71,6 +71,7 @@ export default function StageCard({
         ) : failedImage !== stage.characterImage ? (
           <Image
             src={stage.characterImage}
+            unoptimized
             alt={stage.title}
             fill
             sizes="(max-width: 480px) 70vw, 320px"

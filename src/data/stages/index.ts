@@ -119,7 +119,7 @@ export const stages: Stage[] = [
     themeColor: "#A100FF",
 
     maxTurns: 7,
-    tabooCount: 5,
+    tabooCount: 6,
     endingCount: 3,
 
     isHidden: false,
