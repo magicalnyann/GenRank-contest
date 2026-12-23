@@ -68,6 +68,72 @@ export default function PlayPage() {
 
   const inputRef = useRef<HTMLInputElement>(null);
 
+    /* ========================================
+     스테이지별 BGM 자동 재생
+  ======================================== */
+
+  useEffect(() => {
+    if (!stage) return;
+
+    const audio = new Audio(
+      `/audio/bgm/st${stageId}bgm.mp3`
+    );
+
+    audio.loop = true;
+    audio.volume = 0.3;
+    audio.preload = "auto";
+
+    let disposed = false;
+
+    const removeListeners = () => {
+      window.removeEventListener("click", playBGM);
+      window.removeEventListener("touchend", playBGM);
+      window.removeEventListener("keydown", playBGM);
+    };
+
+    const playBGM = async () => {
+      if (disposed || !audio.paused) return;
+
+      try {
+        await audio.play();
+
+        removeListeners();
+      } catch {
+        // 브라우저 자동 재생 제한 시
+        // 사용자 입력 후 다시 재생
+      }
+    };
+
+    const handleError = () => {
+      removeListeners();
+
+      console.warn(
+        `STAGE ${stageId} BGM 파일을 확인하세요.`
+      );
+    };
+
+    audio.addEventListener("error", handleError);
+
+    window.addEventListener("click", playBGM);
+    window.addEventListener("touchend", playBGM);
+    window.addEventListener("keydown", playBGM);
+
+    void playBGM();
+
+    return () => {
+      disposed = true;
+
+      removeListeners();
+
+      audio.removeEventListener("error", handleError);
+
+      audio.pause();
+      audio.currentTime = 0;
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, [stageId, stage]);
+
   /* ========================================
      게임 상태 연결
   ======================================== */
@@ -323,8 +389,7 @@ export default function PlayPage() {
       </main>
     );
   }
-
-  /* ========================================
+    /* ========================================
      게임 화면
   ======================================== */
 
@@ -337,9 +402,52 @@ export default function PlayPage() {
         bg-[#100B25]
       "
     >
+      {/* 서버 연결 오류 토스트 */}
+
+      {error && !isSessionExpired && (
+        <div
+          role="alert"
+          className="
+            fixed left-1/2 z-[150]
+            flex w-[90%] max-w-[400px]
+            -translate-x-1/2
+            items-center justify-between
+            rounded-xl border-2 border-red-400
+            bg-[#100B25]/95
+            px-4 py-3
+            shadow-lg backdrop-blur-md
+          "
+          style={{
+            top: "max(16px, env(safe-area-inset-top))",
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <TriangleAlert size={22} color="#FF4060" />
+
+            <span className="text-sm font-bold text-white">
+              서버 연결 불가
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="
+              game-button rounded-lg
+              border-2 border-black
+              bg-[#00E5FF] px-3 py-2
+              text-xs font-black text-black
+            "
+          >
+            다시 연결
+          </button>
+        </div>
+      )}
+
       {/* ====================================
           스테이지 배경
       ==================================== */}
+
 
       <div
         className="absolute inset-0"
@@ -512,13 +620,10 @@ export default function PlayPage() {
         ================================== */}
 
         <div
-          className="
-            mt-4 rounded-xl
-            border-[3px] border-white
-            bg-[#100B25]/90
-            px-3 py-2
-            shadow-[0_4px_0_#100b19]
-          "
+            className="
+            mt-4 px-1
+            drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]
+            "
         >
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -646,7 +751,7 @@ export default function PlayPage() {
             min-h-[132px]
             rounded-2xl
             border-[3px] border-white
-            bg-[#100B25]/85
+            bg-[#100B25]/60
             px-5 pb-4 pt-6
             shadow-[0_5px_0_#100b19]
             backdrop-blur-sm
@@ -701,35 +806,6 @@ export default function PlayPage() {
 
           </div>
         </div>
-
-        {/* 오류 표시 */}
-
-        {error && (
-          <div
-            className="
-              mt-3 rounded-xl
-              border-2 border-red-400
-              bg-[#350C24]/95
-              px-4 py-3
-              text-sm text-white
-            "
-          >
-            <p>{error}</p>
-
-            {pendingMessage && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMessage("");
-                  void retryMessage();
-                }}
-                className="mt-2 font-black text-yellow-300"
-              >
-                다시 전송
-              </button>
-            )}
-          </div>
-        )}
 
         {/* ==================================
             플레이어 채팅 입력창
@@ -807,25 +883,7 @@ export default function PlayPage() {
             />
           </button>
         </form>
-
-           {/* 초기 연결 실패 시 재시도 */}
-
-        {error && !isLoading && !isPlaying &&
-          !isSessionExpired && !isFinished && (
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="
-                game-button mt-3 w-full
-                rounded-xl border-[3px]
-                border-black bg-[#00E5FF]
-                py-2 font-black text-black
-              "
-            >
-              다시 연결
-            </button>
-          )}
-      </section>
+        </section>
 
       {/* ====================================
           게임 포기 확인 팝업

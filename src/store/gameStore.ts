@@ -1205,14 +1205,26 @@ export const useGameStore = create<GameStore>(
 );
 
 /* ========================================
-   18. 캐릭터 이미지 경로
+   18. 캐릭터 감정별 이미지 경로
 ======================================== */
+
+const CHARACTER_IMAGE_MAP: Record<GameEmotion, string> = {
+  normal: "메인",
+  smile: "비웃음",
+  doubt: "째려보기",
+  angry: "분노",
+  surprised: "당황",
+  defeat: "함락",
+};
 
 export function getCharacterImagePath(
   stageId: StageId,
-  emotion: GameEmotion
+  emotion: GameEmotion = "normal"
 ): string {
-  return `/images/characters/stage${stageId}_${emotion}.png`;
+  const imageName =
+    CHARACTER_IMAGE_MAP[emotion] ?? "메인";
+
+  return `/images/characters/${stageId}_${imageName}.png`;
 }
 
 /* ========================================
