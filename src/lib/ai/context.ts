@@ -1,0 +1,187 @@
+import type { GameState as EngineState } from "@/lib/game/gameEngine";
+import type { GameChatMessage } from "@/store/gameStore";
+import type {
+  AICharacterData,
+  AICharacterStrategy,
+  AIChatMessage,
+  AIEmotion,
+  AIEndingContext,
+  AIGameContext,
+  AIQuizTriggerContext,
+  AIRebuttalContext,
+  AITabooContext,
+} from "@/types/ai";
+import type { QuizTrigger } from "@/types/quiz";
+import type {
+  StageCharacterData,
+  StageEnding,
+  StageRebuttal,
+  Taboo,
+} from "@/types/taboo";
+
+/* ========================================
+   최애뺏기! - AI 에게 넘길 데이터 만들기
+
+   페널티 수치, 엔딩 조건, 도감 정보처럼
+   판정에 필요 없는 값은 여기서 걸러낸다.
+======================================== */
+
+export function toAICharacterStrategy(
+  character: StageCharacterData
+): AICharacterStrategy {
+  const strategy: Partial<StageCharacterData["strategy"]> = {
+    ...character.strategy,
+  };
+
+  delete strategy.endings;
+
+  return strategy as AICharacterStrategy;
+}
+
+export function toAITabooContext(taboo: Taboo): AITabooContext {
+  return {
+    id: taboo.id,
+    title: taboo.title,
+    level: taboo.level,
+    eventType: taboo.eventType,
+    triggerDescription: taboo.triggerDescription,
+    triggerExamples: taboo.triggerExamples,
+    safeExamples: taboo.safeExamples,
+    npcReactions: taboo.npcReactions,
+    reactionGuide: taboo.reactionGuide,
+    emotion: taboo.emotion,
+    quizTriggerIds: taboo.quizTriggerIds,
+  };
+}
+
+function toAIRebuttalContext(rebuttal: StageRebuttal): AIRebuttalContext {
+  return {
+    id: rebuttal.id,
+    title: rebuttal.title,
+    triggerDescription: rebuttal.triggerDescription,
+    triggerExamples: rebuttal.triggerExamples,
+    safeExamples: rebuttal.safeExamples,
+    npcReactions: rebuttal.npcReactions,
+    reactionGuide: rebuttal.reactionGuide,
+    emotion: rebuttal.emotion,
+  };
+}
+
+function toAIQuizTriggerContext(trigger: QuizTrigger): AIQuizTriggerContext {
+  return {
+    id: trigger.id,
+    stageId: trigger.stageId,
+    tabooId: trigger.tabooId,
+    title: trigger.title,
+    category: trigger.category,
+    keywords: trigger.keywords,
+    topicKeywords: trigger.topicKeywords,
+    provocationKeywords: trigger.provocationKeywords,
+    npcReaction: trigger.npcReaction,
+  };
+}
+
+export function toAICharacterData(
+  character: StageCharacterData,
+  quizTriggers: QuizTrigger[],
+  options: { quizEnabled: boolean }
+): AICharacterData {
+  /* 우선순위가 높은 역린이 목록 위쪽에 오도록 정렬한다. */
+  const taboos = character.taboos
+    .filter((taboo) => options.quizEnabled || taboo.eventType !== "quiz")
+    .sort((a, b) => b.priority - a.priority)
+    .map(toAITabooContext);
+
+  return {
+    strategy: toAICharacterStrategy(character),
+    taboos,
+    rebuttals: character.rebuttals.map(toAIRebuttalContext),
+    quizTriggers: options.quizEnabled
+      ? quizTriggers.map(toAIQuizTriggerContext)
+      : [],
+  };
+}
+
+export function toAIEndingContext(ending: StageEnding): AIEndingContext {
+  return {
+    id: ending.id,
+    type: ending.type,
+    title: ending.title,
+    description: ending.description,
+    aiDialogueGuide: ending.aiDialogueGuide,
+    dialogueExamples: ending.dialogueExamples,
+    emotion: ending.emotion,
+  };
+}
+
+/* ========================================
+   게임 진행 상태
+
+   turnInProgress: 아직 판정하지 않은 턴을 진행 중이면 true.
+   currentTurn 에 그 턴의 번호가 들어간다.
+======================================== */
+
+export function buildGameContext(
+  state: EngineState,
+  character: StageCharacterData,
+  currentEmotion: AIEmotion,
+  options: { turnInProgress: boolean }
+): AIGameContext {
+  const decisions = state.turns.map((turn) => turn.analysis.decision);
+
+  const unique = (values: string[]) => [...new Set(values)];
+
+  return {
+    stageId: state.stageId,
+    currentTurn: state.currentTurn + (options.turnInProgress ? 1 : 0),
+    remainingTurns: state.remainingTurns,
+    maxTurns: character.strategy.maxTurns,
+    persuasion: state.persuasion,
+    brandLoyalty: character.strategy.brandLoyalty,
+    currentEmotion,
+    triggeredTabooIds: state.history.map((item) => item.tabooId),
+
+    triggeredRebuttalIds: unique(
+      decisions.flatMap((decision) =>
+        decision.type === "rebuttal" && decision.rebuttalId
+          ? [decision.rebuttalId]
+          : []
+      )
+    ),
+
+    quizUsed: state.quizUsed,
+
+    triggeredQuizIds: unique(
+      decisions.flatMap((decision) =>
+        decision.type === "quiz" ? [decision.quizTriggerId] : []
+      )
+    ),
+
+    previousArguments: state.turns
+      .map((turn) => turn.analysis.argumentSummary)
+      .filter(Boolean),
+
+    discoveredClues: unique(
+      state.turns.flatMap((turn) =>
+        turn.analysis.discoveredClue ? [turn.analysis.discoveredClue] : []
+      )
+    ),
+  };
+}
+
+/* 화면용 대화 기록 → AI 용 대화 기록.
+   첫 등장 대사는 0턴, 이후 플레이어 발언마다 턴이 1씩 늘어난다. */
+export function toAIHistory(conversation: GameChatMessage[]): AIChatMessage[] {
+  let turn = 0;
+
+  return conversation.map((message) => {
+    if (message.role === "player") turn += 1;
+
+    return {
+      role: message.role === "player" ? "user" : "assistant",
+      content: message.content,
+      turn,
+      ...(message.emotion ? { emotion: message.emotion } : {}),
+    };
+  });
+}

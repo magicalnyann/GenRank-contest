@@ -1,0 +1,301 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buildAnalysisJsonSchema,
+  getAnalysisChoices,
+  parseAnalysis,
+  parseEnding,
+  parseOpening,
+} from "@/lib/ai/schema";
+import { AIError } from "@/lib/ai/types";
+
+import { analysisRequest } from "../helpers/stage";
+
+/* 모델이 돌려주는 형태(한 단계로 펼친 JSON) */
+function output(overrides: Record<string, unknown>) {
+  return {
+    rationale: "근거",
+    argumentSummary: "요약",
+    decisionType: "normal",
+    invalidReason: null,
+    tabooId: null,
+    quizTriggerId: null,
+    rebuttalId: null,
+    persuasionGrade: null,
+    isRepeatedArgument: false,
+    matchedHiddenWeakness: false,
+    emotion: "normal",
+    voice: "기본",
+    npcMessage: "그래서요?",
+    discoveredClue: null,
+    ...overrides,
+  };
+}
+
+function expectInvalid(run: () => unknown) {
+  try {
+    run();
+  } catch (error) {
+    expect(error).toBeInstanceOf(AIError);
+    expect((error as AIError).failure).toBe("INVALID_RESPONSE");
+
+    return;
+  }
+
+  throw new Error("오류가 발생해야 합니다.");
+}
+
+describe("parseAnalysis", () => {
+  const request = analysisRequest({ quizEnabled: false });
+  const quizRequest = analysisRequest({ quizEnabled: true });
+
+  it("normal 판정을 조립한다", () => {
+    const { analysis, voice } = parseAnalysis(
+      output({
+        persuasionGrade: "veryEffective",
+        matchedHiddenWeakness: true,
+        voice: "긍정",
+        npcMessage: "  …그건 좀 궁금하네요.  ",
+        discoveredClue: " 트로피 83개 ",
+      }),
+      request
+    );
+
+    expect(analysis.decision).toEqual({
+      type: "normal",
+      persuasionGrade: "veryEffective",
+      isRepeatedArgument: false,
+      matchedHiddenWeakness: true,
+    });
+    expect(analysis.npcMessage).toBe("…그건 좀 궁금하네요.");
+    expect(analysis.discoveredClue).toBe("트로피 83개");
+    expect(voice).toBe("긍정");
+  });
+
+  it("normal 인데 등급이 없으면 거부한다", () => {
+    expectInvalid(() => parseAnalysis(output({}), request));
+  });
+
+  it("대사가 비어 있으면 거부한다", () => {
+    expectInvalid(() =>
+      parseAnalysis(
+        output({ persuasionGrade: "neutral", npcMessage: "   " }),
+        request
+      )
+    );
+  });
+
+  it("알 수 없는 표정이나 판정 종류는 거부한다", () => {
+    expectInvalid(() =>
+      parseAnalysis(
+        output({ persuasionGrade: "neutral", emotion: "happy" }),
+        request
+      )
+    );
+    expectInvalid(() =>
+      parseAnalysis(output({ decisionType: "win" }), request)
+    );
+  });
+
+  it("알 수 없는 음성은 버리고 나머지는 받는다", () => {
+    const { voice, analysis } = parseAnalysis(
+      output({ persuasionGrade: "neutral", voice: "함성" }),
+      request
+    );
+
+    expect(voice).toBeUndefined();
+    expect(analysis.decision.type).toBe("normal");
+  });
+
+  it("역린 ID 를 확인한다", () => {
+    const { analysis } = parseAnalysis(
+      output({ decisionType: "taboo", tabooId: "S05_T03" }),
+      request
+    );
+
+    expect(analysis.decision).toEqual({ type: "taboo", tabooId: "S05_T03" });
+
+    expectInvalid(() =>
+      parseAnalysis(output({ decisionType: "taboo", tabooId: "S01_T01" }), request)
+    );
+    expectInvalid(() =>
+      parseAnalysis(output({ decisionType: "taboo", tabooId: null }), request)
+    );
+  });
+
+  it("목록에 없는 반박 ID 는 새 유형(null)으로 본다", () => {
+    const known = parseAnalysis(
+      output({ decisionType: "rebuttal", rebuttalId: "S05_R02" }),
+      request
+    );
+    const unknown = parseAnalysis(
+      output({ decisionType: "rebuttal", rebuttalId: "S05_R99" }),
+      request
+    );
+
+    expect(known.analysis.decision).toEqual({
+      type: "rebuttal",
+      rebuttalId: "S05_R02",
+    });
+    expect(unknown.analysis.decision).toEqual({
+      type: "rebuttal",
+      rebuttalId: null,
+    });
+  });
+
+  it("invalid 판정은 사유가 없으면 irrelevantInput 이다", () => {
+    const { analysis } = parseAnalysis(
+      output({ decisionType: "invalid" }),
+      request
+    );
+
+    expect(analysis.decision).toEqual({
+      type: "invalid",
+      reason: "irrelevantInput",
+    });
+  });
+
+  describe("퀴즈", () => {
+    it("퀴즈가 꺼져 있으면 퀴즈 역린을 고를 수 없다", () => {
+      expect(getAnalysisChoices(request).quizAllowed).toBe(false);
+      expect(getAnalysisChoices(request).tabooIds).not.toContain("S05_T06");
+
+      expectInvalid(() =>
+        parseAnalysis(
+          output({ decisionType: "quiz", quizTriggerId: "Q01" }),
+          request
+        )
+      );
+      expectInvalid(() =>
+        parseAnalysis(
+          output({ decisionType: "taboo", tabooId: "S05_T06" }),
+          request
+        )
+      );
+    });
+
+    it("퀴즈가 켜져 있으면 트리거가 가리키는 역린으로 조립한다", () => {
+      const { analysis } = parseAnalysis(
+        output({ decisionType: "quiz", quizTriggerId: "Q03", tabooId: null }),
+        quizRequest
+      );
+
+      expect(analysis.decision).toEqual({
+        type: "quiz",
+        tabooId: "S05_T06",
+        quizTriggerId: "Q03",
+      });
+    });
+
+    it("taboo 로 답했어도 퀴즈 역린이면 퀴즈 판정으로 바꾼다", () => {
+      const { analysis } = parseAnalysis(
+        output({
+          decisionType: "taboo",
+          tabooId: "S05_T06",
+          quizTriggerId: "Q01",
+        }),
+        quizRequest
+      );
+
+      expect(analysis.decision.type).toBe("quiz");
+    });
+
+    it("퀴즈 역린인데 트리거가 없으면 거부한다", () => {
+      expectInvalid(() =>
+        parseAnalysis(
+          output({ decisionType: "taboo", tabooId: "S05_T06" }),
+          quizRequest
+        )
+      );
+    });
+
+    it("일반 역린에 퀴즈 트리거가 섞여 와도 일반 역린이다", () => {
+      const { analysis } = parseAnalysis(
+        output({
+          decisionType: "taboo",
+          tabooId: "S05_T03",
+          quizTriggerId: "Q01",
+        }),
+        quizRequest
+      );
+
+      expect(analysis.decision).toEqual({ type: "taboo", tabooId: "S05_T03" });
+    });
+
+    it("이미 퀴즈를 쓴 판에서는 다시 고를 수 없다", () => {
+      const used = analysisRequest({ quizEnabled: true, quizUsed: true });
+
+      expect(getAnalysisChoices(used).quizAllowed).toBe(false);
+
+      expectInvalid(() =>
+        parseAnalysis(
+          output({ decisionType: "quiz", quizTriggerId: "Q01" }),
+          used
+        )
+      );
+    });
+  });
+});
+
+describe("buildAnalysisJsonSchema", () => {
+  it("모든 필드를 필수로 두고 추가 필드를 막는다", () => {
+    const schema = buildAnalysisJsonSchema(
+      getAnalysisChoices(analysisRequest({ quizEnabled: true }))
+    ) as {
+      properties: Record<string, unknown>;
+      required: string[];
+      additionalProperties: boolean;
+    };
+
+    expect(schema.required).toEqual(Object.keys(schema.properties));
+    expect(schema.additionalProperties).toBe(false);
+  });
+
+  it("고를 수 없는 판정과 ID 는 스키마에서 뺀다", () => {
+    const off = buildAnalysisJsonSchema(
+      getAnalysisChoices(analysisRequest({ quizEnabled: false }))
+    ) as { properties: Record<string, Record<string, unknown>> };
+
+    const on = buildAnalysisJsonSchema(
+      getAnalysisChoices(analysisRequest({ quizEnabled: true }))
+    ) as { properties: Record<string, Record<string, unknown>> };
+
+    expect(off.properties.decisionType?.enum).not.toContain("quiz");
+    expect(off.properties.quizTriggerId?.type).toBe("null");
+    expect(JSON.stringify(off.properties.tabooId)).not.toContain("S05_T06");
+
+    expect(on.properties.decisionType?.enum).toContain("quiz");
+    expect(JSON.stringify(on.properties.quizTriggerId)).toContain("Q09");
+    expect(JSON.stringify(on.properties.tabooId)).toContain("S05_T06");
+  });
+});
+
+describe("parseOpening / parseEnding", () => {
+  it("첫 대사를 검증한다", () => {
+    expect(
+      parseOpening({ emotion: "smile", voice: "비웃음", npcMessage: "풉." })
+    ).toEqual({ emotion: "smile", voice: "비웃음", npcMessage: "풉." });
+
+    expectInvalid(() => parseOpening({ emotion: "smile", npcMessage: "" }));
+    expectInvalid(() => parseOpening("풉."));
+  });
+
+  it("엔딩 지문은 빈 줄을 빼고 최대 6줄까지 받는다", () => {
+    const scene = parseEnding({
+      narration: ["  첫 줄  ", "", ...Array(10).fill("줄")],
+      emotion: "defeat",
+      voice: "항복",
+      npcMessage: "…알았어요.",
+    });
+
+    expect(scene.narration).toHaveLength(6);
+    expect(scene.narration[0]).toBe("첫 줄");
+  });
+
+  it("엔딩 지문이 없어도 대사만으로 받는다", () => {
+    const scene = parseEnding({ emotion: "normal", npcMessage: "됐어요." });
+
+    expect(scene.narration).toEqual([]);
+    expect(scene.voice).toBeUndefined();
+  });
+});
