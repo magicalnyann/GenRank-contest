@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { totalTaboos } from "@/data/stages";
@@ -18,57 +18,66 @@ import {
 ======================================== */
 
 export default function TabooCollectionPage() {
-  /*const totalTaboos = 35;*/
   const discoveredCount = 0;
 
   const [isMuted, setIsMuted] = useState(false);
 
-  const audioRef = useRef<HTMLAudioElement>(null);
-
   /* ========================================
-     배경음악
+     공용 BGM 음소거 상태 동기화
   ======================================== */
 
   useEffect(() => {
-    const audio = audioRef.current;
+    const audio = document.getElementById(
+      "menu-bgm"
+    ) as HTMLAudioElement | null;
 
     if (!audio) return;
 
-    audio.volume = 0.4;
-
-    const playBGM = () => {
-      if (audio.paused) {
-        audio.play().catch(() => {});
-      }
+    const syncMute = () => {
+      setIsMuted(audio.muted);
     };
 
-    playBGM();
+    syncMute();
 
-    window.addEventListener("pointerdown", playBGM);
-    window.addEventListener("keydown", playBGM);
+    audio.addEventListener(
+      "volumechange",
+      syncMute
+    );
 
     return () => {
-      audio.pause();
-
-      window.removeEventListener("pointerdown", playBGM);
-      window.removeEventListener("keydown", playBGM);
+      audio.removeEventListener(
+        "volumechange",
+        syncMute
+      );
     };
   }, []);
 
-  /* 음소거 */
+  /* ========================================
+     공용 BGM 음소거 버튼
+  ======================================== */
 
   const handleToggleSound = () => {
-    const audio = audioRef.current;
+    const audio = document.getElementById(
+      "menu-bgm"
+    ) as HTMLAudioElement | null;
 
     if (!audio) return;
 
-    audio.muted = !isMuted;
-    setIsMuted(!isMuted);
+    audio.muted = !audio.muted;
+
+    setIsMuted(audio.muted);
+
+    if (!audio.muted && audio.paused) {
+      void audio.play().catch(() => {});
+    }
   };
 
   /* 수집 진행률 */
 
-  const progress = (discoveredCount / totalTaboos) * 100;
+  const progress =
+    totalTaboos > 0
+      ? (discoveredCount / totalTaboos) * 100
+      : 0;
 
   return (
     <main
@@ -82,16 +91,6 @@ export default function TabooCollectionPage() {
           "linear-gradient(180deg, #FF245F 0%, #E00057 35%, #92003F 70%, #390020 100%)",
       }}
     >
-      {/* 배경음악 */}
-
-      <audio
-        ref={audioRef}
-        src="/audio/bgm/level_select.mp3"
-        autoPlay
-        loop
-        preload="auto"
-      />
-
       {/* 방사형 배경 */}
 
       <div
@@ -136,7 +135,10 @@ export default function TabooCollectionPage() {
               active:translate-y-1
             "
           >
-            <ArrowLeft size={28} strokeWidth={4} />
+            <ArrowLeft
+              size={28}
+              strokeWidth={4}
+            />
           </Link>
 
           {/* 도감 제목 */}
@@ -175,7 +177,9 @@ export default function TabooCollectionPage() {
           <button
             type="button"
             onClick={handleToggleSound}
-            aria-label={isMuted ? "소리 켜기" : "소리 끄기"}
+            aria-label={
+              isMuted ? "소리 켜기" : "소리 끄기"
+            }
             aria-pressed={isMuted}
             className="
               game-button flex h-12 w-12
@@ -188,9 +192,15 @@ export default function TabooCollectionPage() {
             "
           >
             {isMuted ? (
-              <VolumeX size={26} strokeWidth={3} />
+              <VolumeX
+                size={26}
+                strokeWidth={3}
+              />
             ) : (
-              <Volume2 size={26} strokeWidth={3} />
+              <Volume2
+                size={26}
+                strokeWidth={3}
+              />
             )}
           </button>
 
@@ -234,7 +244,6 @@ export default function TabooCollectionPage() {
               </span>
 
             </div>
-
           </div>
 
           {/* 프로그레스 바 */}
@@ -267,7 +276,7 @@ export default function TabooCollectionPage() {
 
       {/* ========================================
           역린 카드 목록
-          가로 3열 / 세로형 2:3 / 전체 35장
+          가로 3열 / 세로형 2:3
       ======================================== */}
 
       <section
@@ -312,12 +321,16 @@ function TabooCard({ number }: TabooCardProps) {
       aria-label={`미발견 역린 ${number}번`}
       onClick={() => setShaking(true)}
       animate={{
-        x: shaking ? [0, -5, 5, -4, 4, 0] : 0,
+        x: shaking
+          ? [0, -5, 5, -4, 4, 0]
+          : 0,
       }}
       transition={{
         duration: 0.3,
       }}
-      onAnimationComplete={() => setShaking(false)}
+      onAnimationComplete={() =>
+        setShaking(false)
+      }
       className="
         relative flex aspect-[2/3] w-full
         flex-col items-center justify-between
@@ -331,7 +344,6 @@ function TabooCard({ number }: TabooCardProps) {
           "linear-gradient(145deg, #303054 0%, #17172F 50%, #101023 100%)",
       }}
     >
-
       {/* 핫핑크 내부 테두리 */}
 
       <div

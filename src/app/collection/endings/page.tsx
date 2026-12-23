@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 
@@ -22,52 +22,62 @@ export default function EndingCollectionPage() {
 
   const [isMuted, setIsMuted] = useState(false);
 
-  const audioRef = useRef<HTMLAudioElement>(null);
-
   /* ========================================
-     배경음악
+     공용 BGM 음소거 상태 동기화
   ======================================== */
 
   useEffect(() => {
-    const audio = audioRef.current;
+    const audio = document.getElementById(
+      "menu-bgm"
+    ) as HTMLAudioElement | null;
 
     if (!audio) return;
 
-    audio.volume = 0.4;
-
-    const playBGM = () => {
-      if (audio.paused) {
-        audio.play().catch(() => {});
-      }
+    const syncMute = () => {
+      setIsMuted(audio.muted);
     };
 
-    playBGM();
+    syncMute();
 
-    window.addEventListener("pointerdown", playBGM);
-    window.addEventListener("keydown", playBGM);
+    audio.addEventListener(
+      "volumechange",
+      syncMute
+    );
 
     return () => {
-      audio.pause();
-
-      window.removeEventListener("pointerdown", playBGM);
-      window.removeEventListener("keydown", playBGM);
+      audio.removeEventListener(
+        "volumechange",
+        syncMute
+      );
     };
   }, []);
 
-  /* 음소거 */
+  /* ========================================
+     공용 BGM 음소거 버튼
+  ======================================== */
 
   const handleToggleSound = () => {
-    const audio = audioRef.current;
+    const audio = document.getElementById(
+      "menu-bgm"
+    ) as HTMLAudioElement | null;
 
     if (!audio) return;
 
-    audio.muted = !isMuted;
-    setIsMuted(!isMuted);
+    audio.muted = !audio.muted;
+
+    setIsMuted(audio.muted);
+
+    if (!audio.muted && audio.paused) {
+      void audio.play().catch(() => {});
+    }
   };
 
-  /* 수집 진행률 */
+  /* ========================================
+     수집 진행률
+  ======================================== */
 
-  const progress = (discoveredCount / totalEndings) * 100;
+  const progress =
+    (discoveredCount / totalEndings) * 100;
 
   return (
     <main
@@ -81,16 +91,6 @@ export default function EndingCollectionPage() {
           "linear-gradient(180deg, #A240FF 0%, #7600DB 35%, #480093 70%, #21003D 100%)",
       }}
     >
-      {/* 배경음악 */}
-
-      <audio
-        ref={audioRef}
-        src="/audio/bgm/level_select.mp3"
-        autoPlay
-        loop
-        preload="auto"
-      />
-
       {/* 방사형 배경 */}
 
       <div
@@ -135,12 +135,16 @@ export default function EndingCollectionPage() {
               active:translate-y-1
             "
           >
-            <ArrowLeft size={28} strokeWidth={4} />
+            <ArrowLeft
+              size={28}
+              strokeWidth={4}
+            />
           </Link>
 
           {/* 도감 제목 */}
 
           <div className="flex flex-col items-center">
+
             <h1
               className="
                 text-[clamp(24px,7vw,34px)]
@@ -165,6 +169,7 @@ export default function EndingCollectionPage() {
             >
               ENDING COLLECTION
             </span>
+
           </div>
 
           {/* 사운드 버튼 */}
@@ -172,7 +177,9 @@ export default function EndingCollectionPage() {
           <button
             type="button"
             onClick={handleToggleSound}
-            aria-label={isMuted ? "소리 켜기" : "소리 끄기"}
+            aria-label={
+              isMuted ? "소리 켜기" : "소리 끄기"
+            }
             aria-pressed={isMuted}
             className="
               game-button flex h-12 w-12
@@ -185,11 +192,18 @@ export default function EndingCollectionPage() {
             "
           >
             {isMuted ? (
-              <VolumeX size={26} strokeWidth={3} />
+              <VolumeX
+                size={26}
+                strokeWidth={3}
+              />
             ) : (
-              <Volume2 size={26} strokeWidth={3} />
+              <Volume2
+                size={26}
+                strokeWidth={3}
+              />
             )}
           </button>
+
         </div>
 
         {/* ========================================
@@ -206,6 +220,7 @@ export default function EndingCollectionPage() {
           <div className="mb-2 flex items-center justify-between">
 
             <div className="flex items-center gap-2">
+
               <Clapperboard
                 size={23}
                 color="#FFD700"
@@ -215,9 +230,11 @@ export default function EndingCollectionPage() {
               <span className="text-base font-black text-white">
                 엔딩 수집
               </span>
+
             </div>
 
             <div className="flex items-center gap-2">
+
               <span className="text-xl font-black text-yellow-300">
                 {discoveredCount}
               </span>
@@ -225,6 +242,7 @@ export default function EndingCollectionPage() {
               <span className="font-black text-white">
                 / {totalEndings}
               </span>
+
             </div>
           </div>
 
@@ -252,6 +270,7 @@ export default function EndingCollectionPage() {
               }}
             />
           </div>
+
         </div>
       </header>
 
@@ -268,6 +287,7 @@ export default function EndingCollectionPage() {
         "
       >
         <div className="grid grid-cols-3 gap-3">
+
           {Array.from(
             { length: totalEndings },
             (_, index) => (
@@ -277,6 +297,7 @@ export default function EndingCollectionPage() {
               />
             )
           )}
+
         </div>
       </section>
     </main>
@@ -300,12 +321,16 @@ function EndingCard({ number }: EndingCardProps) {
       aria-label={`미획득 엔딩 ${number}번`}
       onClick={() => setShaking(true)}
       animate={{
-        x: shaking ? [0, -5, 5, -4, 4, 0] : 0,
+        x: shaking
+          ? [0, -5, 5, -4, 4, 0]
+          : 0,
       }}
       transition={{
         duration: 0.3,
       }}
-      onAnimationComplete={() => setShaking(false)}
+      onAnimationComplete={() =>
+        setShaking(false)
+      }
       className="
         relative flex aspect-[2/3] w-full
         flex-col items-center justify-between
