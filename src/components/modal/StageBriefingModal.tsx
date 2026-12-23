@@ -12,7 +12,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { motion } from "motion/react";
-import type { Stage } from "@/types/game";
+import type { GenRankData, Stage } from "@/types/game";
 
 interface StageBriefingModalProps {
   stage: Stage;
@@ -32,7 +32,38 @@ export default function StageBriefingModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [imageError, setImageError] = useState(false);
 
-  const genRank = stage.genRank;
+  /* 서버가 GenRank.com 에서 받아 둔 실제 추천 데이터 */
+  const [liveGenRank, setLiveGenRank] = useState<{
+    stageId: number;
+    data: GenRankData;
+  } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(`/api/genrank/${stage.id}`, { signal: controller.signal })
+      .then((response) => response.json())
+      .then((body) => {
+        if (body?.success && body.data?.genRank) {
+          setLiveGenRank({
+            stageId: stage.id,
+            data: body.data.genRank,
+          });
+        }
+      })
+      .catch(() => {
+        // 받아 오지 못하면 "연동 대기 중" 표시를 그대로 둔다.
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [stage.id]);
+
+  const genRank =
+    liveGenRank?.stageId === stage.id
+      ? liveGenRank.data
+      : stage.genRank;
 
   useEffect(() => {
     const dialog = dialogRef.current;
