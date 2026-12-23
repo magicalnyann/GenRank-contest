@@ -9,6 +9,11 @@ import type {
 } from "@/types/ai";
 
 import type { StageId } from "@/types/game";
+import type {
+  QuizSession,
+  QuizResult,
+  QuizChoice,
+} from "@/types/quiz";
 import type { EndingType } from "@/types/taboo";
 
 /* ========================================
@@ -102,7 +107,11 @@ export interface GameServerResponse
 
   triggeredTabooIds: string[];
 
-  quizUsed: boolean;
+    quizUsed: boolean;
+
+  quizSession?: QuizSession | null;
+
+  quizResult?: QuizResult | null;
 
   endingNarration?: string[];
 }
@@ -184,11 +193,27 @@ interface GameState {
 
   isNewDiscovery: boolean;
 
-  /* 퀴즈 */
+    /* 퀴즈 */
 
   quizTriggerId: string | null;
 
   quizUsed: boolean;
+
+  quizPhase:
+    | "idle"
+    | "ready"
+    | "playing"
+    | "finished";
+
+  quizSession: QuizSession | null;
+
+  quizResult: QuizResult | null;
+
+  quizBusy: boolean;
+
+  quizError: string | null;
+
+  quizPending: QuizRequest | null;
 
   /* 엔딩 */
 
@@ -222,6 +247,17 @@ interface GameState {
 ======================================== */
 
 interface GameActions {
+  /* 퀴즈 시작 */
+  startQuiz: () => Promise<void>;
+
+  /* 퀴즈 답안 제출 */
+  submitQuizAnswer: (
+    choice: QuizChoice | null
+  ) => Promise<void>;
+
+  /* 퀴즈 종료 및 대화 복귀 */
+  finishQuiz: () => Promise<void>;
+
   startGame: (stageId: StageId) => Promise<void>;
 
   sendMessage: (message: string) => Promise<void>;
@@ -307,6 +343,18 @@ const createInitialState = (): GameState => ({
   quizTriggerId: null,
 
   quizUsed: false,
+
+  quizPhase: "idle",
+
+  quizSession: null,
+
+  quizResult: null,
+
+  quizBusy: false,
+
+  quizError: null,
+
+  quizPending: null,
 
   endingId: null,
 
@@ -546,10 +594,32 @@ export const useGameStore = create<GameStore>(
     ...createInitialState(),
 
     /* ====================================
+       퀴즈 시작
+    ==================================== */
+
+    startQuiz: () =>
+      runQuiz("quiz_start"),
+
+    /* ====================================
+       퀴즈 답안 제출
+    ==================================== */
+
+    submitQuizAnswer: (choice) =>
+      runQuiz("quiz_answer", choice),
+
+    /* ====================================
+       퀴즈 종료 및 대화 복귀
+    ==================================== */
+
+    finishQuiz: () =>
+      runQuiz("quiz_continue"),
+
+    /* ====================================
        게임 시작
     ==================================== */
 
     startGame: async (stageId) => {
+
       if (get().isLoading) return;
 
       const version = ++requestVersion;
@@ -771,6 +841,24 @@ export const useGameStore = create<GameStore>(
         return;
       }
 
+     /* 퀴즈 상태 확인 */
+
+      const quiz = readQuiz(response);
+
+    /* 동일 게임 내 퀴즈 중복 발동 방지 */
+
+      if (
+        quiz.quizPhase === "ready" &&
+        state.quizUsed &&
+        state.sessionId === response.sessionId
+      ) {
+        throw new Error(
+          "이미 참여한 퀴즈입니다."
+        );
+      }
+
+      /* 캐릭터 보이스 선택 */
+
       const selectedVoice =
         response.voice ??
         DEFAULT_VOICE_MAP[response.emotion];
@@ -832,7 +920,20 @@ export const useGameStore = create<GameStore>(
         quizTriggerId:
           response.quizTriggerId,
 
-        quizUsed: response.quizUsed,
+                ...quiz,
+
+        quizBusy: false,
+
+        quizError: null,
+
+        quizPending: null,
+
+        quizUsed:
+          response.quizUsed ||
+          (
+            state.sessionId === response.sessionId &&
+            state.quizUsed
+          ),
 
         endingId: response.endingId,
 
@@ -1210,8 +1311,8 @@ export const useGameStore = create<GameStore>(
 
 const CHARACTER_IMAGE_MAP: Record<GameEmotion, string> = {
   normal: "메인",
-  smile: "비웃음",
-  doubt: "째려보기",
+  smile: "미소",
+  doubt: "의심",
   angry: "분노",
   surprised: "당황",
   defeat: "함락",
@@ -1221,8 +1322,13 @@ export function getCharacterImagePath(
   stageId: StageId,
   emotion: GameEmotion = "normal"
 ): string {
-  const imageName =
-    CHARACTER_IMAGE_MAP[emotion] ?? "메인";
+  let imageName = CHARACTER_IMAGE_MAP[emotion] ?? "메인";
+
+  // STAGE 05 음침녀 전용 이미지
+  if (stageId === 5) {
+    if (emotion === "smile") imageName = "비웃음";
+    if (emotion === "doubt") imageName = "째려보기";
+  }
 
   return `/images/characters/${stageId}_${imageName}.png`;
 }
@@ -1250,4 +1356,399 @@ export function isGameFinished(
     status === "failure" ||
     status === "specialEnding"
   );
+}
+
+/* ========================================
+   21. 퀴즈 API 요청 타입
+======================================== */
+
+type QuizAction =
+  | "quiz_start"
+  | "quiz_answer"
+  | "quiz_continue";
+
+interface QuizRequest {
+  action: QuizAction;
+
+  requestId: string;
+
+  sessionId: string;
+
+  stageId: StageId;
+
+  triggerId: string;
+
+  quizSessionId?: string;
+
+  questionId?: string;
+
+  selectedAnswer?: QuizChoice | null;
+}
+
+/* ========================================
+   22. 퀴즈 서버 응답 처리
+======================================== */
+
+function readQuiz(
+  response: GameServerResponse
+) {
+  /* 일반 대화 상태 */
+
+  if (response.gameStatus !== "quiz") {
+    return {
+      quizPhase: "idle" as const,
+      quizSession: null,
+      quizResult: null,
+    };
+  }
+
+  /* 스테이지 및 트리거 검증 */
+
+  if (
+    response.stageId !== 5 ||
+    !response.quizTriggerId
+  ) {
+    throw new Error(
+      "퀴즈 발동 정보가 누락되었습니다."
+    );
+  }
+
+  const quiz = response.quizSession;
+
+  const result =
+    response.quizResult ?? null;
+
+  /* NPC 도발 및 도전 대기 */
+
+  if (
+    !quiz &&
+    !result &&
+    !response.quizUsed
+  ) {
+    return {
+      quizPhase: "ready" as const,
+      quizSession: null,
+      quizResult: null,
+    };
+  }
+
+  /* 퀴즈 세션 검증 */
+
+  if (
+    !quiz ||
+    !quiz.sessionId ||
+    !response.quizUsed ||
+    quiz.stageId !== response.stageId ||
+    quiz.triggerId !== response.quizTriggerId ||
+    !Array.isArray(quiz.questions) ||
+    quiz.questions.length === 0 ||
+    !Array.isArray(quiz.answers)
+  ) {
+    throw new Error(
+      "퀴즈 세션이 일치하지 않습니다."
+    );
+  }
+
+  /* 퀴즈 종료 */
+
+  if (
+    quiz.status === "finished" &&
+    result &&
+    result.sessionId === quiz.sessionId &&
+    result.category === quiz.category &&
+    result.totalCount === quiz.questions.length &&
+    result.details?.length === result.totalCount &&
+    result.reward
+  ) {
+    return {
+      quizPhase: "finished" as const,
+      quizSession: quiz,
+      quizResult: result,
+    };
+  }
+
+  /* 퀴즈 진행 */
+
+  if (
+    quiz.status === "playing" &&
+    !result &&
+    Number.isInteger(quiz.currentIndex) &&
+    quiz.questions[quiz.currentIndex]
+      ?.options?.length === 4 &&
+    Number.isFinite(quiz.expiresAt) &&
+    quiz.timeLimit > 0
+  ) {
+    return {
+      quizPhase: "playing" as const,
+      quizSession: quiz,
+      quizResult: null,
+    };
+  }
+
+  throw new Error(
+    "문제 또는 채점 결과를 확인할 수 없습니다."
+  );
+}
+
+/* ========================================
+   23. 퀴즈 실행 및 서버 연동
+======================================== */
+
+async function runQuiz(
+  action: QuizAction,
+  choice?: QuizChoice | null
+) {
+  const { getState, setState } =
+    useGameStore;
+
+  const state = getState();
+
+  const quiz = state.quizSession;
+
+  /* 실행 가능 여부 검사 */
+
+  if (
+    state.gameStatus !== "quiz" ||
+    state.stageId !== 5 ||
+    !state.sessionId ||
+    !state.quizTriggerId ||
+    state.isSessionExpired ||
+    state.isLoading ||
+    state.isRestoring ||
+    state.quizBusy
+  ) {
+    return;
+  }
+
+  /* 다른 요청과 충돌 방지 */
+
+  if (
+    state.quizPending &&
+    state.quizPending.action !== action
+  ) {
+    return;
+  }
+
+  /* 중복 퀴즈 발동 방지 */
+
+  if (
+    action === "quiz_start" &&
+    (
+      state.quizPhase !== "ready" ||
+      state.quizUsed
+    )
+  ) {
+    return;
+  }
+
+  /* 답안 제출 가능 여부 */
+
+  if (
+    action === "quiz_answer" &&
+    (
+      state.quizPhase !== "playing" ||
+      !quiz ||
+      choice === undefined
+    )
+  ) {
+    return;
+  }
+
+  /* 결과 확인 가능 여부 */
+
+  if (
+    action === "quiz_continue" &&
+    state.quizPhase !== "finished"
+  ) {
+    return;
+  }
+
+  /* API 요청 데이터 */
+
+  const request: QuizRequest =
+    state.quizPending ?? {
+      action,
+
+      requestId: generateRequestId(),
+
+      sessionId: state.sessionId,
+
+      stageId: state.stageId,
+
+      triggerId: state.quizTriggerId,
+
+      quizSessionId: quiz?.sessionId,
+
+      ...(action === "quiz_answer" && quiz
+        ? {
+            questionId:
+              quiz.questions[
+                quiz.currentIndex
+              ].id,
+
+            selectedAnswer:
+              quiz.expiresAt !== null &&
+              Date.now() >= quiz.expiresAt
+                ? null
+                : choice,
+          }
+        : {}),
+    };
+
+  /* 이전 게임 응답 무효화 */
+
+  const version = requestVersion;
+
+  const isCurrentRequest = () =>
+    version === requestVersion &&
+    getState().quizPending === request &&
+    getState().sessionId === state.sessionId;
+
+  /* 요청 시작 */
+
+  setState({
+    quizBusy: true,
+    quizError: null,
+    quizPending: request,
+  });
+
+  try {
+    const response = await requestGameApi(
+      GAME_API,
+      { ...request }
+    );
+
+    if (!isCurrentRequest()) return;
+
+    const next = readQuiz(response);
+
+    const nextQuiz = next.quizSession;
+
+    /* 서버 응답 검증 */
+
+    if (
+      response.requestId !== request.requestId ||
+      response.sessionId !== state.sessionId ||
+      response.stageId !== state.stageId ||
+      !response.quizUsed
+    ) {
+      throw new Error(
+        "퀴즈 응답 정보가 일치하지 않습니다."
+      );
+    }
+
+    /* 트리거 검증 */
+
+    if (
+      action !== "quiz_continue" &&
+      response.quizTriggerId !==
+        state.quizTriggerId
+    ) {
+      throw new Error(
+        "퀴즈 트리거가 일치하지 않습니다."
+      );
+    }
+
+    /* 첫 번째 문제 검증 */
+
+    if (
+      action === "quiz_start" &&
+      (
+        next.quizPhase !== "playing" ||
+        nextQuiz?.currentIndex !== 0
+      )
+    ) {
+      throw new Error(
+        "퀴즈를 시작할 수 없습니다."
+      );
+    }
+
+    /* 답안 제출 결과 검증 */
+
+    if (action === "quiz_answer") {
+      if (
+        !quiz ||
+        !nextQuiz ||
+        nextQuiz.sessionId !== quiz.sessionId ||
+        nextQuiz.questions.length !==
+          quiz.questions.length
+      ) {
+        throw new Error(
+          "퀴즈 세션이 일치하지 않습니다."
+        );
+      }
+
+      const isLastQuestion =
+        quiz.currentIndex + 1 ===
+        quiz.questions.length;
+
+      if (isLastQuestion) {
+        if (next.quizPhase !== "finished") {
+          throw new Error(
+            "퀴즈 결과를 확인할 수 없습니다."
+          );
+        }
+      } else {
+        if (
+          next.quizPhase !== "playing" ||
+          nextQuiz.currentIndex !==
+            quiz.currentIndex + 1
+        ) {
+          throw new Error(
+            "다음 문제를 불러올 수 없습니다."
+          );
+        }
+      }
+    }
+
+    /* 일반 대화 또는 엔딩 복귀 검증 */
+
+    if (
+      action === "quiz_continue" &&
+      response.gameStatus !== "playing" &&
+      !isGameFinished(response.gameStatus)
+    ) {
+      throw new Error(
+        "게임 진행 상태를 확인할 수 없습니다."
+      );
+    }
+
+    /* 서버에서 계산한 게임 상태 반영 */
+
+    getState().applyServerResponse(response);
+
+  } catch (error) {
+    if (!isCurrentRequest()) return;
+
+    /* 게임 세션 만료 */
+
+    if (
+      error instanceof GameApiError &&
+      (
+        error.code === "SESSION_EXPIRED" ||
+        error.code === "INVALID_SESSION"
+      )
+    ) {
+      getState().expireSession();
+
+      return;
+    }
+
+    /* 오류 상태 저장 */
+
+    setState({
+      quizBusy: false,
+
+      quizError:
+        error instanceof Error
+          ? error.message
+          : "퀴즈 요청에 실패했습니다.",
+    });
+
+    /* 답안 재전송 토스트 연결 */
+
+    if (action === "quiz_answer") {
+      throw error;
+    }
+  }
 }
