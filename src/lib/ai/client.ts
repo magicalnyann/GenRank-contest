@@ -8,12 +8,14 @@ import {
   buildAnalysisPrompt,
   buildEndingPrompt,
   buildOpeningPrompt,
+  buildQuizReactionPrompt,
 } from "./prompt";
 import {
   buildAnalysisJsonSchema,
   ENDING_JSON_SCHEMA,
   getAnalysisChoices,
   OPENING_JSON_SCHEMA,
+  QUIZ_REACTION_JSON_SCHEMA,
 } from "./schema";
 import { AIError } from "./types";
 
@@ -42,6 +44,14 @@ const REASONING_EFFORTS = [
 
 type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
+/* OPENAI_MODEL 을 지정하지 않았을 때 쓰는 모델과 추론 강도.
+   2026-12 에 STAGE 05 판정 22종과 한 판 진행을 실제 호출로 확인한 조합이다.
+   (판정 전부 일치, 응답 시간 중앙값 약 2.3초. tests/live 로 다시 확인할 수 있다)
+   모델을 직접 지정하면 추론 강도는 OPENAI_REASONING_EFFORT 로만 정해진다. */
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
+
+const DEFAULT_REASONING_EFFORT: ReasoningEffort = "low";
+
 interface OpenAISettings {
   apiKey: string;
   model: string;
@@ -52,24 +62,29 @@ interface OpenAISettings {
 
 function readSettings(): OpenAISettings {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
-  const model = process.env.OPENAI_MODEL?.trim();
+  const customModel = process.env.OPENAI_MODEL?.trim();
   const baseURL = process.env.OPENAI_BASE_URL?.trim();
-  const effort = process.env.OPENAI_REASONING_EFFORT?.trim().toLowerCase();
+  const customEffort = process.env.OPENAI_REASONING_EFFORT?.trim().toLowerCase();
 
   if (!apiKey) {
     throw new AIError("CONFIG", "OPENAI_API_KEY 가 설정되지 않았습니다.");
   }
 
-  if (!model) {
-    throw new AIError("CONFIG", "OPENAI_MODEL 이 설정되지 않았습니다.");
-  }
-
-  if (effort && !REASONING_EFFORTS.includes(effort as ReasoningEffort)) {
+  if (
+    customEffort &&
+    !REASONING_EFFORTS.includes(customEffort as ReasoningEffort)
+  ) {
     throw new AIError(
       "CONFIG",
-      `OPENAI_REASONING_EFFORT 값이 올바르지 않습니다: ${effort}`
+      `OPENAI_REASONING_EFFORT 값이 올바르지 않습니다: ${customEffort}`
     );
   }
+
+  const model = customModel || DEFAULT_OPENAI_MODEL;
+
+  const effort =
+    (customEffort as ReasoningEffort | undefined) ||
+    (customModel ? undefined : DEFAULT_REASONING_EFFORT);
 
   let maxOutputTokens: number;
 
@@ -84,7 +99,7 @@ function readSettings(): OpenAISettings {
     model,
     maxOutputTokens,
     ...(baseURL ? { baseURL } : {}),
-    ...(effort ? { reasoningEffort: effort as ReasoningEffort } : {}),
+    ...(effort ? { reasoningEffort: effort } : {}),
   };
 }
 
@@ -247,6 +262,16 @@ export const openAIProvider: NpcAIProvider = {
       schemaName: "ending_scene",
       schema: ENDING_JSON_SCHEMA,
       prompt: buildEndingPrompt(request),
+      timeoutMs: options.timeoutMs,
+    });
+  },
+
+  generateQuizReaction(request, options) {
+    return callStructured({
+      label: `quiz-reaction stage=${request.character.stageId} correct=${request.correctCount}`,
+      schemaName: "quiz_reaction",
+      schema: QUIZ_REACTION_JSON_SCHEMA,
+      prompt: buildQuizReactionPrompt(request),
       timeoutMs: options.timeoutMs,
     });
   },

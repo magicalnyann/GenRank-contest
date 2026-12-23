@@ -12,7 +12,7 @@ import { getStageById } from "@/data/stages";
 
 import type { Stage, StageId } from "@/types/game";
 import type { QuizTrigger } from "@/types/quiz";
-import type { StageCharacterData } from "@/types/taboo";
+import type { StageCharacterData, StageEnding, Taboo } from "@/types/taboo";
 
 /* ========================================
    최애뺏기! - 스테이지별 캐릭터 데이터 조회
@@ -64,3 +64,27 @@ export function getStageBundle(stageId: number): StageBundle | null {
 }
 
 export const ALL_STAGE_IDS: StageId[] = [1, 2, 3, 4, 5, 6, 7];
+
+/* ========================================
+   도감용 전체 목록 (도감 번호 순)
+======================================== */
+
+const byCollectionNumber = (
+  a: { collectionNumber: number },
+  b: { collectionNumber: number }
+) => a.collectionNumber - b.collectionNumber;
+
+export const ALL_TABOOS: Taboo[] = ALL_STAGE_IDS.flatMap(
+  (stageId) => CHARACTERS[stageId].taboos
+).sort(byCollectionNumber);
+
+export const ALL_ENDINGS: StageEnding[] = ALL_STAGE_IDS.flatMap((stageId) => {
+  const { success, failure, special } = CHARACTERS[stageId].strategy.endings;
+
+  return [success, failure, special];
+}).sort(byCollectionNumber);
+
+/* 퀴즈를 거쳐야만 볼 수 있는 역린인지 */
+export function isQuizTaboo(taboo: Taboo): boolean {
+  return taboo.eventType === "quiz";
+}

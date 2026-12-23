@@ -183,6 +183,11 @@ export function buildAnalysisJsonSchema(choices: AnalysisChoices): JsonSchema {
       type: "string",
       description: "플레이어가 이번 턴에 쓴 설득 방식을 한 문장으로 요약",
     },
+    recommendsTarget: {
+      type: "boolean",
+      description:
+        "플레이어가 이번 발언에서 목표 브랜드를 고르거나 써 볼 이유나 제안을 내놓았으면 true. 질문, 공감, 칭찬, 잡담뿐이면 false",
+    },
     decisionType: {
       type: "string",
       enum: decisionTypes,
@@ -210,7 +215,7 @@ export function buildAnalysisJsonSchema(choices: AnalysisChoices): JsonSchema {
     },
     isRepeatedArgument: {
       type: "boolean",
-      description: "이전 턴과 사실상 같은 주장이면 true",
+      description: "이전 턴의 주장을 새로운 내용 없이 되풀이했으면 true",
     },
     matchedHiddenWeakness: {
       type: "boolean",
@@ -233,6 +238,9 @@ const voiceSchema = z.enum(VOICES).optional().catch(undefined);
 
 const analysisOutputSchema = z.object({
   argumentSummary: z.string().catch(""),
+
+  /* 값이 없으면 권한 것으로 본다. (등급을 낮추지 않는 쪽) */
+  recommendsTarget: z.boolean().catch(true),
   decisionType: z.enum(DECISION_TYPES),
   invalidReason: z.enum(INVALID_REASONS).nullish().catch(null),
   tabooId: z.string().nullish(),
@@ -375,6 +383,7 @@ export function parseAnalysis(
       discoveredClue: clue || null,
     },
     voice: output.voice,
+    recommendsTarget: output.recommendsTarget,
   };
 }
 
@@ -409,7 +418,29 @@ export function parseOpening(raw: unknown): NpcLine {
 }
 
 /* ========================================
-   03. 엔딩 장면
+   03. 퀴즈 결과 반응
+
+   첫 대사와 같은 형태(표정, 음성, 대사)다.
+======================================== */
+
+export const QUIZ_REACTION_JSON_SCHEMA: JsonSchema = OPENING_JSON_SCHEMA;
+
+export function parseQuizReaction(raw: unknown): NpcLine {
+  const parsed = lineOutputSchema.safeParse(raw);
+
+  if (!parsed.success) {
+    throw invalid("퀴즈 반응 응답 형식이 올바르지 않습니다.", parsed.error);
+  }
+
+  return {
+    npcMessage: requireNpcMessage(parsed.data.npcMessage),
+    emotion: parsed.data.emotion,
+    voice: parsed.data.voice,
+  };
+}
+
+/* ========================================
+   04. 엔딩 장면
 ======================================== */
 
 export const ENDING_JSON_SCHEMA: JsonSchema = strictObject({

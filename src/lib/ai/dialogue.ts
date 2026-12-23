@@ -5,7 +5,12 @@ import { GameError } from "@/lib/server/errors";
 
 import { openAIProvider } from "./client";
 import { mockProvider } from "./mock";
-import { parseAnalysis, parseEnding, parseOpening } from "./schema";
+import {
+  parseAnalysis,
+  parseEnding,
+  parseOpening,
+  parseQuizReaction,
+} from "./schema";
 import { AIError } from "./types";
 
 import type {
@@ -14,9 +19,11 @@ import type {
   EndingScene,
   NpcAIProvider,
   NpcLine,
+  QuizReactionInput,
   TurnAnalysis,
+  TurnInput,
 } from "./types";
-import type { AIAnalysisRequest, AIOpeningRequest } from "@/types/ai";
+import type { AIOpeningRequest } from "@/types/ai";
 
 /* ========================================
    최애뺏기! - NPC 대화 생성
@@ -167,11 +174,12 @@ const REFUSED_TURN: TurnAnalysis = {
     discoveredClue: null,
   },
   voice: "거절",
+  recommendsTarget: false,
 };
 
 export async function analyzeTurn(
   provider: NpcAIProvider,
-  request: AIAnalysisRequest,
+  request: TurnInput,
   deadline: Deadline
 ): Promise<TurnAnalysis> {
   try {
@@ -257,6 +265,37 @@ export async function generateEnding(
     console.error(
       `[ai] ending: ${aiError.failure} — 대체 문구로 대신합니다.`,
       aiError
+    );
+
+    return fallback;
+  }
+}
+
+/* ========================================
+   04. 퀴즈 결과 반응
+
+   채점과 보상은 이미 끝난 뒤이므로 실패해도 오류를 던지지 않는다.
+======================================== */
+
+export async function generateQuizReaction(
+  provider: NpcAIProvider,
+  request: QuizReactionInput,
+  deadline: Deadline,
+  fallback: NpcLine
+): Promise<NpcLine> {
+  try {
+    return await attempt(
+      "quiz-reaction",
+      deadline,
+      1,
+      (options) => provider.generateQuizReaction(request, options),
+      parseQuizReaction
+    );
+  } catch (error) {
+    const aiError = toAIError(error);
+
+    console.warn(
+      `[ai] quiz-reaction: ${aiError.failure} — 준비된 대사로 대신합니다.`
     );
 
     return fallback;

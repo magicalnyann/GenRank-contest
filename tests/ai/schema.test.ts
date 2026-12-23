@@ -16,6 +16,7 @@ function output(overrides: Record<string, unknown>) {
   return {
     rationale: "근거",
     argumentSummary: "요약",
+    recommendsTarget: true,
     decisionType: "normal",
     invalidReason: null,
     tabooId: null,
@@ -70,6 +71,38 @@ describe("parseAnalysis", () => {
     expect(analysis.npcMessage).toBe("…그건 좀 궁금하네요.");
     expect(analysis.discoveredClue).toBe("트로피 83개");
     expect(voice).toBe("긍정");
+  });
+
+  it("목표 브랜드를 권했는지 함께 돌려준다", () => {
+    const asked = parseAnalysis(
+      output({ persuasionGrade: "effective", recommendsTarget: false }),
+      request
+    );
+
+    expect(asked.recommendsTarget).toBe(false);
+
+    const pitched = parseAnalysis(
+      output({ persuasionGrade: "effective", recommendsTarget: true }),
+      request
+    );
+
+    expect(pitched.recommendsTarget).toBe(true);
+  });
+
+  it("권유 여부가 없거나 형식이 다르면 권한 것으로 본다", () => {
+    const { recommendsTarget: omitted, ...rest } = output({
+      persuasionGrade: "effective",
+    });
+
+    expect(omitted).toBe(true);
+    expect(parseAnalysis(rest, request).recommendsTarget).toBe(true);
+
+    expect(
+      parseAnalysis(
+        output({ persuasionGrade: "effective", recommendsTarget: "no" }),
+        request
+      ).recommendsTarget
+    ).toBe(true);
   });
 
   it("normal 인데 등급이 없으면 거부한다", () => {
@@ -249,6 +282,17 @@ describe("buildAnalysisJsonSchema", () => {
 
     expect(schema.required).toEqual(Object.keys(schema.properties));
     expect(schema.additionalProperties).toBe(false);
+  });
+
+  it("권유 여부를 판정보다 먼저 적게 한다", () => {
+    const { required } = buildAnalysisJsonSchema(
+      getAnalysisChoices(analysisRequest({}))
+    ) as { required: string[] };
+
+    expect(required).toContain("recommendsTarget");
+    expect(required.indexOf("recommendsTarget")).toBeLessThan(
+      required.indexOf("decisionType")
+    );
   });
 
   it("고를 수 없는 판정과 ID 는 스키마에서 뺀다", () => {

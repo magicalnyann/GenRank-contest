@@ -52,6 +52,44 @@ export interface ChatRequest {
   playerMessage: string;
 }
 
+/* POST /api/quiz */
+const quizRequestSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("start"),
+    sessionId: id,
+    requestId: id,
+  }),
+  z.object({
+    action: z.literal("answer"),
+    sessionId: id,
+    requestId: id,
+    questionId: z.string().trim().min(1).max(100),
+
+    /* 고르지 못하고 시간이 끝났으면 null */
+    selectedAnswer: z
+      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
+      .nullable(),
+  }),
+]);
+
+export type QuizRequest = z.infer<typeof quizRequestSchema>;
+
+/* GET /api/ranking?stageId=5&limit=20 */
+const rankingQuerySchema = z.object({
+  stageId: z.coerce.number().pipe(stageId),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export type RankingQuery = z.infer<typeof rankingQuerySchema>;
+
+/* GET /api/genrank/:stageId?sessionId=... */
+const genRankQuerySchema = z.object({
+  stageId: z.coerce.number().pipe(stageId),
+  sessionId: id.optional(),
+});
+
+export type GenRankQuery = z.infer<typeof genRankQuerySchema>;
+
 export function parseGameRequest(body: unknown): GameRequest {
   const parsed = gameRequestSchema.safeParse(body);
 
@@ -90,4 +128,40 @@ export function parseChatRequest(body: unknown): ChatRequest {
     playerMessage: text,
     ...(stage !== undefined ? { stageId: stage } : {}),
   };
+}
+
+export function parseQuizRequest(body: unknown): QuizRequest {
+  const parsed = quizRequestSchema.safeParse(body);
+
+  if (!parsed.success) {
+    throw new GameError("INVALID_INPUT", { cause: parsed.error });
+  }
+
+  return parsed.data;
+}
+
+export function parseRankingQuery(url: URL): RankingQuery {
+  const parsed = rankingQuerySchema.safeParse({
+    stageId: url.searchParams.get("stageId") ?? undefined,
+    limit: url.searchParams.get("limit") ?? undefined,
+  });
+
+  if (!parsed.success) {
+    throw new GameError("INVALID_INPUT", { cause: parsed.error });
+  }
+
+  return parsed.data;
+}
+
+export function parseGenRankQuery(stage: string, url: URL): GenRankQuery {
+  const parsed = genRankQuerySchema.safeParse({
+    stageId: stage,
+    sessionId: url.searchParams.get("sessionId") ?? undefined,
+  });
+
+  if (!parsed.success) {
+    throw new GameError("INVALID_INPUT", { cause: parsed.error });
+  }
+
+  return parsed.data;
 }

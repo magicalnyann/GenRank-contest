@@ -5,8 +5,10 @@ import type {
   AIEmotion,
   AIEndingRequest,
   AIOpeningRequest,
+  AIQuizReactionRequest,
   AITabooContext,
 } from "@/types/ai";
+import type { QuizCategory } from "@/types/quiz";
 
 /* ========================================
    최애뺏기! - AI 제공자 공통 인터페이스
@@ -20,18 +22,42 @@ export interface AICallOptions {
   timeoutMs: number;
 }
 
+/* 이번 판에서 치른 퀴즈의 결과. 치르지 않았으면 null 로 둔다. */
+export interface QuizOutcome {
+  category: QuizCategory;
+  totalCount: number;
+  correctCount: number;
+}
+
+export interface TurnInput extends AIAnalysisRequest {
+  quizOutcome: QuizOutcome | null;
+}
+
 export interface EndingInput extends AIEndingRequest {
   /* 엔딩을 발동시킨 역린. 없으면 null */
   triggeredTaboo: AITabooContext | null;
+
+  quizOutcome: QuizOutcome | null;
+}
+
+export interface QuizReactionInput extends AIQuizReactionRequest {
+  /* 퀴즈 결과로 게임에 생긴 변화 */
+  reward: {
+    turnChange: number;
+    persuasionChange: number;
+  };
+
+  /* 퀴즈가 끝난 뒤 대화가 이어지는지. false 면 곧바로 엔딩으로 넘어간다. */
+  gameContinues: boolean;
+
+  /* 정답 수에 맞춰 준비된 기본 대사 (말투 참고용) */
+  referenceLine: string;
 }
 
 export interface NpcAIProvider {
   readonly name: string;
 
-  analyzeTurn(
-    request: AIAnalysisRequest,
-    options: AICallOptions
-  ): Promise<unknown>;
+  analyzeTurn(request: TurnInput, options: AICallOptions): Promise<unknown>;
 
   generateOpening(
     request: AIOpeningRequest,
@@ -40,6 +66,11 @@ export interface NpcAIProvider {
 
   generateEnding(
     request: EndingInput,
+    options: AICallOptions
+  ): Promise<unknown>;
+
+  generateQuizReaction(
+    request: QuizReactionInput,
     options: AICallOptions
   ): Promise<unknown>;
 }
@@ -51,6 +82,11 @@ export interface NpcAIProvider {
 export interface TurnAnalysis {
   analysis: AIAnalysisResult;
   voice?: GameVoice;
+
+  /* 플레이어가 이번 발언에서 목표 브랜드를 권했는지.
+     권하지 않은 발언으로 설득이 완성되는 것을 서버가 막는 데 쓴다.
+     (src/lib/server/persuasionRules.ts) */
+  recommendsTarget: boolean;
 }
 
 export interface NpcLine {

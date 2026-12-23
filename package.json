@@ -7,7 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "node scripts/db-test.mjs test",
+    "test:live": "node scripts/test-live.mjs",
+    "db:test:up": "node scripts/db-test.mjs up",
+    "db:test:down": "node scripts/db-test.mjs down",
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

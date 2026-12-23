@@ -2,10 +2,11 @@ import { createServer } from "node:http";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { openAIProvider } from "@/lib/ai/client";
+import { toAICharacterStrategy } from "@/lib/ai/context";
+import { DEFAULT_OPENAI_MODEL, openAIProvider } from "@/lib/ai/client";
 import { AIError } from "@/lib/ai/types";
 
-import { analysisRequest } from "../helpers/stage";
+import { analysisRequest, bundleOf } from "../helpers/stage";
 
 import type { AIFailure } from "@/lib/ai/types";
 import type { AddressInfo } from "node:net";
@@ -178,6 +179,60 @@ describe("요청 형식", () => {
     }
   });
 
+  it("모델을 지정하지 않으면 기본 모델과 추론 강도를 쓴다", async () => {
+    vi.stubEnv("OPENAI_MODEL", "");
+
+    try {
+      await analyze();
+
+      expect(received[0]!.body.model).toBe(DEFAULT_OPENAI_MODEL);
+      expect(received[0]!.body.reasoning_effort).toBe("low");
+
+      /* 추론 강도를 직접 지정하면 그 값을 쓴다. */
+      vi.stubEnv("OPENAI_REASONING_EFFORT", "none");
+
+      await analyze();
+
+      expect(received[1]!.body.reasoning_effort).toBe("none");
+    } finally {
+      vi.stubEnv("OPENAI_MODEL", "test-model");
+      vi.stubEnv("OPENAI_REASONING_EFFORT", "");
+    }
+  });
+
+  it("퀴즈 결과 반응을 요청한다", async () => {
+    await openAIProvider.generateQuizReaction(
+      {
+        character: toAICharacterStrategy(bundleOf(5).character),
+        quizTriggerId: "Q01",
+        category: "worldHistory",
+        totalCount: 5,
+        correctCount: 4,
+        score: 80,
+        conversationHistory: [],
+        reward: { turnChange: 1, persuasionChange: 0 },
+        gameContinues: true,
+        referenceLine: "네 개? 잠깐, 틀린 거 하나만 다시 봐요.",
+      },
+      { timeoutMs: 5_000 }
+    );
+
+    const { body } = received[0]!;
+
+    const format = body.response_format as {
+      json_schema: { name: string; schema: { required: string[] } };
+    };
+
+    expect(format.json_schema.name).toBe("quiz_reaction");
+    expect(format.json_schema.schema.required).toContain("npcMessage");
+
+    const messages = body.messages as { role: string; content: string }[];
+    const user = JSON.parse(messages[1]!.content);
+
+    expect(user.quiz).toMatchObject({ totalCount: 5, correctCount: 4 });
+    expect(user.continues).toBe(true);
+  });
+
   it("첫 대사와 엔딩도 각자의 스키마로 요청한다", async () => {
     const request = analysisRequest({});
 
@@ -273,10 +328,9 @@ describe("오류 분류", () => {
     }
   });
 
-  it("키, 모델, 추론 강도 설정이 잘못되면 요청을 보내지 않는다", async () => {
+  it("키나 추론 강도 설정이 잘못되면 요청을 보내지 않는다", async () => {
     for (const [name, value] of [
       ["OPENAI_API_KEY", ""],
-      ["OPENAI_MODEL", ""],
       ["OPENAI_REASONING_EFFORT", "turbo"],
     ] as const) {
       const original = process.env[name] ?? "";

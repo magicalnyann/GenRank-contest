@@ -12,8 +12,22 @@ import { GameError, toGameError } from "./errors";
 
 const HEADERS = { "Cache-Control": "no-store" };
 
-export function ok<T>(data: T): Response {
-  return Response.json({ success: true, data }, { headers: HEADERS });
+export function ok<T>(
+  data: T,
+  options: {
+    /* Set-Cookie 헤더 값 */
+    cookie?: string;
+
+    /* 누구에게나 같은 응답일 때만 준다. 주지 않으면 캐시하지 않는다. */
+    cacheControl?: string;
+  } = {}
+): Response {
+  const headers = new Headers(HEADERS);
+
+  if (options.cacheControl) headers.set("Cache-Control", options.cacheControl);
+  if (options.cookie) headers.append("Set-Cookie", options.cookie);
+
+  return Response.json({ success: true, data }, { headers });
 }
 
 export function fail(error: unknown, context: string): Response {

@@ -1,8 +1,7 @@
 import { INVALID_REASONS, PERSUASION_GRADES } from "./schema";
 import { AIError } from "./types";
 
-import type { NpcAIProvider } from "./types";
-import type { AIAnalysisRequest } from "@/types/ai";
+import type { NpcAIProvider, TurnInput } from "./types";
 
 /* ========================================
    최애뺏기! - 개발용 가짜 AI
@@ -11,8 +10,9 @@ import type { AIAnalysisRequest } from "@/types/ai";
    API 키 없이 화면과 게임 흐름을 확인하기 위한 것으로,
    입력 맨 앞의 명령으로 판정을 직접 지정할 수 있다.
 
-     /grade veryEffective        일반 판정과 등급
+     /grade veryEffective        일반 판정과 등급 (목표 브랜드를 권한 발언으로 처리)
      /grade effective repeat     같은 주장 반복으로 처리
+     /grade effective chat       목표 브랜드를 권하지 않은 발언으로 처리 (질문, 공감)
      /taboo S05_T03              역린 발동
      /quiz Q01                   퀴즈 발동 (퀴즈가 켜져 있을 때)
      /rebuttal S05_R01           반박 (ID 생략 가능)
@@ -24,13 +24,14 @@ import type { AIAnalysisRequest } from "@/types/ai";
 
 const HELP = "/grade veryEffective 처럼 입력하면 판정을 지정할 수 있어요.";
 
-function decide(request: AIAnalysisRequest): Record<string, unknown> {
+function decide(request: TurnInput): Record<string, unknown> {
   const text = request.playerMessage.trim();
   const [command = "", arg = "", flag = ""] = text.split(/\s+/);
 
   const base = {
     rationale: "mock",
     argumentSummary: text.slice(0, 60),
+    recommendsTarget: false,
     invalidReason: null,
     tabooId: null,
     quizTriggerId: null,
@@ -51,6 +52,7 @@ function decide(request: AIAnalysisRequest): Record<string, unknown> {
       return {
         ...base,
         decisionType: "normal",
+        recommendsTarget: flag !== "chat",
         persuasionGrade: grade,
         isRepeatedArgument: flag === "repeat",
         matchedHiddenWeakness: grade === "veryEffective",
@@ -124,6 +126,7 @@ function decide(request: AIAnalysisRequest): Record<string, unknown> {
   return {
     ...base,
     decisionType: "normal",
+    recommendsTarget: effective,
     persuasionGrade: effective ? "effective" : "neutral",
     emotion: effective ? "smile" : "normal",
     voice: effective ? "긍정" : "기본",
@@ -161,6 +164,16 @@ export const mockProvider: NpcAIProvider = {
       emotion: ending.emotion,
       voice: ending.type === "success" ? "항복" : "거절",
       npcMessage: `(mock) ${ending.type} 엔딩 대사입니다.`,
+    };
+  },
+
+  async generateQuizReaction(request) {
+    const good = request.correctCount * 2 > request.totalCount;
+
+    return {
+      emotion: good ? "surprised" : "smile",
+      voice: good ? "놀람" : "비웃음",
+      npcMessage: `(mock) ${request.totalCount}문제 중 ${request.correctCount}문제 맞혔네요.`,
     };
   },
 };

@@ -9,9 +9,12 @@ import {
   buildAnalysisPrompt,
   buildEndingPrompt,
   buildOpeningPrompt,
+  buildQuizReactionPrompt,
 } from "@/lib/ai/prompt";
+import { toAIGenRankData } from "@/lib/genrank/view";
 import { ALL_STAGE_IDS } from "@/lib/server/characters";
 
+import { stage5Snapshot } from "../helpers/genrank";
 import { analysisRequest, bundleOf } from "../helpers/stage";
 
 describe("buildAnalysisPrompt", () => {
@@ -95,22 +98,83 @@ describe("buildAnalysisPrompt", () => {
     expect(system).toContain("이번 판에는 제공되지 않았다");
   });
 
-  it("GenRank 데이터가 있으면 순위와 점수를 넣는다", () => {
-    const request = analysisRequest({});
+  it("GenRank 데이터가 있으면 순위와 점수, 측정 질문을 넣는다", () => {
+    const { system } = buildAnalysisPrompt(
+      analysisRequest({
+        genRankData: {
+          category: "가족용 게임기",
+          query: "가족이 함께 쓰기 좋은 게임기 추천",
+          currentBrand: {
+            brandName: "PS5",
+            rank: 1,
+            score: 87,
+            summary: "카테고리 순위는 지난주 2위였다.",
+          },
+          targetBrand: { brandName: "Xbox Series X", rank: 3, score: null },
+          collectedAt: "2026-12-21",
+        },
+      })
+    );
 
-    request.genRankData = {
-      category: "가족용 게임기",
-      query: "가족이 함께 쓰기 좋은 게임기 추천",
-      currentBrand: { brandName: "PS5", rank: 1, score: 87 },
-      targetBrand: { brandName: "Xbox Series X", rank: 3, score: null },
-      collectedAt: "2026-12-21",
-    };
+    expect(system).toContain(
+      "- PS5: 카테고리 순위 1위, GenRank 점수 87\n  - 요약: 카테고리 순위는 지난주 2위였다."
+    );
+    expect(system).toContain("- Xbox Series X: 카테고리 순위 3위, 점수 없음");
+    expect(system).toContain("- 카테고리: 가족용 게임기.");
+    expect(system).toContain("- 측정 질문: 「가족이 함께 쓰기 좋은 게임기 추천」.");
+    expect(system).toContain("- 측정 기준 주: 2026-12-21");
+    expect(system).toContain("여기에 없는 순위나 점수는 말하지 않는다.");
+    expect(system).toContain('"측정 질문에서 몇 위"라고 말하지 않는다.');
+    expect(system).not.toContain("이번 판에는 제공되지 않았다");
+  });
 
-    const { system } = buildAnalysisPrompt(request);
+  it("순위에 없는 브랜드와 측정 질문이 없는 데이터도 지어내지 않고 그대로 적는다", () => {
+    const { system } = buildAnalysisPrompt(
+      analysisRequest({
+        genRankData: {
+          category: "게이밍 하드웨어 (순위에 오른 항목 286개)",
+          query: "",
+          currentBrand: { brandName: "PS5", rank: 8, score: 41.1 },
+          targetBrand: {
+            brandName: "Xbox Series X",
+            rank: null,
+            score: null,
+            summary: "이 카테고리 순위에는 오르지 않았다.",
+          },
+        },
+      })
+    );
 
-    expect(system).toContain("PS5: 추천 순위 1위, 추천 점수 87");
-    expect(system).toContain("Xbox Series X: 추천 순위 3위, 점수 없음");
-    expect(system).toContain("2026-12-21");
+    expect(system).toContain(
+      "- Xbox Series X: 카테고리 순위 없음, 점수 없음\n  - 요약: 이 카테고리 순위에는 오르지 않았다."
+    );
+    expect(system).not.toContain("- 측정 질문:");
+    expect(system).not.toContain('"측정 질문에서 몇 위"');
+    expect(system).not.toContain("측정 기준 주");
+  });
+
+  it("GenRank 스냅샷에서 만든 데이터를 system 의 마지막 부분에 넣는다", () => {
+    const genRankData = toAIGenRankData(stage5Snapshot(), bundleOf(5).stage);
+    const { system } = buildAnalysisPrompt(analysisRequest({ genRankData }));
+
+    const section = system.slice(system.indexOf("## GenRank 데이터"));
+
+    expect(section).toContain("- 카테고리: 게이밍 하드웨어 (순위에 오른 항목 286개).");
+    expect(section).toContain("- 측정 질문: 「가족이 같이 하기 좋은 게임기 추천해 줘」.");
+    expect(section).toContain("- 측정 기준 주: 2026-12-20");
+    expect(section).toContain(
+      "- PS5 (GenRank 항목: 플레이스테이션 5): 카테고리 순위 8위, GenRank 점수 41.1"
+    );
+    expect(section).toContain("- Xbox Series X: 카테고리 순위 50위, GenRank 점수 9");
+    expect(section).toContain("GPT-6 Luna(4회 중 4회, 평균 5.3번째)");
+    expect(section).toContain("카테고리 순위는 지난주 42위였다.");
+
+    /* 주마다 바뀌는 내용이므로 캐릭터 설정 뒤에 둔다. (앞부분의 프롬프트 캐시를 살린다) */
+    const withoutData = buildAnalysisPrompt(analysisRequest({})).system;
+    const shared = withoutData.slice(0, withoutData.indexOf("## GenRank 데이터"));
+
+    expect(system.startsWith(shared)).toBe(true);
+    expect(system.endsWith(section)).toBe(true);
   });
 
   it("오래된 대화는 생략하고 생략한 수를 알린다", () => {
@@ -158,7 +222,20 @@ describe("buildOpeningPrompt", () => {
     expect(system).toContain(strategy.openingDialogueGuide);
     expect(system).not.toContain(strategy.hiddenWeakness);
     expect(system).not.toContain("S05_T01");
+    expect(system).toContain("이번 판에는 제공되지 않았다");
     expect(JSON.parse(user)).toEqual({ isRetry: true, attemptCount: 3 });
+  });
+
+  it("GenRank 데이터가 있으면 첫 대사를 쓸 때도 알려 준다", () => {
+    const { system } = buildOpeningPrompt({
+      character: analysisRequest({}).character,
+      genRankData: toAIGenRankData(stage5Snapshot(), bundleOf(5).stage),
+      isRetry: false,
+      attemptCount: 1,
+    });
+
+    expect(system).toContain("- Xbox Series X: 카테고리 순위 50위, GenRank 점수 9");
+    expect(system).not.toContain("이번 판에는 제공되지 않았다");
   });
 });
 
@@ -178,6 +255,7 @@ describe("buildEndingPrompt", () => {
       lastPlayerMessage: "기사님은 어디 계세요?",
       triggeredTabooId: taboo.id,
       triggeredTaboo: toAITabooContext(taboo),
+      quizOutcome: null,
     });
 
     expect(system).toContain("입영통지서");
@@ -186,5 +264,116 @@ describe("buildEndingPrompt", () => {
     expect(system).toContain("27연패");
     expect(system).not.toContain(character.strategy.hiddenWeakness);
     expect(JSON.parse(user).last_player_message).toBe("기사님은 어디 계세요?");
+    expect(JSON.parse(user).game_state.quiz).toBeNull();
+  });
+
+  it("퀴즈를 치른 판이면 그 결과를 함께 넘긴다", () => {
+    const { character } = bundleOf(5);
+    const request = analysisRequest({});
+
+    const { user } = buildEndingPrompt({
+      character: toAICharacterStrategy(character),
+      ending: toAIEndingContext(character.strategy.endings.failure),
+      gameContext: request.gameContext,
+      conversationHistory: [],
+      lastPlayerMessage: "세계사는 제가 더 잘 알걸요?",
+      triggeredTabooId: null,
+      triggeredTaboo: null,
+      quizOutcome: { category: "worldHistory", totalCount: 5, correctCount: 0 },
+    });
+
+    expect(JSON.parse(user).game_state.quiz).toEqual({
+      category: "세계사",
+      totalCount: 5,
+      correctCount: 0,
+    });
+  });
+});
+
+describe("퀴즈 결과와 권유 여부", () => {
+  it("치른 퀴즈의 결과를 game_state 에 담는다", () => {
+    const { user } = buildAnalysisPrompt(
+      analysisRequest({
+        quizOutcome: { category: "economics", totalCount: 5, correctCount: 4 },
+      })
+    );
+
+    expect(JSON.parse(user).game_state.quiz).toEqual({
+      category: "경제학",
+      totalCount: 5,
+      correctCount: 4,
+    });
+  });
+
+  it("퀴즈를 치르지 않았으면 null 이다", () => {
+    const { user } = buildAnalysisPrompt(analysisRequest({}));
+
+    expect(JSON.parse(user).game_state.quiz).toBeNull();
+  });
+
+  it("목표 브랜드를 권했는지 등급과 따로 보고하게 한다", () => {
+    const { system, user } = buildAnalysisPrompt(analysisRequest({}));
+
+    expect(system).toContain(
+      "recommendsTarget: 플레이어가 이번 발언에서 「Xbox Series X」를 고르거나"
+    );
+
+    /* 설득이 완성되는지는 서버가 판단한다. 모델에게는 알려 주지 않는다. */
+    expect(system).not.toContain("finishingGrades");
+    expect(JSON.parse(user).game_state).not.toHaveProperty("finishingGrades");
+  });
+});
+
+describe("buildQuizReactionPrompt", () => {
+  const build = (correctCount: number, gameContinues: boolean) => {
+    const { character } = bundleOf(5);
+
+    return buildQuizReactionPrompt({
+      character: toAICharacterStrategy(character),
+      quizTriggerId: "Q01",
+      category: "worldHistory",
+      totalCount: 5,
+      correctCount,
+      score: correctCount * 20,
+      conversationHistory: [
+        { role: "assistant", content: "엑박이요…? 풉.", turn: 0 },
+        { role: "user", content: "문명 좀 했다고 역사 박사예요?", turn: 1 },
+      ],
+      reward: { turnChange: correctCount - 3, persuasionChange: 0 },
+      gameContinues,
+      referenceLine: "두 개라… 아까 그 자신감은 어디 갔죠?",
+    });
+  };
+
+  it("채점 결과와 게임에 생긴 변화를 넘긴다", () => {
+    const { system, user } = build(2, true);
+    const payload = JSON.parse(user);
+
+    expect(payload.quiz).toEqual({
+      category: "세계사",
+      totalCount: 5,
+      correctCount: 2,
+    });
+    expect(payload.effect).toEqual({
+      remainingTurns: "-1턴",
+      persuasion: "변화 없음",
+    });
+    expect(payload.continues).toBe(true);
+    expect(payload.conversation).toHaveLength(2);
+
+    expect(system).toContain("콘솔 게이머");
+    expect(system).toContain("두 개라… 아까 그 자신감은 어디 갔죠?");
+  });
+
+  it("공략 정보와 엔딩은 넘기지 않는다", () => {
+    const { character } = bundleOf(5);
+    const { system } = build(5, false);
+
+    expect(system).not.toContain(character.strategy.hiddenWeakness);
+    expect(system).not.toContain("S05_T01");
+
+    for (const ending of Object.values(character.strategy.endings)) {
+      expect(system).not.toContain(ending.title);
+    }
   });
 });

@@ -1,0 +1,37 @@
+# 저장소 통합 테스트용 로컬 DB (Postgres + PostgREST).
+# Supabase 의 데이터 API 와 같은 엔진이라 SQL 함수와 권한 설정을 그대로 검증할 수 있다.
+#
+#   npm run db:test:up      컨테이너 시작 + 마이그레이션 적용
+#   npm run test:db         통합 테스트 실행
+#   npm run db:test:down    컨테이너와 데이터 삭제
+name: ntr-test-db
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ./bootstrap.sql:/docker-entrypoint-initdb.d/00_bootstrap.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  rest:
+    image: postgrest/postgrest
+    environment:
+      PGRST_DB_URI: postgres://authenticator:authenticator@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      # 테스트 전용 값이다. tests/db/localSupabase.ts 가 같은 값으로 키를 만든다.
+      PGRST_JWT_SECRET: ntr-local-test-secret-do-not-use-in-production
+    ports:
+      - "127.0.0.1:55431:3000"
+    depends_on:
+      db:
+        condition: service_healthy

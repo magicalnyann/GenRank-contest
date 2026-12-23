@@ -1,0 +1,409 @@
+import "server-only";
+
+import { normalStages } from "@/data/stages";
+import { getGenRankService } from "@/lib/genrank/service";
+import { toStageGenRankResponse } from "@/lib/genrank/view";
+
+import {
+  ALL_ENDINGS,
+  ALL_STAGE_IDS,
+  ALL_TABOOS,
+  getStageBundle,
+  isQuizTaboo,
+  isStageId,
+} from "./characters";
+import { isQuizEnabled } from "./config";
+import { GameError } from "./errors";
+import { publicName } from "./identity";
+import { getGameRepository } from "./repository";
+import { isFinished } from "./status";
+
+import type {
+  EndingCollectionResponse,
+  GameResultResponse,
+  ProgressResponse,
+  RankingResponse,
+  StageGenRankResponse,
+  StatsResponse,
+  TabooCollectionResponse,
+} from "./contracts";
+import type {
+  CollectionRecord,
+  GameRepository,
+  PlayerProgress,
+} from "./repository";
+import type { GenRankStageSnapshot } from "@/lib/genrank/types";
+import type { StageId } from "@/types/game";
+import type { Taboo } from "@/types/taboo";
+
+/* ========================================
+   최애뺏기! - 사용자 기록 조회
+
+   도감, 스테이지 진행, 랭킹, 통계, 끝난 판의 결과, 스테이지의 GenRank 데이터.
+   콘텐츠(제목·설명)는 src/data 에서, 기록은 저장소에서 가져와 합친다.
+   아직 발견하지 못한 항목의 제목과 설명은 응답에 싣지 않는다.
+======================================== */
+
+export const RANKING_DEFAULT_LIMIT = 20;
+export const RANKING_MAX_LIMIT = 100;
+
+export interface PlayerServiceDeps {
+  repo: GameRepository;
+  quizEnabled: () => boolean;
+
+  /* 스테이지의 가장 최근 GenRank 데이터. 받아 둔 것이 없으면 null */
+  genRank: (stageId: StageId) => Promise<GenRankStageSnapshot | null>;
+}
+
+export interface PlayerService {
+  tabooCollection(userId: string | null): Promise<TabooCollectionResponse>;
+
+  endingCollection(userId: string | null): Promise<EndingCollectionResponse>;
+
+  progress(userId: string | null): Promise<ProgressResponse>;
+
+  ranking(input: {
+    stageId: number;
+    limit?: number;
+    userId: string | null;
+  }): Promise<RankingResponse>;
+
+  stats(): Promise<StatsResponse>;
+
+  gameResult(sessionId: string): Promise<GameResultResponse>;
+
+  /* sessionId 를 주면 그 판을 시작할 때 고정한 데이터를,
+     주지 않으면 가장 최근 데이터를 돌려준다. */
+  stageGenRank(input: {
+    stageId: number;
+    sessionId?: string;
+  }): Promise<StageGenRankResponse>;
+}
+
+const EMPTY_PROGRESS: PlayerProgress = { taboos: [], endings: [], stages: [] };
+
+function indexById(records: CollectionRecord[]): Map<string, CollectionRecord> {
+  return new Map(records.map((record) => [record.id, record]));
+}
+
+export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
+  const { repo } = deps;
+
+  function loadProgress(userId: string | null): Promise<PlayerProgress> {
+    /* 쿠키가 없는 방문자는 기록이 없다. DB 를 읽지 않는다. */
+    return userId ? repo.getProgress(userId) : Promise.resolve(EMPTY_PROGRESS);
+  }
+
+  /* 도감에 보여 줄 역린 목록.
+     퀴즈 역린은 퀴즈가 켜져 있거나 이미 발견한 사용자에게만 보인다. */
+  function visibleTaboos(found: Map<string, CollectionRecord>): Taboo[] {
+    const quizEnabled = deps.quizEnabled();
+
+    return ALL_TABOOS.filter(
+      (taboo) => !isQuizTaboo(taboo) || quizEnabled || found.has(taboo.id)
+    );
+  }
+
+  async function tabooCollection(
+    userId: string | null
+  ): Promise<TabooCollectionResponse> {
+    const found = indexById((await loadProgress(userId)).taboos);
+
+    const items = visibleTaboos(found).map((taboo) => {
+      const record = found.get(taboo.id);
+
+      return {
+        id: taboo.id,
+        collectionNumber: taboo.collectionNumber,
+        stageId: taboo.stageId,
+        discovered: Boolean(record),
+        title: record ? taboo.title : null,
+        level: record ? taboo.level : null,
+        description: record ? taboo.collectionDescription : null,
+        discoveredAt: record?.firstAt ?? null,
+        triggerCount: record?.count ?? 0,
+      };
+    });
+
+    return {
+      total: items.length,
+      discoveredCount: items.filter((item) => item.discovered).length,
+      items,
+    };
+  }
+
+  async function endingCollection(
+    userId: string | null
+  ): Promise<EndingCollectionResponse> {
+    const found = indexById((await loadProgress(userId)).endings);
+
+    const items = ALL_ENDINGS.map((ending) => {
+      const record = found.get(ending.id);
+
+      return {
+        id: ending.id,
+        collectionNumber: ending.collectionNumber,
+        stageId: ending.stageId,
+        type: ending.type,
+        unlocked: Boolean(record),
+        title: record ? ending.title : null,
+        description: record ? ending.collectionDescription : null,
+        achievementTitle: record ? (ending.achievementTitle ?? null) : null,
+        imagePath: record ? ending.imagePath : null,
+        unlockedAt: record?.firstAt ?? null,
+        unlockCount: record?.count ?? 0,
+      };
+    });
+
+    return {
+      total: items.length,
+      unlockedCount: items.filter((item) => item.unlocked).length,
+      items,
+    };
+  }
+
+  async function progress(userId: string | null): Promise<ProgressResponse> {
+    const data = await loadProgress(userId);
+
+    const foundTaboos = indexById(data.taboos);
+    const foundEndings = indexById(data.endings);
+    const taboos = visibleTaboos(foundTaboos);
+    const records = new Map(data.stages.map((stage) => [stage.stageId, stage]));
+
+    const stages = ALL_STAGE_IDS.map((stageId) => {
+      const record = records.get(stageId);
+      const stageTaboos = taboos.filter((taboo) => taboo.stageId === stageId);
+      const stageEndings = ALL_ENDINGS.filter(
+        (ending) => ending.stageId === stageId
+      );
+
+      return {
+        stageId,
+        plays: record?.plays ?? 0,
+        cleared: (record?.successes ?? 0) > 0,
+        bestTurns: record?.bestTurns ?? null,
+        discoveredTaboos: stageTaboos.filter((taboo) =>
+          foundTaboos.has(taboo.id)
+        ).length,
+        totalTaboos: stageTaboos.length,
+        unlockedEndings: stageEndings.filter((ending) =>
+          foundEndings.has(ending.id)
+        ).length,
+        totalEndings: stageEndings.length,
+      };
+    });
+
+    const clearedStageIds = stages
+      .filter((stage) => stage.cleared)
+      .map((stage) => stage.stageId);
+
+    const normalIds = new Set<StageId>(normalStages.map((stage) => stage.id));
+
+    const normalClearedCount = clearedStageIds.filter((stageId) =>
+      normalIds.has(stageId)
+    ).length;
+
+    return {
+      stages,
+      clearedStageIds,
+      normalClearedCount,
+      hiddenUnlocked: normalIds.size > 0 && normalClearedCount >= normalIds.size,
+      taboos: {
+        discovered: taboos.filter((taboo) => foundTaboos.has(taboo.id)).length,
+        total: taboos.length,
+      },
+      endings: {
+        unlocked: ALL_ENDINGS.filter((ending) => foundEndings.has(ending.id))
+          .length,
+        total: ALL_ENDINGS.length,
+      },
+    };
+  }
+
+  async function ranking(input: {
+    stageId: number;
+    limit?: number;
+    userId: string | null;
+  }): Promise<RankingResponse> {
+    if (!isStageId(input.stageId)) throw new GameError("INVALID_STAGE");
+
+    const limit = Math.min(
+      RANKING_MAX_LIMIT,
+      Math.max(1, input.limit ?? RANKING_DEFAULT_LIMIT)
+    );
+
+    const rows = await repo.getRanking(input.stageId, limit);
+
+    return {
+      stageId: input.stageId,
+      entries: rows.map((row, index) => ({
+        rank: index + 1,
+        name: publicName(row.userId),
+        turnsUsed: row.turnsUsed,
+        durationMs: row.durationMs,
+        finalPersuasion: row.finalPersuasion,
+        achievedAt: row.achievedAt,
+        isMe: input.userId !== null && row.userId === input.userId,
+      })),
+    };
+  }
+
+  async function stats(): Promise<StatsResponse> {
+    const rows = new Map((await repo.getStats()).map((row) => [row.stageId, row]));
+
+    const stages = ALL_STAGE_IDS.map((stageId) => {
+      const row = rows.get(stageId);
+      const plays = row?.plays ?? 0;
+      const successes = row?.successes ?? 0;
+
+      return {
+        stageId,
+        plays,
+        successes,
+        failures: row?.failures ?? 0,
+        specials: row?.specials ?? 0,
+        clearRate: plays > 0 ? Math.round((successes / plays) * 1000) / 1000 : null,
+        averageSuccessTurns: row?.averageSuccessTurns ?? null,
+      };
+    });
+
+    return {
+      stages,
+      totalPlays: stages.reduce((sum, stage) => sum + stage.plays, 0),
+      totalSuccesses: stages.reduce((sum, stage) => sum + stage.successes, 0),
+    };
+  }
+
+  async function gameResult(sessionId: string): Promise<GameResultResponse> {
+    const session = await repo.getSession(sessionId);
+
+    if (!session || session.abandoned) throw new GameError("INVALID_SESSION");
+
+    const { state } = session;
+
+    if (
+      !isFinished(state.gameStatus) ||
+      !state.endingType ||
+      !state.endingId
+    ) {
+      throw new GameError("INVALID_INPUT", {
+        message: "아직 끝나지 않은 게임입니다.",
+      });
+    }
+
+    const bundle = getStageBundle(session.stageId);
+
+    if (!bundle) throw new GameError("INVALID_STAGE");
+
+    const ending = bundle.character.strategy.endings[state.endingType];
+    const data = await repo.getProgress(session.userId);
+    const foundTaboos = indexById(data.taboos);
+    const foundEndings = indexById(data.endings);
+
+    const taboos = state.history.flatMap((item) => {
+      const taboo = bundle.character.taboos.find(
+        (candidate) => candidate.id === item.tabooId
+      );
+
+      if (!taboo) return [];
+
+      return [
+        {
+          id: taboo.id,
+          collectionNumber: taboo.collectionNumber,
+          title: taboo.title,
+          level: taboo.level,
+          description: taboo.collectionDescription,
+          isNew: foundTaboos.get(taboo.id)?.firstSessionId === session.id,
+        },
+      ];
+    });
+
+    const quiz = session.quiz?.result;
+    const finishedAt = session.finishedAt ?? session.lastActivityAt;
+
+    return {
+      sessionId: session.id,
+      stageId: session.stageId,
+      gameStatus: state.gameStatus,
+      endingType: state.endingType,
+      ending: {
+        id: ending.id,
+        collectionNumber: ending.collectionNumber,
+        title: ending.title,
+        description: ending.collectionDescription,
+        achievementTitle: ending.achievementTitle ?? null,
+        imagePath: ending.imagePath,
+        bgmPath: ending.bgmPath,
+        isNew: foundEndings.get(ending.id)?.firstSessionId === session.id,
+      },
+      npcMessage: session.npc.message,
+      emotion: session.npc.emotion,
+      narration: session.endingNarration ?? [],
+      turnsUsed: state.currentTurn,
+      maxTurns: bundle.character.strategy.maxTurns,
+      finalPersuasion: state.persuasion,
+      taboos,
+      quiz: quiz
+        ? {
+            category: quiz.category,
+            totalCount: quiz.totalCount,
+            correctCount: quiz.correctCount,
+          }
+        : null,
+      durationMs: Math.max(0, finishedAt - session.createdAt),
+      finishedAt,
+    };
+  }
+
+  async function stageGenRank(input: {
+    stageId: number;
+    sessionId?: string;
+  }): Promise<StageGenRankResponse> {
+    const bundle = getStageBundle(input.stageId);
+
+    if (!bundle) throw new GameError("INVALID_STAGE");
+
+    let snapshot: GenRankStageSnapshot | null;
+
+    if (input.sessionId === undefined) {
+      snapshot = await deps.genRank(bundle.stageId);
+    } else {
+      const session = await repo.getSession(input.sessionId);
+
+      if (
+        !session ||
+        session.abandoned ||
+        session.stageId !== bundle.stageId
+      ) {
+        throw new GameError("INVALID_SESSION");
+      }
+
+      snapshot = session.genRank;
+    }
+
+    return toStageGenRankResponse(bundle.stageId, bundle.stage, snapshot);
+  }
+
+  return {
+    tabooCollection,
+    endingCollection,
+    progress,
+    ranking,
+    stats,
+    gameResult,
+    stageGenRank,
+  };
+}
+
+let defaultService: PlayerService | null = null;
+
+export function getPlayerService(): PlayerService {
+  defaultService ??= createPlayerService({
+    repo: getGameRepository(),
+    quizEnabled: isQuizEnabled,
+    genRank: (stageId) => getGenRankService().getStageSnapshot(stageId),
+  });
+
+  return defaultService;
+}
