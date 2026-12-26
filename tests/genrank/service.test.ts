@@ -836,6 +836,58 @@ describe("정기 갱신", () => {
     });
   });
 
+  it("한도를 넘은 뒤에는 GenRank 가 말한 시간만큼 정기 갱신도 부르지 않는다", async () => {
+    h.genrank.before = () => {
+      throw rateLimited(30 * MINUTE);
+    };
+
+    expect((await h.service.sync()).error).toContain("429");
+
+    h.genrank.before = () => {};
+    h.genrank.calls.length = 0;
+
+    h.advance(29 * MINUTE);
+
+    const blocked = await h.service.sync({ force: true });
+
+    expect(blocked).toMatchObject({
+      configured: true,
+      latestWeek: null,
+      stages: [],
+      error: expect.stringContaining("60초 뒤"),
+    });
+    expect(h.genrank.calls).toEqual([]);
+
+    h.advance(MINUTE);
+
+    expect(statusesOf(await h.service.sync())).toEqual(Array(7).fill("updated"));
+  });
+
+  it("키가 거부된 뒤 한 시간 동안은 정기 갱신도 부르지 않는다", async () => {
+    h.genrank.before = () => {
+      throw new GenRankError({
+        kind: "http",
+        status: 403,
+        code: "FORBIDDEN",
+        message: "GenRank: 403 FORBIDDEN",
+      });
+    };
+
+    expect((await h.service.sync()).error).toContain("403");
+
+    h.genrank.before = () => {};
+    h.genrank.calls.length = 0;
+
+    h.advance(59 * MINUTE);
+
+    expect((await h.service.sync()).error).toContain("멈춘 상태");
+    expect(h.genrank.calls).toEqual([]);
+
+    h.advance(MINUTE);
+
+    expect((await h.service.sync()).latestWeek).toBe(WEEK);
+  });
+
   it("측정이 끝난 주간이 없으면 받아 오지 않는다", async () => {
     h.genrank.latestWeek = null;
 

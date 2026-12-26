@@ -124,6 +124,9 @@ describe("buildAnalysisPrompt", () => {
     expect(system).toContain("- 측정 질문: 「가족이 함께 쓰기 좋은 게임기 추천」.");
     expect(system).toContain("- 측정 기준 주: 2026-12-21");
     expect(system).toContain("여기에 없는 순위나 점수는 말하지 않는다.");
+    expect(system).toContain(
+      "GenRank 점수는 같은 카테고리, 같은 주 안에서만 비교할 수 있다."
+    );
     expect(system).toContain('"측정 질문에서 몇 위"라고 말하지 않는다.');
     expect(system).not.toContain("이번 판에는 제공되지 않았다");
   });

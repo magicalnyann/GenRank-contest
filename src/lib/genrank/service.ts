@@ -539,6 +539,21 @@ export function createGenRankService(deps: GenRankServiceDeps): GenRankService {
       return { configured: false, latestWeek: null, stages: [], quota: null };
     }
 
+    /* GenRank 가 기다리라고 한 동안에는 정기 갱신도 부르지 않는다. */
+    const blockedMs = blockedUntil - now();
+
+    if (blockedMs > 0) {
+      return {
+        configured: true,
+        latestWeek: null,
+        stages: [],
+        quota: client.quota(),
+        error: `GenRank 호출을 잠시 멈춘 상태입니다. ${Math.ceil(
+          blockedMs / 1000
+        )}초 뒤에 다시 시도하세요.`,
+      };
+    }
+
     const startedAt = now();
 
     let latest: string | null;
