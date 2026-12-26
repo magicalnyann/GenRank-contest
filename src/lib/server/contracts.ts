@@ -1,4 +1,5 @@
 import type { GenRankSurfaceAnswer } from "@/lib/genrank/types";
+import type { GameServerResponse } from "@/store/gameStore";
 import type { AIEmotion, AIGameStatus } from "@/types/ai";
 import type { GenRankData, StageId } from "@/types/game";
 import type { QuizCategory } from "@/types/quiz";
@@ -12,8 +13,26 @@ import type { EndingType, TabooLevel } from "@/types/taboo";
    { success: false, error: { code, message, retryable } } 로 감싸서 나간다.
 
    /api/game, /api/chat 의 data 는 src/store/gameStore.ts 의
-   GameServerResponse 다.
+   GameServerResponse 에 서버 시각을 더한 GameResponse 다.
 ======================================== */
+
+/* ========================================
+   POST /api/game, /api/chat
+======================================== */
+
+export interface GameResponse extends GameServerResponse {
+  /* 이 응답을 만든 순간의 서버 시각(ms).
+
+     expiresAt 과 quizSession.expiresAt 은 서버 시계 기준이다. 기기 시계와 바로
+     비교하면 두 시계가 어긋난 만큼 남은 시간도 어긋난다. 응답을 받자마자
+     두 값에 아래 차이를 더해 두면 그 뒤로는 Date.now() 와 비교해도 된다.
+
+       Date.now() - serverTime
+
+     lastActivityAt 으로 대신할 수 없다. 저장해 둔 결과를 다시 보낼 때
+     lastActivityAt 은 처음 처리한 때의 시각이다. */
+  serverTime: number;
+}
 
 /* ========================================
    퀴즈 상태 읽기

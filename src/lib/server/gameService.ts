@@ -39,6 +39,7 @@ import { isFinished } from "./status";
 
 import type { StageBundle } from "./characters";
 import type { GameLimits } from "./config";
+import type { GameResponse } from "./contracts";
 import type {
   GameRepository,
   GameSession,
@@ -57,7 +58,7 @@ import type {
 import type { GameState as EngineState } from "@/lib/game/gameEngine";
 import type { QuizRun } from "@/lib/game/quizEngine";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
-import type { GameChatMessage, GameServerResponse } from "@/store/gameStore";
+import type { GameChatMessage } from "@/store/gameStore";
 import type { AIAnalysisResult } from "@/types/ai";
 import type { StageId } from "@/types/game";
 import type { QuizChoice, QuizResult } from "@/types/quiz";
@@ -98,7 +99,7 @@ export interface StartInput {
 }
 
 export interface StartResult {
-  response: GameServerResponse;
+  response: GameResponse;
 
   /* 쿠키에 다시 써 줄 사용자 ID */
   userId: string;
@@ -136,17 +137,17 @@ export interface QuizAnswerInput extends QuizContinueInput {
 export interface GameService {
   start(input: StartInput): Promise<StartResult>;
 
-  restore(input: RestoreInput): Promise<GameServerResponse>;
+  restore(input: RestoreInput): Promise<GameResponse>;
 
   quit(input: { sessionId: string }): Promise<{ sessionId: string }>;
 
-  chat(input: ChatInput): Promise<GameServerResponse>;
+  chat(input: ChatInput): Promise<GameResponse>;
 
-  quizStart(input: QuizStartInput): Promise<GameServerResponse>;
+  quizStart(input: QuizStartInput): Promise<GameResponse>;
 
-  quizAnswer(input: QuizAnswerInput): Promise<GameServerResponse>;
+  quizAnswer(input: QuizAnswerInput): Promise<GameResponse>;
 
-  quizContinue(input: QuizContinueInput): Promise<GameServerResponse>;
+  quizContinue(input: QuizContinueInput): Promise<GameResponse>;
 }
 
 /* ========================================
@@ -161,14 +162,14 @@ function requireBundle(stageId: number): StageBundle {
   return bundle;
 }
 
-function toResponse(
+function buildResponse(
   session: GameSession,
   bundle: StageBundle,
   requestId: string,
   /* 방금 처리한 턴의 결과(점수 변화, 역린 연출)를 포함할지 여부.
      화면을 복구할 때는 연출이 다시 나오지 않게 뺀다. */
   withTurnResult: boolean
-): GameServerResponse {
+): Omit<GameResponse, "serverTime"> {
   const { state } = session;
 
   /* 대화로 돌아간 뒤에는 퀴즈 화면을 다시 띄우지 않으므로 싣지 않는다. */
@@ -274,6 +275,11 @@ export function createGameService(
       lastActivityAt: at,
       expiresAt: at + SESSION_TTL_MS,
     };
+  }
+
+  /* 저장해 둔 결과를 다시 보낼 때도 serverTime 은 지금 시각이어야 한다. */
+  function toResponse(...args: Parameters<typeof buildResponse>): GameResponse {
+    return { ...buildResponse(...args), serverTime: now() };
   }
 
   function message(
@@ -547,7 +553,7 @@ export function createGameService(
      진행 중인 게임 복구
   ==================================== */
 
-  async function restore(input: RestoreInput): Promise<GameServerResponse> {
+  async function restore(input: RestoreInput): Promise<GameResponse> {
     const session = await loadSession(input.sessionId);
 
     if (input.stageId !== undefined && input.stageId !== session.stageId) {
@@ -602,7 +608,7 @@ export function createGameService(
      플레이어 발언 처리
   ==================================== */
 
-  async function processChat(input: ChatInput): Promise<GameServerResponse> {
+  async function processChat(input: ChatInput): Promise<GameResponse> {
     const session = await loadSession(input.sessionId);
 
     if (input.stageId !== undefined && input.stageId !== session.stageId) {
@@ -776,7 +782,7 @@ export function createGameService(
     return toResponse(updated, bundle, input.requestId, true);
   }
 
-  function chat(input: ChatInput): Promise<GameServerResponse> {
+  function chat(input: ChatInput): Promise<GameResponse> {
     return exclusive(input.sessionId, `chat:${input.requestId}`, () =>
       processChat(input)
     );
@@ -821,7 +827,7 @@ export function createGameService(
   /* 문제별 제한 시간은 첫 문제를 내준 순간부터 흐른다. */
   async function processQuizStart(
     input: QuizStartInput
-  ): Promise<GameServerResponse> {
+  ): Promise<GameResponse> {
     const { session, bundle } = await loadQuizGame(input);
     const { state } = session;
 
@@ -873,7 +879,7 @@ export function createGameService(
 
   async function processQuizAnswer(
     input: QuizAnswerInput
-  ): Promise<GameServerResponse> {
+  ): Promise<GameResponse> {
     const { session, bundle } = await loadQuizGame(input);
     const quiz = requireQuiz(session, input.quizSessionId);
 
@@ -917,7 +923,7 @@ export function createGameService(
 
   async function processQuizContinue(
     input: QuizContinueInput
-  ): Promise<GameServerResponse> {
+  ): Promise<GameResponse> {
     const { session, bundle } = await loadQuizGame(input);
     const quiz = requireQuiz(session, input.quizSessionId);
     const { result, run } = quiz;
@@ -1049,19 +1055,19 @@ export function createGameService(
     return toResponse(updated, bundle, input.requestId, true);
   }
 
-  function quizStart(input: QuizStartInput): Promise<GameServerResponse> {
+  function quizStart(input: QuizStartInput): Promise<GameResponse> {
     return exclusive(input.sessionId, `quiz-start:${input.requestId}`, () =>
       processQuizStart(input)
     );
   }
 
-  function quizAnswer(input: QuizAnswerInput): Promise<GameServerResponse> {
+  function quizAnswer(input: QuizAnswerInput): Promise<GameResponse> {
     return exclusive(input.sessionId, `quiz-answer:${input.requestId}`, () =>
       processQuizAnswer(input)
     );
   }
 
-  function quizContinue(input: QuizContinueInput): Promise<GameServerResponse> {
+  function quizContinue(input: QuizContinueInput): Promise<GameResponse> {
     return exclusive(input.sessionId, `quiz-continue:${input.requestId}`, () =>
       processQuizContinue(input)
     );

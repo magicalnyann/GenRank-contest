@@ -257,6 +257,34 @@ describe("POST /api/game", () => {
     });
   });
 
+  it("응답마다 지금 서버 시각을 싣는다", async () => {
+    const expectNow = async (call: () => Promise<{ result: ApiResult }>) => {
+      const before = Date.now();
+      const data = dataOf((await call()).result);
+
+      expect(data.serverTime).toBeGreaterThanOrEqual(before);
+      expect(data.serverTime).toBeLessThanOrEqual(Date.now());
+
+      return data;
+    };
+
+    const { sessionId } = await expectNow(() =>
+      game({ action: "start", stageId: 5, requestId: crypto.randomUUID() })
+    );
+
+    await expectNow(() =>
+      game({ action: "restore", sessionId, requestId: crypto.randomUUID() })
+    );
+
+    await expectNow(() =>
+      chat({
+        sessionId,
+        playerMessage: "/grade neutral",
+        requestId: crypto.randomUUID(),
+      })
+    );
+  });
+
   it.each([
     ["없는 action", { action: "cheat", stageId: 5, requestId: "12345678" }],
     ["없는 스테이지", { action: "start", stageId: 8, requestId: "12345678" }],
@@ -365,7 +393,11 @@ describe("POST /api/chat", () => {
 
     const again = await chat(body);
 
-    expect(dataOf(again.result)).toEqual(dataOf(first.result));
+    /* 서버 시각만 다시 보낸 때의 것으로 바뀐다. */
+    expect(dataOf(again.result)).toEqual({
+      ...dataOf(first.result),
+      serverTime: expect.any(Number),
+    });
   });
 
   it("message 필드로 보낸 발언도 받는다", async () => {

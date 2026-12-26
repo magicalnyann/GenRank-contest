@@ -16,7 +16,7 @@ import { parseGameRequest } from "@/lib/server/requestSchemas";
    처음 온 사용자에게는 익명 ID 쿠키(ntr_uid)를 발급한다.
 
    게임 상태가 "quiz" 일 때는 아래 동작으로 퀴즈를 진행한다.
-   응답은 다른 동작과 같은 GameServerResponse 이고,
+   응답은 다른 동작과 같은 GameResponse 이고,
    퀴즈 상태를 읽는 법은 src/lib/server/contracts.ts 에 적어 두었다.
 
    { action: "quiz_start",    sessionId, stageId, requestId }

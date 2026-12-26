@@ -12,6 +12,7 @@ import { NEXT_WEEK, stage5Snapshot } from "../helpers/genrank";
 import type { NpcAIProvider, TurnInput } from "@/lib/ai/types";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { GameLimits } from "@/lib/server/config";
+import type { GameResponse } from "@/lib/server/contracts";
 import type { GameService } from "@/lib/server/gameService";
 import type { GameServerResponse } from "@/store/gameStore";
 import type { AIErrorCode, AIOpeningRequest } from "@/types/ai";
@@ -1090,7 +1091,7 @@ describe("중복 요청", () => {
 });
 
 describe("세션", () => {
-  let session: GameServerResponse;
+  let session: GameResponse;
 
   beforeEach(async () => {
     session = await start();
@@ -1126,6 +1127,40 @@ describe("세션", () => {
 
     /* 복구도 활동으로 보고 만료 시간을 늘린다. */
     expect(restored.expiresAt).toBe(taboo.expiresAt + 10 * 60 * 1000);
+  });
+
+  it("응답을 만든 순간의 서버 시각을 알려 준다", async () => {
+    expect(session.serverTime).toBe(START_TIME);
+
+    const analyze = h.ai.analyzeTurn;
+
+    h.ai.analyzeTurn = (request, options) => {
+      h.advance(8_000);
+
+      return analyze(request, options);
+    };
+
+    /* 요청이 온 때가 아니라, AI 를 기다린 뒤 답을 보내는 때의 시각이다. */
+    const said = await say(session, "/grade effective", "r1");
+
+    expect(said.serverTime).toBe(START_TIME + 8_000);
+
+    h.advance(5_000);
+
+    /* 응답을 받지 못해 다시 보내면 결과는 그대로이고 시각만 지금이다. */
+    expect(await say(session, "/grade effective", "r1")).toEqual({
+      ...said,
+      serverTime: START_TIME + 13_000,
+    });
+
+    h.advance(2_000);
+
+    const restored = await h.service.restore({
+      sessionId: session.sessionId,
+      requestId: rid(),
+    });
+
+    expect(restored.serverTime).toBe(START_TIME + 15_000);
   });
 
   it("다른 스테이지의 세션으로는 복구할 수 없다", async () => {
@@ -1178,6 +1213,7 @@ describe("세션", () => {
 
     /* 끝난 판을 다시 본다고 만료 시간이 바뀌지는 않는다. */
     expect(restored.expiresAt).toBe(last.expiresAt);
+    expect(restored.serverTime).toBe(h.now());
   });
 
   it("포기한 판은 더 진행할 수 없다", async () => {
@@ -1493,6 +1529,46 @@ describe("퀴즈 진행", () => {
     const stored = await h.repo.getSession(session.sessionId);
 
     expect(stored?.quiz?.run.answers).toHaveLength(1);
+  });
+
+  it("요청을 다시 보내도 남은 시간을 셀 수 있는 서버 시각을 준다", async () => {
+    const wait = (ms: number) => {
+      clock += ms;
+      h.advance(ms);
+    };
+
+    /* 기기 시계 없이 응답만으로 구한 남은 시간 */
+    const leftOf = (response: GameResponse) =>
+      quizOf(response).expiresAt! - response.serverTime;
+
+    const first = await quizStart();
+    const firstLimit = quizOf(first).timeLimit * 1000;
+
+    expect(leftOf(first)).toBe(firstLimit);
+
+    wait(4_000);
+
+    expect(leftOf(await quizStart())).toBe(firstLimit - 4_000);
+
+    const graded = await answer(first, "correct", "answer-1");
+    const secondLimit = quizOf(graded).timeLimit * 1000;
+
+    expect(leftOf(graded)).toBe(secondLimit);
+
+    wait(6_000);
+
+    /* 답안의 응답을 받지 못해 6초 뒤에 다시 보낸 경우 */
+    expect(leftOf(await answer(first, "correct", "answer-1"))).toBe(
+      secondLimit - 6_000
+    );
+
+    /* 화면을 새로 고친 경우 */
+    const restored = await h.service.restore({
+      sessionId: session.sessionId,
+      requestId: rid(),
+    });
+
+    expect(leftOf(restored)).toBe(secondLimit - 6_000);
   });
 
   it("지금 문제가 아니거나 다른 퀴즈의 답은 거부한다", async () => {

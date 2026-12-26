@@ -102,6 +102,7 @@ npm run dev                  # http://localhost:3000
 | GET | `/api/internal/cleanup` | 보관 기간이 지난 기록 삭제. `Authorization: Bearer <CRON_SECRET>` 이 필요합니다. |
 
 - 사용자는 로그인 없이 익명으로 플레이합니다. 게임을 시작하면 서버가 무작위 ID 를 `ntr_uid` 쿠키(HttpOnly, 1년)로 내려 주고, 도감·진행·순위는 이 쿠키를 기준으로 합니다. 순위에는 `익명의 설득가 #A1B2` 같은 이름으로 표시됩니다.
+- `/api/game` 과 `/api/chat` 의 응답에는 응답을 만든 순간의 서버 시각 `serverTime`(ms)이 들어 있습니다. 세션과 퀴즈의 `expiresAt` 은 서버 시계 기준이므로, 화면에서 남은 시간을 셀 때는 이 값으로 기기 시계의 오차를 보정해야 합니다.
 - 퀴즈의 정답과 해설은 마지막 문제를 제출한 뒤의 응답(`quizResult`)부터 들어 있습니다. 그전에는 아직 차례가 아닌 문제의 글과 보기도 비워서 보냅니다.
 
 ## GenRank 연동
