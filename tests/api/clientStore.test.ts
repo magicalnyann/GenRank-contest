@@ -340,11 +340,16 @@ describe("퀴즈", () => {
     await store().startQuiz();
     await store().submitQuizAnswer(await correctAnswer());
 
-    const playing = store().quizSession;
+    const playing = store().quizSession!;
 
     await reload();
     expect(store()).toMatchObject({ error: null, quizPhase: "playing" });
-    expect(store().quizSession).toEqual(playing);
+
+    const restored = store().quizSession!;
+
+    /* 마감 시각은 화면이 기기 시계에 맞춰 바꿔 두면 응답마다 몇 ms 씩 달라진다. */
+    expect(restored).toEqual({ ...playing, expiresAt: restored.expiresAt });
+    expect(Math.abs(restored.expiresAt! - playing.expiresAt!)).toBeLessThan(1000);
 
     await solve(4);
 
