@@ -7,7 +7,38 @@ import {
   type FormEvent,
 } from "react";
 
+import { useParams, useRouter } from "next/navigation";
+
+import {
+  ArrowLeft,
+  SendHorizontal,
+  Heart,
+  MessageCircle,
+  TriangleAlert,
+  LoaderCircle,
+  Swords,
+  RefreshCw,
+} from "lucide-react";
+
 import type { StageId } from "@/types/game";
+
+import { getStageById } from "@/data/stages";
+
+import {
+  useGameStore,
+  getCharacterImagePath,
+  getVoicePath,
+  isGameFinished,
+} from "@/store/gameStore";
+
+import QuizModal from "@/components/modal/QuizModal";
+
+/* ========================================
+   최애뺏기! 게임 플레이 화면
+   src/app/play/[id]/page.tsx
+======================================== */
+
+/* 캐릭터 이름표 */
 
 const characterNames: Record<number, string> = {
   1: "이 과장",
@@ -19,43 +50,15 @@ const characterNames: Record<number, string> = {
   7: "김 부장",
 };
 
-
-import { useParams, useRouter } from "next/navigation";
-
-import {
-  ArrowLeft,
-  SendHorizontal,
-  Heart,
-  MessageCircle,
-  TriangleAlert,
-  LoaderCircle,
-} from "lucide-react";
-
-import { getStageById } from "@/data/stages";
-
-import {
-  useGameStore,
-  getCharacterImagePath,
-  isGameFinished,
-} from "@/store/gameStore";
-
-
-/* ========================================
-   최애뺏기! 게임 플레이 화면
-   src/app/play/[id]/page.tsx
-======================================== */
-
 export default function PlayPage() {
   const params = useParams<{ id: string }>();
-
   const router = useRouter();
 
   const stageId = Number(params.id) as StageId;
-
   const stage = getStageById(stageId);
 
   /* ========================================
-     로컬 UI 상태
+     01. 로컬 UI 상태
   ======================================== */
 
   const [message, setMessage] = useState("");
@@ -66,94 +69,48 @@ export default function PlayPage() {
   const [failedImage, setFailedImage] =
     useState<string | null>(null);
 
-  const inputRef = useRef<HTMLInputElement>(null);
-
-    /* ========================================
-     스테이지별 BGM 자동 재생
-  ======================================== */
-
-  useEffect(() => {
-    if (!stage) return;
-
-    const audio = new Audio(
-      `/audio/bgm/st${stageId}bgm.mp3`
-    );
-
-    audio.loop = true;
-    audio.volume = 0.3;
-    audio.preload = "auto";
-
-    let disposed = false;
-
-    const removeListeners = () => {
-      window.removeEventListener("click", playBGM);
-      window.removeEventListener("touchend", playBGM);
-      window.removeEventListener("keydown", playBGM);
-    };
-
-    const playBGM = async () => {
-      if (disposed || !audio.paused) return;
-
-      try {
-        await audio.play();
-
-        removeListeners();
-      } catch {
-        // 브라우저 자동 재생 제한 시
-        // 사용자 입력 후 다시 재생
-      }
-    };
-
-    const handleError = () => {
-      removeListeners();
-
-      console.warn(
-        `STAGE ${stageId} BGM 파일을 확인하세요.`
-      );
-    };
-
-    audio.addEventListener("error", handleError);
-
-    window.addEventListener("click", playBGM);
-    window.addEventListener("touchend", playBGM);
-    window.addEventListener("keydown", playBGM);
-
-    void playBGM();
-
-    return () => {
-      disposed = true;
-
-      removeListeners();
-
-      audio.removeEventListener("error", handleError);
-
-      audio.pause();
-      audio.currentTime = 0;
-      audio.removeAttribute("src");
-      audio.load();
-    };
-  }, [stageId, stage]);
+  const inputRef =
+    useRef<HTMLInputElement>(null);
 
   /* ========================================
-     게임 상태 연결
+     02. 게임 상태 연결
   ======================================== */
 
   const {
     sessionId,
     stageId: activeStageId,
+
     gameStatus,
+
     persuasion,
     persuasionChange,
+
     remainingTurns,
     maxTurns,
+
     npcMessage,
     emotion,
+
+    voice,
+    voiceSequence,
+
     isLoading,
     isRestoring,
     isSessionExpired,
     isExpirationWarning,
+
     error,
     pendingMessage,
+
+    /* 퀴즈 상태 */
+
+    quizPhase,
+    quizSession,
+    quizResult,
+    quizBusy,
+    quizError,
+
+    /* 게임 실행 함수 */
 
     startGame,
     restoreSession,
@@ -163,10 +120,16 @@ export default function PlayPage() {
     quitGame,
     resetGame,
     clearError,
+
+    /* 퀴즈 실행 함수 */
+
+    startQuiz,
+    submitQuizAnswer,
+    finishQuiz,
   } = useGameStore();
 
   /* ========================================
-     현재 스테이지 상태
+     03. 현재 게임 상태
   ======================================== */
 
   const hasSession =
@@ -184,31 +147,204 @@ export default function PlayPage() {
   const currentPersuasion =
     hasSession ? persuasion : 0;
 
-  const totalTurns =
-    hasSession
-      ? maxTurns
-      : stage?.maxTurns ?? 0;
+  const totalTurns = hasSession
+    ? maxTurns
+    : stage?.maxTurns ?? 0;
 
-  const turnsLeft =
-    hasSession
-      ? remainingTurns
-      : totalTurns;
+  const turnsLeft = hasSession
+    ? remainingTurns
+    : totalTurns;
 
-  const characterImage = getCharacterImagePath(
-    stageId,
-    hasSession ? emotion : "normal"
-  );
+  /* ========================================
+     04. 퀴즈 상태
+  ======================================== */
+
+  const isQuiz =
+    hasSession &&
+    gameStatus === "quiz" &&
+    !isSessionExpired;
+
+  const isQuizReady =
+    isQuiz &&
+    quizPhase === "ready";
+
+  const isQuizPlaying =
+    isQuiz &&
+    quizPhase === "playing";
+
+  const isQuizFinished =
+    isQuiz &&
+    quizPhase === "finished";
+
+  const showQuizModal =
+    (isQuizPlaying || isQuizFinished) &&
+    quizSession !== null;
+
+  /* ========================================
+     05. 캐릭터 이미지
+  ======================================== */
+
+  const characterImage =
+    getCharacterImagePath(
+      stageId,
+      hasSession ? emotion : "normal"
+    );
+
+  const defaultImage =
+    getCharacterImagePath(stageId, "normal");
+
+  const displayImage =
+    failedImage === characterImage
+      ? defaultImage
+      : characterImage;
+
+  /* ========================================
+     06. 메시지 전송 가능 여부
+  ======================================== */
 
   const canSend =
     isPlaying &&
     !isLoading &&
+    !quizBusy &&
     !isSessionExpired &&
     !showQuitModal &&
     !pendingMessage &&
     message.trim().length > 0;
 
   /* ========================================
-     세션 시간 확인
+     07. 스테이지별 BGM
+  ======================================== */
+
+  useEffect(() => {
+    if (!stage) return;
+
+    const audio = new Audio(
+      `/audio/bgm/st${stageId}bgm.mp3`
+    );
+
+    audio.loop = true;
+    audio.volume = 0.3;
+    audio.preload = "auto";
+
+    let disposed = false;
+
+    const removeListeners = () => {
+      window.removeEventListener(
+        "click",
+        playBGM
+      );
+
+      window.removeEventListener(
+        "touchend",
+        playBGM
+      );
+
+      window.removeEventListener(
+        "keydown",
+        playBGM
+      );
+    };
+
+    const playBGM = async () => {
+      if (disposed || !audio.paused) return;
+
+      try {
+        await audio.play();
+
+        removeListeners();
+      } catch {
+        // 브라우저 자동 재생 제한 시
+        // 사용자 입력 이후 재시도
+      }
+    };
+
+    const handleError = () => {
+      removeListeners();
+
+      console.warn(
+        `STAGE ${stageId} BGM 파일 확인 필요`
+      );
+    };
+
+    audio.addEventListener(
+      "error",
+      handleError
+    );
+
+    window.addEventListener(
+      "click",
+      playBGM
+    );
+
+    window.addEventListener(
+      "touchend",
+      playBGM
+    );
+
+    window.addEventListener(
+      "keydown",
+      playBGM
+    );
+
+    void playBGM();
+
+    return () => {
+      disposed = true;
+
+      removeListeners();
+
+      audio.removeEventListener(
+        "error",
+        handleError
+      );
+
+      audio.pause();
+      audio.currentTime = 0;
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, [stageId, stage]);
+
+  /* ========================================
+     08. 캐릭터 감정별 보이스
+  ======================================== */
+
+  useEffect(() => {
+    if (
+      !hasSession ||
+      !voice ||
+      !voiceSequence ||
+      isSessionExpired
+    ) {
+      return;
+    }
+
+    const audio = new Audio(
+      getVoicePath(stageId, voice)
+    );
+
+    audio.volume = 0.8;
+    audio.preload = "auto";
+
+    void audio.play().catch(() => {
+      // 미등록 음성 또는 자동 재생 제한
+      // 게임 진행에는 영향 없음
+    });
+
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+    };
+  }, [
+    stageId,
+    voice,
+    voiceSequence,
+    hasSession,
+    isSessionExpired,
+  ]);
+
+  /* ========================================
+     09. 세션 시간 확인
   ======================================== */
 
   useEffect(() => {
@@ -239,10 +375,14 @@ export default function PlayPage() {
         handleVisibility
       );
     };
-  }, [hasSession, isFinished, checkSession]);
+  }, [
+    hasSession,
+    isFinished,
+    checkSession,
+  ]);
 
-   /* ========================================
-     게임 진입 시 자동 시작 및 세션 복구
+  /* ========================================
+     10. 게임 시작 및 세션 복구
   ======================================== */
 
   useEffect(() => {
@@ -266,11 +406,13 @@ export default function PlayPage() {
 
       clearError();
 
-      const restored = await restoreSession(stageId);
+      const restored =
+        await restoreSession(stageId);
 
       if (cancelled || restored) return;
 
-      const current = useGameStore.getState();
+      const current =
+        useGameStore.getState();
 
       if (
         current.error ||
@@ -299,7 +441,7 @@ export default function PlayPage() {
   ]);
 
   /* ========================================
-     메시지 전송
+     11. 메시지 전송
   ======================================== */
 
   const handleSubmit = async (
@@ -315,34 +457,114 @@ export default function PlayPage() {
 
     await sendMessage(text);
 
-    const current = useGameStore.getState();
+    const current =
+      useGameStore.getState();
 
     if (current.error) {
       setMessage(text);
     }
+
+    if (current.gameStatus === "quiz") {
+      inputRef.current?.blur();
+    }
   };
 
   /* ========================================
-     뒤로가기
+     12. 퀴즈 시작
+  ======================================== */
+
+  const handleStartQuiz = async () => {
+    if (
+      !isQuizReady ||
+      quizBusy ||
+      isLoading ||
+      isSessionExpired
+    ) {
+      return;
+    }
+
+    inputRef.current?.blur();
+
+    await startQuiz();
+  };
+
+  /* ========================================
+     13. 퀴즈 종료 및 대화 복귀
+  ======================================== */
+
+  const handleFinishQuiz = async () => {
+    if (
+      !isQuizFinished ||
+      quizBusy ||
+      isSessionExpired
+    ) {
+      return;
+    }
+
+    await finishQuiz();
+  };
+
+  /* ========================================
+     14. 오류 재시도
+  ======================================== */
+
+  const handleRetry = async () => {
+    if (isLoading || quizBusy) return;
+
+    if (isQuizReady && quizError) {
+      await startQuiz();
+      return;
+    }
+
+    if (isQuizFinished && quizError) {
+      await finishQuiz();
+      return;
+    }
+
+    if (pendingMessage) {
+      await retryMessage();
+
+      if (!useGameStore.getState().error) {
+        setMessage("");
+      }
+
+      return;
+    }
+
+    window.location.reload();
+  };
+
+  /* ========================================
+     15. 뒤로가기
   ======================================== */
 
   const handleBack = () => {
-    if (isLoading) return;
+    if (
+      isLoading ||
+      quizBusy ||
+      showQuizModal
+    ) {
+      return;
+    }
 
     if (hasSession && !isFinished) {
       setShowQuitModal(true);
       return;
     }
 
+    if (isFinished) {
+      resetGame();
+    }
+
     router.push("/stages");
   };
 
   /* ========================================
-     게임 포기
+     16. 게임 포기
   ======================================== */
 
   const handleQuit = async () => {
-    if (isLoading) return;
+    if (isLoading || quizBusy) return;
 
     if (hasSession) {
       await quitGame();
@@ -359,7 +581,7 @@ export default function PlayPage() {
   };
 
   /* ========================================
-     존재하지 않는 스테이지
+     17. 존재하지 않는 스테이지
   ======================================== */
 
   if (!stage) {
@@ -389,8 +611,9 @@ export default function PlayPage() {
       </main>
     );
   }
-    /* ========================================
-     게임 화면
+
+  /* ========================================
+     18. 게임 화면
   ======================================== */
 
   return (
@@ -402,52 +625,66 @@ export default function PlayPage() {
         bg-[#100B25]
       "
     >
-      {/* 서버 연결 오류 토스트 */}
+      {/* ====================================
+          서버 연결 오류 토스트
+      ==================================== */}
 
-      {error && !isSessionExpired && (
-        <div
-          role="alert"
-          className="
-            fixed left-1/2 z-[150]
-            flex w-[90%] max-w-[400px]
-            -translate-x-1/2
-            items-center justify-between
-            rounded-xl border-2 border-red-400
-            bg-[#100B25]/95
-            px-4 py-3
-            shadow-lg backdrop-blur-md
-          "
-          style={{
-            top: "max(16px, env(safe-area-inset-top))",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <TriangleAlert size={22} color="#FF4060" />
-
-            <span className="text-sm font-bold text-white">
-              서버 연결 불가
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
+      {(error ||
+        (quizError && !isQuizPlaying)) &&
+        !isSessionExpired && (
+          <div
+            role="alert"
             className="
-              game-button rounded-lg
-              border-2 border-black
-              bg-[#00E5FF] px-3 py-2
-              text-xs font-black text-black
+              fixed left-1/2 z-[350]
+              flex w-[90%] max-w-[400px]
+              -translate-x-1/2
+              items-center justify-between
+              rounded-xl border-2 border-red-400
+              bg-[#100B25]/95
+              px-4 py-3
+              shadow-lg backdrop-blur-md
             "
+            style={{
+              top: "max(16px, env(safe-area-inset-top))",
+            }}
           >
-            다시 연결
-          </button>
-        </div>
-      )}
+            <div className="flex items-center gap-2">
+              <TriangleAlert
+                size={22}
+                color="#FF4060"
+              />
+
+              <span className="text-sm font-bold text-white">
+                {quizError
+                  ? "퀴즈 연결 실패"
+                  : pendingMessage
+                    ? "메시지 전송 실패"
+                    : "서버 연결 불가"}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={isLoading || quizBusy}
+              onClick={handleRetry}
+              className="
+                game-button flex
+                items-center gap-1
+                rounded-lg border-2 border-black
+                bg-[#00E5FF] px-3 py-2
+                text-xs font-black text-black
+                disabled:opacity-50
+              "
+            >
+              <RefreshCw size={15} />
+              다시 연결
+            </button>
+          </div>
+        )}
 
       {/* ====================================
           스테이지 배경
       ==================================== */}
-
 
       <div
         className="absolute inset-0"
@@ -486,7 +723,7 @@ export default function PlayPage() {
           캐릭터 일러스트
       ==================================== */}
 
-      {failedImage !== characterImage && (
+      {failedImage !== displayImage && (
         <div
           className="
             pointer-events-none
@@ -497,12 +734,12 @@ export default function PlayPage() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            key={characterImage}
-            src={characterImage}
-            alt={stage.title}
+            key={displayImage}
+            src={displayImage}
+            alt={characterNames[stageId]}
             draggable={false}
             onError={() =>
-              setFailedImage(characterImage)
+              setFailedImage(displayImage)
             }
             className="
               h-full w-full
@@ -519,8 +756,7 @@ export default function PlayPage() {
 
       <header
         className="
-          relative z-20 shrink-0
-          px-4
+          relative z-20 shrink-0 px-4
         "
         style={{
           paddingTop:
@@ -535,7 +771,11 @@ export default function PlayPage() {
             type="button"
             aria-label="뒤로가기"
             onClick={handleBack}
-            disabled={isLoading}
+            disabled={
+              isLoading ||
+              quizBusy ||
+              showQuizModal
+            }
             className="
               game-button
               flex h-12 w-12 shrink-0
@@ -616,16 +856,17 @@ export default function PlayPage() {
         </div>
 
         {/* ==================================
-            설득 게이지
+            설득력 게이지
         ================================== */}
 
         <div
-            className="
+          className="
             mt-4 px-1
             drop-shadow-[0_2px_2px_rgba(0,0,0,0.9)]
-            "
+          "
         >
           <div className="mb-2 flex items-center justify-between">
+
             <div className="flex items-center gap-2">
               <Heart
                 size={20}
@@ -639,25 +880,28 @@ export default function PlayPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              {hasSession && persuasionChange !== 0 && (
-                <span
-                  className={`
-                    text-sm font-black
-                    ${
-                      persuasionChange > 0
-                        ? "text-emerald-300"
-                        : "text-red-400"
-                    }
-                  `}
-                >
-                  {persuasionChange > 0 ? "+" : ""}
-                  {persuasionChange}
-                </span>
-              )}
+
+              {hasSession &&
+                persuasionChange !== 0 && (
+                  <span
+                    className={`
+                      text-sm font-black
+                      ${
+                        persuasionChange > 0
+                          ? "text-emerald-300"
+                          : "text-red-400"
+                      }
+                    `}
+                  >
+                    {persuasionChange > 0 ? "+" : ""}
+                    {persuasionChange}
+                  </span>
+                )}
 
               <span className="text-sm font-black text-yellow-300">
                 {currentPersuasion}%
               </span>
+
             </div>
           </div>
 
@@ -718,8 +962,7 @@ export default function PlayPage() {
 
       <section
         className="
-          relative z-20 shrink-0
-          px-3
+          relative z-20 shrink-0 px-3
         "
         style={{
           paddingBottom:
@@ -744,40 +987,61 @@ export default function PlayPage() {
           </span>
         </div>
 
-     {/* NPC 대화 내용 */}
+        {/* 역린 발동 표시 */}
+
+        {isQuizReady && (
+          <div
+            className="
+              relative z-10 ml-2
+              inline-flex items-center gap-1
+              rounded-lg border-[3px]
+              border-black bg-[#FF1744]
+              px-3 py-1
+              text-sm font-black text-white
+              shadow-[0_3px_0_#100b19]
+            "
+          >
+            <TriangleAlert size={16} />
+            역린 발동!
+          </div>
+        )}
+
+        {/* NPC 대화 내용 */}
 
         <div
-          className="
+          className={`
             min-h-[132px]
-            rounded-2xl
-            border-[3px] border-white
-            bg-[#100B25]/60
+            rounded-2xl border-[3px]
             px-5 pb-4 pt-6
             shadow-[0_5px_0_#100b19]
             backdrop-blur-sm
-          "
+            ${
+              isQuizReady
+                ? "border-[#FF4060] bg-[#260C35]/80"
+                : "border-white bg-[#100B25]/60"
+            }
+          `}
         >
           <div aria-live="polite">
 
             {isLoading ? (
               <div
+                role="status"
+                aria-label={
+                  isRestoring
+                    ? "대화 불러오는 중"
+                    : "응답 기다리는 중"
+                }
                 className="
-                  flex items-center gap-3
+                  flex min-h-20
+                  items-center justify-center
                   text-cyan-300
                 "
               >
                 <LoaderCircle
-                  size={22}
+                  size={34}
                   className="animate-spin"
                 />
-
-                <span className="font-bold">
-                  {isRestoring
-                    ? "대화 불러오는 중..."
-                    : hasSession
-                      ? "생각하는 중..."
-                      : "상대방을 기다리는 중..."}
-                </span>
               </div>
             ) : hasSession && npcMessage ? (
               <p
@@ -791,105 +1055,204 @@ export default function PlayPage() {
               >
                 {npcMessage}
               </p>
-            ) : (
-              <p
-                className="
-                  text-base font-bold
-                  text-white/60
-                "
-              >
-                {error
-                  ? "대화를 시작하지 못했습니다."
-                  : "상대방을 기다리는 중..."}
-              </p>
-            )}
+            ) : null}
 
           </div>
         </div>
 
         {/* ==================================
-            플레이어 채팅 입력창
+            퀴즈 도전하기 버튼
         ================================== */}
 
-        <form
-          onSubmit={handleSubmit}
-          className="mt-3 flex items-center gap-2"
-        >
-          <div
+        {isQuizReady ? (
+          <button
+            type="button"
+            onClick={handleStartQuiz}
+            disabled={
+              quizBusy ||
+              isLoading ||
+              isSessionExpired ||
+              showQuitModal
+            }
             className="
-              flex h-14 min-w-0 flex-1
-              items-center
-              rounded-xl border-[3px]
-              border-black bg-white
-              shadow-[0_4px_0_#100b19]
+              game-button mt-3
+              flex h-14 w-full
+              items-center justify-center
+              gap-3 rounded-xl
+              border-4 border-white
+              bg-gradient-to-r
+              from-[#FF006A] to-[#A100FF]
+              text-xl font-black text-white
+              shadow-[0_5px_0_#100b19]
+              outline-[3px] outline-black
+              disabled:opacity-60
             "
           >
-            <input
-              ref={inputRef}
-              type="text"
-              value={message}
-              maxLength={500}
-              autoComplete="off"
-              enterKeyHint="send"
-              placeholder="설득할 내용을 입력하세요..."
-              disabled={
-                isLoading ||
-                isFinished ||
-                isSessionExpired ||
-                Boolean(pendingMessage)
-              }
-              onChange={(event) =>
-                setMessage(event.target.value)
-              }
-              onKeyDown={(event) => {
-                if (
-                  event.key === "Enter" &&
-                  event.nativeEvent.isComposing
-                ) {
-                  event.preventDefault();
-                }
-              }}
-              className="
-                h-full min-w-0 flex-1
-                bg-transparent px-3
-                text-base font-bold
-                text-black outline-none
-                placeholder:text-gray-400
-              "
-            />
-          </div>
+            {quizBusy ? (
+              <LoaderCircle
+                size={28}
+                className="animate-spin"
+              />
+            ) : (
+              <>
+                <Swords
+                  size={27}
+                  strokeWidth={3}
+                />
+                도전하기
+              </>
+            )}
+          </button>
+        ) : isFinished ? (
 
-          {/* 전송 버튼 */}
+          /* ==================================
+             게임 종료 상태
+          ================================== */
 
           <button
-            type="submit"
-            aria-label="메시지 전송"
-            disabled={!canSend}
+            type="button"
+            onClick={() => {
+              resetGame();
+              router.push("/stages");
+            }}
             className="
-              game-button
-              flex h-14 w-14 shrink-0
-              items-center justify-center
-              rounded-xl
-              border-[3px] border-black
-              bg-[#00E5FF]
+              game-button mt-3
+              h-14 w-full rounded-xl
+              border-4 border-black
+              bg-[#FFDF00]
+              text-lg font-black text-black
               shadow-[0_4px_0_#100b19]
-              disabled:opacity-50
             "
           >
-            <SendHorizontal
-              size={25}
-              strokeWidth={3}
-              color="#100B25"
-            />
+            스테이지 선택으로
           </button>
-        </form>
-        </section>
+
+        ) : !isQuiz ? (
+
+          /* ==================================
+             플레이어 채팅 입력창
+          ================================== */
+
+          <form
+            onSubmit={handleSubmit}
+            className="mt-3 flex items-center gap-2"
+          >
+            <div
+              className="
+                flex h-14 min-w-0 flex-1
+                items-center
+                rounded-xl border-[3px]
+                border-black bg-white
+                shadow-[0_4px_0_#100b19]
+              "
+            >
+              <input
+                ref={inputRef}
+                type="text"
+                value={message}
+                maxLength={500}
+                autoComplete="off"
+                enterKeyHint="send"
+                placeholder="설득할 내용을 입력하세요..."
+                disabled={
+                  !isPlaying ||
+                  isLoading ||
+                  isFinished ||
+                  isSessionExpired ||
+                  showQuitModal ||
+                  Boolean(pendingMessage)
+                }
+                onChange={(event) =>
+                  setMessage(event.target.value)
+                }
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                  }
+                }}
+                className="
+                  h-full min-w-0 flex-1
+                  bg-transparent px-3
+                  text-base font-bold
+                  text-black outline-none
+                  placeholder:text-gray-400
+                "
+              />
+            </div>
+
+            {/* 전송 버튼 */}
+
+            <button
+              type="submit"
+              aria-label="메시지 전송"
+              disabled={!canSend}
+              className="
+                game-button
+                flex h-14 w-14 shrink-0
+                items-center justify-center
+                rounded-xl
+                border-[3px] border-black
+                bg-[#00E5FF]
+                shadow-[0_4px_0_#100b19]
+                disabled:opacity-50
+              "
+            >
+              <SendHorizontal
+                size={25}
+                strokeWidth={3}
+                color="#100B25"
+              />
+            </button>
+          </form>
+        ) : null}
+      </section>
+
+      {/* ====================================
+          역린 퀴즈 팝업
+      ==================================== */}
+
+      {showQuizModal &&
+        quizSession &&
+        !isSessionExpired && (
+          <QuizModal
+            key={quizSession.sessionId}
+            session={quizSession}
+            result={quizResult}
+            onAnswer={submitQuizAnswer}
+            onContinue={() => {
+              void handleFinishQuiz();
+            }}
+          />
+        )}
+
+      {/* 퀴즈 종료 처리 중 스피너 */}
+
+      {isQuizFinished && quizBusy && (
+        <div
+          role="status"
+          aria-label="게임 복귀 중"
+          className="
+            fixed inset-0 z-[300]
+            flex items-center justify-center
+            bg-black/40 backdrop-blur-sm
+          "
+        >
+          <LoaderCircle
+            size={48}
+            strokeWidth={3}
+            className="animate-spin text-[#00FFD5]"
+          />
+        </div>
+      )}
 
       {/* ====================================
           게임 포기 확인 팝업
       ==================================== */}
 
-      {showQuitModal && (
+      {showQuitModal && !isSessionExpired && (
         <div
           role="dialog"
           aria-modal="true"
@@ -918,6 +1281,7 @@ export default function PlayPage() {
             </p>
 
             <div className="mt-6 flex gap-3">
+
               <button
                 type="button"
                 disabled={isLoading}
@@ -945,6 +1309,7 @@ export default function PlayPage() {
               >
                 포기하기
               </button>
+
             </div>
           </div>
         </div>
@@ -959,7 +1324,7 @@ export default function PlayPage() {
           role="dialog"
           aria-modal="true"
           className="
-            fixed inset-0 z-[110]
+            fixed inset-0 z-[400]
             flex items-center justify-center
             bg-black/75 p-6
             backdrop-blur-sm
@@ -999,6 +1364,7 @@ export default function PlayPage() {
           </div>
         </div>
       )}
+
     </main>
   );
 }

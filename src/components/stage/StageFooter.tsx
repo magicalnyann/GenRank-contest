@@ -104,7 +104,7 @@ export default function StageFooter({
 
         {/* 역린 도감 */}
         <Link
-          href="/collection?tab=taboos"
+          href="/collection/taboos"
           className="
             game-button flex items-center
             justify-center gap-1
@@ -123,7 +123,7 @@ export default function StageFooter({
 
         {/* 엔딩 도감 */}
         <Link
-          href="/collection?tab=endings"
+          href="/collection/endings"
           className="
             game-button flex items-center
             justify-center gap-1

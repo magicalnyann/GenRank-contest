@@ -123,30 +123,25 @@ export default function StagesPage() {
   ======================================== */
 
   useEffect(() => {
-    const audio = audioRef.current;
+    const audio = document.getElementById(
+      "menu-bgm"
+    ) as HTMLAudioElement | null;
 
     if (!audio) return;
 
-    audio.volume = 0.5;
+    audioRef.current = audio;
 
-    const playBGM = () => {
-      if (audio.paused) {
-        audio.play().catch(() => {
-          // 브라우저 자동 재생 제한
-        });
-      }
+    const syncMute = () => {
+      setIsMuted(audio.muted);
     };
 
-    playBGM();
+    syncMute();
 
-    window.addEventListener("click", playBGM);
-    window.addEventListener("keydown", playBGM);
+    audio.addEventListener("volumechange", syncMute);
 
     return () => {
-      audio.pause();
-
-      window.removeEventListener("click", playBGM);
-      window.removeEventListener("keydown", playBGM);
+      audio.removeEventListener("volumechange", syncMute);
+      audioRef.current = null;
     };
   }, []);
 
@@ -337,13 +332,7 @@ export default function StagesPage() {
 
       {/* 스테이지 BGM */}
 
-      <audio
-        ref={audioRef}
-        src="/audio/bgm/level_select.mp3"
-        autoPlay
-        loop
-        preload="auto"
-      />
+      
 
       {/* 배경 */}
 
