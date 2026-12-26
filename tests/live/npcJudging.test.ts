@@ -11,12 +11,12 @@ import { toAIGenRankData } from "@/lib/genrank/view";
 import { getGenRankConfig } from "@/lib/server/config";
 import { createGameService } from "@/lib/server/gameService";
 import { holdBackFinish } from "@/lib/server/persuasionRules";
+import { preparedReaction } from "@/lib/server/quizView";
 import { MemoryGameRepository } from "@/lib/server/repository/memory";
 
 import { analysisRequest, bundleOf, gameStateOf } from "../helpers/stage";
 
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
-import type { QuizApiResponse } from "@/lib/server/contracts";
 import type { GameServerResponse } from "@/store/gameStore";
 import type { AIChatMessage, AIDecision } from "@/types/ai";
 import type { StageId } from "@/types/game";
@@ -886,7 +886,7 @@ describe.runIf(runs("stages"))("전 스테이지", () => {
 /* ========================================
    04. 퀴즈 대결
 
-   퀴즈 발동 → 다섯 문제 → 결과 반응 → 대화 재개(또는 엔딩)
+   퀴즈 발동 → 다섯 문제 → 결과 반응 → 대화 재개
 ======================================== */
 
 async function playQuiz(correctCount: number) {
@@ -914,53 +914,65 @@ async function playQuiz(correctCount: number) {
   const triggered = await say("세계사는 하츠 오브 아이언으로 배우셨나요?");
 
   if (triggered.gameStatus !== "quiz") {
-    return { correctCount, lines, triggered, quiz: null, after: null };
+    return { correctCount, lines, triggered, game: null, after: null };
   }
 
-  let quiz: QuizApiResponse = await service.quizStart({
+  let solved = await service.quizStart({
     sessionId,
     requestId: randomUUID(),
   });
 
-  for (let index = 0; quiz.current; index += 1) {
-    const questionId = quiz.current.question.id;
+  const quizSessionId = solved.quizSession!.sessionId;
+
+  while (solved.quizSession!.status === "playing") {
+    const { questions, currentIndex } = solved.quizSession!;
+    const questionId = questions[currentIndex]!.id;
     const stored = await repo.getSession(sessionId);
     const correct = stored!.quiz!.run.items.find((q) => q.id === questionId)!
       .correctAnswer;
 
-    quiz = await service.quizAnswer({
+    solved = await service.quizAnswer({
       sessionId,
       requestId: randomUUID(),
+      quizSessionId,
       questionId,
       selectedAnswer:
-        index < correctCount ? correct : (((correct % 4) + 1) as QuizChoice),
+        currentIndex < correctCount
+          ? correct
+          : (((correct % 4) + 1) as QuizChoice),
     });
   }
 
-  const game = quiz.game;
+  const result = solved.quizResult!;
+
+  const game = await service.quizContinue({
+    sessionId,
+    requestId: randomUUID(),
+    quizSessionId,
+  });
 
   lines.push(
-    `  퀴즈(${quiz.category}) ${quiz.result?.correctCount}/${quiz.result?.totalCount}` +
-      ` → ${game?.gameStatus}, ${game?.persuasion}점, 남은 ${game?.remainingTurns}턴`,
-    `       준비된 대사: ${quiz.result?.npcReaction}`,
-    `       상대(${game?.emotion}): ${game?.npcMessage}`
+    `  퀴즈(${result.category}) ${result.correctCount}/${result.totalCount}` +
+      ` → ${game.gameStatus}, ${game.persuasion}점, 남은 ${game.remainingTurns}턴`,
+    `       준비된 대사: ${preparedReaction(result).npcMessage}`,
+    `       상대(${game.emotion}): ${game.npcMessage}`
   );
 
-  if (game?.endingNarration?.length) {
+  if (game.endingNarration?.length) {
     lines.push(`  엔딩(${game.endingId}): ${game.endingNarration.join(" ")}`);
   }
 
   const after =
-    game?.gameStatus === "playing"
+    game.gameStatus === "playing"
       ? await say("아까는 제가 말이 심했어요. 역사도 잘 아시네요.")
       : null;
 
-  return { correctCount, lines, triggered, quiz, after };
+  return { correctCount, lines, triggered, game, after };
 }
 
 describe.runIf(runs("quiz"))("퀴즈 대결", () => {
   it(
-    "퀴즈가 열리고, 결과에 맞는 반응 뒤에 대화나 엔딩으로 이어진다",
+    "퀴즈가 열리고, 결과에 맞는 반응 뒤에 대화로 이어진다",
     async () => {
       const games = await Promise.all([playQuiz(4), playQuiz(0)]);
 
@@ -970,25 +982,23 @@ describe.runIf(runs("quiz"))("퀴즈 대결", () => {
         );
       }
 
-      const [good, bad] = games;
+      for (const { triggered, game, after } of games) {
+        expect(triggered.gameStatus).toBe("quiz");
+        expect(triggered.quizTriggerId).toBe("Q01");
 
-      for (const game of games) {
-        expect(game.triggered.gameStatus).toBe("quiz");
-        expect(game.triggered.quizTriggerId).toBe("Q01");
-        expect(game.quiz?.status).toBe("finished");
-        expect(game.quiz?.game?.npcMessage).not.toBe("");
+        /* 하나도 못 맞혀도 대화 횟수는 줄지 않고 대화가 이어진다. */
+        expect(game).toMatchObject({
+          gameStatus: "playing",
+          remainingTurns: triggered.remainingTurns,
+        });
+        expect(game?.npcMessage).not.toBe("");
+        expect(after?.gameStatus).toBe("playing");
       }
 
-      expect(good!.quiz?.game).toMatchObject({
-        gameStatus: "playing",
-        remainingTurns: 7,
-      });
-      expect(good!.after?.gameStatus).toBe("playing");
+      const [good, bad] = games;
 
-      expect(bad!.quiz?.game).toMatchObject({
-        gameStatus: "failure",
-        endingId: "S05_E02",
-      });
+      expect(good!.game?.persuasion).toBe(good!.triggered.persuasion + 30);
+      expect(bad!.game?.persuasion).toBe(0);
     },
     10 * 60_000
   );

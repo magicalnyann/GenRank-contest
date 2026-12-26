@@ -8,7 +8,7 @@ import type {
   PersuasionGrade,
 } from "@/types/ai";
 import type { StageId } from "@/types/game";
-import type { QuizChoice, QuizResult } from "@/types/quiz";
+import type { QuizResult } from "@/types/quiz";
 import type { EndingType } from "@/types/taboo";
 
 /* ========================================
@@ -27,21 +27,16 @@ export interface SessionNpcLine {
   voice?: GameVoice;
 }
 
-/* 방금 채점한 퀴즈 답안. 같은 제출이 다시 오면 그대로 돌려준다. */
-export interface QuizAnswerRecord {
-  requestId: string;
-  questionId: string;
-  selectedAnswer: QuizChoice | null;
-  isCorrect: boolean;
-  timedOut: boolean;
-  taunt: string | null;
-}
-
 /* 한 판에서 진행한 퀴즈. run 에는 정답이 들어 있으므로 응답에 그대로 싣지 않는다. */
 export interface SessionQuiz {
   run: QuizRun;
-  lastAnswer: QuizAnswerRecord | null;
+
+  /* 마지막 문제까지 채점한 결과. 푸는 중이면 null */
   result: QuizResult | null;
+
+  /* 결과를 게임에 반영하고 대화로 돌아간 요청의 ID. 돌아가기 전이면 null.
+     같은 요청이 다시 와도 보상을 두 번 주지 않는 데 쓴다. */
+  continuedBy: string | null;
 }
 
 export interface GameSession {

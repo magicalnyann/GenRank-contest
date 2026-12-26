@@ -12,7 +12,6 @@ import {
   POST as genRankSyncPostRoute,
 } from "@/app/api/internal/genrank/sync/route";
 import { GET as progressRoute } from "@/app/api/progress/route";
-import { POST as quizRoute } from "@/app/api/quiz/route";
 import { GET as rankingRoute } from "@/app/api/ranking/route";
 import { GET as statsRoute } from "@/app/api/stats/route";
 import { GENRANK_STAGE_IDS, GENRANK_STAGE_SOURCES } from "@/lib/genrank/stages";
@@ -104,9 +103,6 @@ const game = (body: unknown, options?: CallOptions) =>
 
 const chat = (body: unknown, options?: CallOptions) =>
   post(chatRoute, "/api/chat", body, options);
-
-const quiz = (body: unknown, options?: CallOptions) =>
-  post(quizRoute, "/api/quiz", body, options);
 
 function dataOf(result: ApiResult) {
   if (!result.success) {
@@ -876,152 +872,79 @@ describe("GET /api/game/:id/result", () => {
   });
 });
 
-describe("POST /api/quiz", () => {
+/* 퀴즈를 끝까지 푸는 흐름은 tests/api/clientStore.test.ts 에서
+   실제 화면 스토어로 확인한다. */
+describe("POST /api/game 퀴즈", () => {
+  const answerBody = {
+    action: "quiz_answer",
+    sessionId: "12345678",
+    stageId: 5,
+    requestId: "12345678",
+    quizSessionId: "12345678",
+    questionId: "q1",
+    selectedAnswer: 1,
+  };
+
+  const without = (key: keyof typeof answerBody) =>
+    Object.fromEntries(
+      Object.entries(answerBody).filter(([name]) => name !== key)
+    );
+
   it.each([
-    ["없는 action", { action: "skip", sessionId: "12345678", requestId: "12345678" }],
-    ["sessionId 누락", { action: "start", requestId: "12345678" }],
+    ["없는 action", { ...answerBody, action: "quiz_skip" }],
+    ["sessionId 누락", { action: "quiz_start", stageId: 5, requestId: "12345678" }],
+    ["범위를 벗어난 답", { ...answerBody, selectedAnswer: 5 }],
+    ["답 누락", without("selectedAnswer")],
+    ["문제 누락", without("questionId")],
+    ["퀴즈 ID 없는 답안", without("quizSessionId")],
     [
-      "범위를 벗어난 답",
-      {
-        action: "answer",
-        sessionId: "12345678",
-        requestId: "12345678",
-        questionId: "q1",
-        selectedAnswer: 5,
-      },
-    ],
-    [
-      "답 누락",
-      {
-        action: "answer",
-        sessionId: "12345678",
-        requestId: "12345678",
-        questionId: "q1",
-      },
+      "퀴즈 ID 없는 복귀",
+      { action: "quiz_continue", sessionId: "12345678", requestId: "12345678" },
     ],
   ])("잘못된 요청을 거부한다: %s", async (_label, body) => {
-    const { status, result } = await quiz(body);
-
-    expect(status).toBe(400);
-    expect(errorOf(result).code).toBe("INVALID_INPUT");
-  });
-
-  it("퀴즈 상태가 아니면 시작할 수 없다", async () => {
-    const started = await startStage5();
-
-    const { status, result } = await quiz({
-      action: "start",
-      sessionId: started.sessionId,
-      requestId: crypto.randomUUID(),
-    });
+    const { status, result } = await game(body);
 
     expect(status).toBe(400);
     expect(errorOf(result)).toMatchObject({
       code: "INVALID_INPUT",
-      message: "진행 중인 퀴즈가 없습니다.",
+      message: "요청 형식이 올바르지 않습니다.",
     });
+  });
 
-    const missing = await quiz({
-      action: "start",
+  it("퀴즈가 열리지 않은 판에서는 쓸 수 없다", async () => {
+    const started = await startStage5();
+    const ids = { sessionId: started.sessionId, stageId: 5 };
+
+    const requests = [
+      { ...ids, action: "quiz_start", requestId: crypto.randomUUID() },
+      { ...answerBody, ...ids, requestId: crypto.randomUUID() },
+      {
+        ...ids,
+        action: "quiz_continue",
+        requestId: crypto.randomUUID(),
+        quizSessionId: crypto.randomUUID(),
+      },
+    ];
+
+    for (const body of requests) {
+      const { status, result } = await game(body);
+
+      expect(status).toBe(400);
+      expect(errorOf(result)).toMatchObject({
+        code: "INVALID_INPUT",
+        message: "진행 중인 퀴즈가 없습니다.",
+        retryable: false,
+      });
+    }
+
+    const missing = await game({
+      ...ids,
+      action: "quiz_start",
       sessionId: crypto.randomUUID(),
       requestId: crypto.randomUUID(),
     });
 
     expect(missing.status).toBe(404);
-  });
-
-  it("퀴즈를 끝까지 풀고 대화로 돌아온다", async () => {
-    vi.stubEnv("GAME_QUIZ_ENABLED", "true");
-
-    try {
-      const { user, data: started } = await startStage(5);
-      const sessionId = String(started.sessionId);
-
-      expect(await say(sessionId, "/quiz Q05")).toMatchObject({
-        gameStatus: "quiz",
-        quizTriggerId: "Q05",
-      });
-
-      let current = dataOf(
-        (
-          await quiz({
-            action: "start",
-            sessionId,
-            requestId: crypto.randomUUID(),
-          })
-        ).result
-      );
-
-      expect(current).toMatchObject({
-        status: "playing",
-        triggerId: "Q05",
-        category: "romance",
-        result: null,
-        game: null,
-      });
-
-      const repo = getGameRepository();
-
-      for (let index = 0; index < 5; index += 1) {
-        const question = (current.current as { question: { id: string } })
-          .question;
-
-        expect(JSON.stringify(current)).not.toContain("correctAnswer");
-
-        /* 저장소에서 정답을 읽어 모두 맞힌다. */
-        const stored = await repo.getSession(sessionId);
-        const item = stored!.quiz!.run.items.find((q) => q.id === question.id);
-
-        const response = await quiz({
-          action: "answer",
-          sessionId,
-          requestId: crypto.randomUUID(),
-          questionId: question.id,
-          selectedAnswer: item!.correctAnswer,
-        });
-
-        expect(response.status).toBe(200);
-
-        current = dataOf(response.result);
-
-        expect(current.lastAnswer).toMatchObject({
-          questionId: question.id,
-          isCorrect: true,
-        });
-      }
-
-      expect(current).toMatchObject({
-        status: "finished",
-        current: null,
-        result: { correctCount: 5, score: 100 },
-        game: {
-          sessionId,
-          gameStatus: "playing",
-          persuasion: 10,
-          persuasionChange: 10,
-          remainingTurns: 8,
-          quizUsed: true,
-        },
-      });
-
-      expectStoreAccepts(current.game as Record<string, unknown>);
-
-      /* 대화가 이어진다. */
-      expect(await say(sessionId, "/grade effective")).toMatchObject({
-        gameStatus: "playing",
-        persuasion: 28,
-        remainingTurns: 7,
-      });
-
-      /* 퀴즈 역린도 도감에 들어간다. */
-      const taboos = dataOf(
-        (await get(taboosRoute, "/api/collection/taboos", { user })).result
-      );
-
-      expect(taboos).toMatchObject({ total: 36, discoveredCount: 1 });
-    } finally {
-      vi.stubEnv("GAME_QUIZ_ENABLED", "false");
-    }
   });
 });
 

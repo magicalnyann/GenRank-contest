@@ -30,6 +30,34 @@ const gameRequestSchema = z.discriminatedUnion("action", [
     action: z.literal("quit"),
     sessionId: id,
   }),
+
+  /* 퀴즈. 클라이언트가 함께 보내는 triggerId 는 서버가 세션에서 알고 있어 읽지 않는다. */
+  z.object({
+    action: z.literal("quiz_start"),
+    sessionId: id,
+    stageId: stageId.optional(),
+    requestId: id,
+  }),
+  z.object({
+    action: z.literal("quiz_answer"),
+    sessionId: id,
+    stageId: stageId.optional(),
+    requestId: id,
+    quizSessionId: id,
+    questionId: z.string().trim().min(1).max(100),
+
+    /* 고르지 못하고 시간이 끝났으면 null */
+    selectedAnswer: z
+      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
+      .nullable(),
+  }),
+  z.object({
+    action: z.literal("quiz_continue"),
+    sessionId: id,
+    stageId: stageId.optional(),
+    requestId: id,
+    quizSessionId: id,
+  }),
 ]);
 
 export type GameRequest = z.infer<typeof gameRequestSchema>;
@@ -51,28 +79,6 @@ export interface ChatRequest {
   stageId?: number;
   playerMessage: string;
 }
-
-/* POST /api/quiz */
-const quizRequestSchema = z.discriminatedUnion("action", [
-  z.object({
-    action: z.literal("start"),
-    sessionId: id,
-    requestId: id,
-  }),
-  z.object({
-    action: z.literal("answer"),
-    sessionId: id,
-    requestId: id,
-    questionId: z.string().trim().min(1).max(100),
-
-    /* 고르지 못하고 시간이 끝났으면 null */
-    selectedAnswer: z
-      .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
-      .nullable(),
-  }),
-]);
-
-export type QuizRequest = z.infer<typeof quizRequestSchema>;
 
 /* GET /api/ranking?stageId=5&limit=20 */
 const rankingQuerySchema = z.object({
@@ -128,16 +134,6 @@ export function parseChatRequest(body: unknown): ChatRequest {
     playerMessage: text,
     ...(stage !== undefined ? { stageId: stage } : {}),
   };
-}
-
-export function parseQuizRequest(body: unknown): QuizRequest {
-  const parsed = quizRequestSchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw new GameError("INVALID_INPUT", { cause: parsed.error });
-  }
-
-  return parsed.data;
 }
 
 export function parseRankingQuery(url: URL): RankingQuery {

@@ -18,12 +18,8 @@ import {
   generateQuizReaction,
   getNpcAIProvider,
 } from "@/lib/ai/dialogue";
-import { applyTurn, createGame } from "@/lib/game/gameEngine";
-import {
-  getCurrentQuestion,
-  startQuiz,
-  submitAnswer,
-} from "@/lib/game/quizEngine";
+import { applyTurn, createGame, finishQuiz } from "@/lib/game/gameEngine";
+import { startQuiz, submitAnswer } from "@/lib/game/quizEngine";
 import { getGenRankService } from "@/lib/genrank/service";
 import { toAIGenRankData } from "@/lib/genrank/view";
 
@@ -37,18 +33,16 @@ import {
 } from "./config";
 import { GameError, toGameError } from "./errors";
 import { holdBackFinish } from "./persuasionRules";
-import { applyQuizReward } from "./quizRules";
+import { preparedReaction, toQuizSession } from "./quizView";
 import { getGameRepository } from "./repository";
 import { isFinished } from "./status";
 
 import type { StageBundle } from "./characters";
 import type { GameLimits } from "./config";
-import type { QuizApiResponse } from "./contracts";
 import type {
   GameRepository,
   GameSession,
   OutcomeRecord,
-  QuizAnswerRecord,
   SaveEffects,
   SessionNpcLine,
   SessionQuiz,
@@ -64,15 +58,15 @@ import type { GameState as EngineState } from "@/lib/game/gameEngine";
 import type { QuizRun } from "@/lib/game/quizEngine";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { GameChatMessage, GameServerResponse } from "@/store/gameStore";
-import type { AIAnalysisResult, AIEmotion } from "@/types/ai";
+import type { AIAnalysisResult } from "@/types/ai";
 import type { StageId } from "@/types/game";
-import type { QuizChoice } from "@/types/quiz";
+import type { QuizChoice, QuizResult } from "@/types/quiz";
 
 /* ========================================
    최애뺏기! - 게임 진행 서비스
 
    저장소, AI, 게임 엔진을 묶어
-   /api/game, /api/chat, /api/quiz 의 동작을 구현한다.
+   /api/game, /api/chat 의 동작을 구현한다.
 
    점수와 승패는 게임 엔진(src/lib/game)만 계산한다.
 ======================================== */
@@ -125,12 +119,16 @@ export interface ChatInput {
 
 export interface QuizStartInput {
   sessionId: string;
+  stageId?: number;
   requestId: string;
 }
 
-export interface QuizAnswerInput {
-  sessionId: string;
-  requestId: string;
+export interface QuizContinueInput extends QuizStartInput {
+  /* 시작할 때 받은 quizSession.sessionId. 게임 세션 ID 와 다르다. */
+  quizSessionId: string;
+}
+
+export interface QuizAnswerInput extends QuizContinueInput {
   questionId: string;
   selectedAnswer: QuizChoice | null;
 }
@@ -144,9 +142,11 @@ export interface GameService {
 
   chat(input: ChatInput): Promise<GameServerResponse>;
 
-  quizStart(input: QuizStartInput): Promise<QuizApiResponse>;
+  quizStart(input: QuizStartInput): Promise<GameServerResponse>;
 
-  quizAnswer(input: QuizAnswerInput): Promise<QuizApiResponse>;
+  quizAnswer(input: QuizAnswerInput): Promise<GameServerResponse>;
+
+  quizContinue(input: QuizContinueInput): Promise<GameServerResponse>;
 }
 
 /* ========================================
@@ -171,6 +171,12 @@ function toResponse(
 ): GameServerResponse {
   const { state } = session;
 
+  /* 대화로 돌아간 뒤에는 퀴즈 화면을 다시 띄우지 않으므로 싣지 않는다. */
+  const quiz = state.gameStatus === "quiz" ? session.quiz : null;
+
+  /* 퀴즈 역린이 발동했고, 플레이어가 도전하기를 누르기 전 */
+  const awaitingChallenge = state.gameStatus === "quiz" && !quiz;
+
   return {
     sessionId: session.id,
     requestId,
@@ -194,65 +200,18 @@ function toResponse(
     ...(session.npc.voice ? { voice: session.npc.voice } : {}),
     conversationHistory: session.conversation,
     triggeredTabooIds: state.history.map((item) => item.tabooId),
-    quizUsed: state.quizUsed,
+
+    /* 엔진은 역린이 발동한 순간 true 로 바꾸지만, 화면은 퀴즈를 시작했는지로
+       읽는다. 도전을 기다리는 동안 false 로 알려야 도전하기 버튼이 나온다. */
+    quizUsed: state.quizUsed && !awaitingChallenge,
+
+    ...(quiz
+      ? { quizSession: toQuizSession(quiz.run), quizResult: quiz.result }
+      : {}),
     ...(session.endingNarration
       ? { endingNarration: session.endingNarration }
       : {}),
   };
-}
-
-function toQuizResponse(
-  session: GameSession & { quiz: SessionQuiz },
-  bundle: StageBundle,
-  requestId: string,
-  lastAnswer: QuizAnswerRecord | null,
-  /* 방금 퀴즈가 끝나 게임 상태가 바뀐 응답인지 */
-  justFinished: boolean
-): QuizApiResponse {
-  const { quiz } = session;
-  const current = quiz.result ? null : getCurrentQuestion(quiz.run);
-
-  return {
-    sessionId: session.id,
-    requestId,
-    status: quiz.result ? "finished" : "playing",
-    triggerId: quiz.run.triggerId,
-    category: quiz.run.category,
-
-    /* 문제별 제한 시간은 퀴즈 엔진이 실제 시계로 잰다. */
-    serverTime: Date.now(),
-
-    current: current
-      ? {
-          index: current.currentIndex,
-          totalCount: current.totalCount,
-          timeLimit: current.timeLimit,
-          expiresAt: current.expiresAt,
-          question: current.question,
-        }
-      : null,
-
-    lastAnswer: lastAnswer
-      ? {
-          questionId: lastAnswer.questionId,
-          isCorrect: lastAnswer.isCorrect,
-          timedOut: lastAnswer.timedOut,
-          taunt: lastAnswer.taunt,
-        }
-      : null,
-
-    result: quiz.result,
-
-    game: quiz.result
-      ? toResponse(session, bundle, requestId, justFinished)
-      : null,
-  };
-}
-
-function hasQuiz(
-  session: GameSession
-): session is GameSession & { quiz: SessionQuiz } {
-  return session.quiz !== null;
 }
 
 function quizOutcomeOf(quiz: SessionQuiz | null): QuizOutcome | null {
@@ -293,14 +252,6 @@ function toOutcomeRecord(
     quizCorrect: quiz?.result?.correctCount ?? null,
     durationMs: Math.max(0, at - session.createdAt),
   };
-}
-
-/* 퀴즈 결과에 대한 기본 반응 표정 */
-function quizEmotion(correctCount: number, totalCount: number): AIEmotion {
-  if (correctCount * 2 > totalCount + 1) return "surprised";
-  if (correctCount * 2 >= totalCount) return "normal";
-
-  return "smile";
 }
 
 /* 세션별로 처리 중인 요청. 같은 턴이 두 번 계산되는 것을 막는다. */
@@ -832,28 +783,57 @@ export function createGameService(
   }
 
   /* ====================================
-     퀴즈 시작 (또는 진행 상황 조회)
+     퀴즈
 
-     문제별 제한 시간은 첫 호출에서 문제를 내준 순간부터 흐른다.
-     다시 호출하면 새로 뽑지 않고 지금 풀던 문제를 돌려준다.
+     역린 발동 → 시작(start) → 답안 제출(answer) 다섯 번 → 대화 복귀(continue)
+
+     마지막 답을 채점해도 게임은 아직 퀴즈 상태다. 플레이어가 결과를 보고
+     돌아올 때 설득도를 반영하고, 대화를 잇거나 엔딩으로 끝낸다.
+
+     응답을 받지 못해 같은 요청이 다시 와도 결과는 달라지지 않는다.
   ==================================== */
 
-  async function processQuizStart(
-    input: QuizStartInput
-  ): Promise<QuizApiResponse> {
+  async function loadQuizGame(input: QuizStartInput) {
     const session = await loadSession(input.sessionId);
-    const bundle = requireBundle(session.stageId);
 
-    if (hasQuiz(session)) {
-      return toQuizResponse(session, bundle, input.requestId, null, false);
+    if (input.stageId !== undefined && input.stageId !== session.stageId) {
+      throw new GameError("INVALID_INPUT");
     }
 
-    const { state } = session;
+    return { session, bundle: requireBundle(session.stageId) };
+  }
 
-    if (state.gameStatus !== "quiz" || !state.quizTriggerId) {
+  function requireQuiz(
+    session: GameSession,
+    quizSessionId: string
+  ): SessionQuiz {
+    const { quiz } = session;
+
+    if (quiz?.run.sessionId !== quizSessionId) {
       throw new GameError("INVALID_INPUT", {
         message: "진행 중인 퀴즈가 없습니다.",
       });
+    }
+
+    return quiz;
+  }
+
+  /* 문제별 제한 시간은 첫 문제를 내준 순간부터 흐른다. */
+  async function processQuizStart(
+    input: QuizStartInput
+  ): Promise<GameServerResponse> {
+    const { session, bundle } = await loadQuizGame(input);
+    const { state } = session;
+
+    if (state.gameStatus !== "quiz") {
+      throw new GameError("INVALID_INPUT", {
+        message: "진행 중인 퀴즈가 없습니다.",
+      });
+    }
+
+    /* 이미 시작했다면 문제를 새로 뽑지 않고 풀던 상태를 돌려준다. */
+    if (session.quiz) {
+      return toResponse(session, bundle, input.requestId, false);
     }
 
     const trigger = bundle.quizTriggers.find(
@@ -874,81 +854,48 @@ export function createGameService(
       throw new GameError("INTERNAL_ERROR", { cause });
     }
 
-    const updated = {
+    const updated: GameSession = {
       ...touch(session),
-      quiz: { run, lastAnswer: null, result: null },
+      quiz: { run, result: null, continuedBy: null },
     };
 
     if (await repo.saveSession(updated)) {
-      return toQuizResponse(updated, bundle, input.requestId, null, false);
+      return toResponse(updated, bundle, input.requestId, false);
     }
 
     /* 다른 요청이 먼저 퀴즈를 열었다면 그 퀴즈를 쓴다. */
     const latest = await loadSession(input.sessionId);
 
-    if (!hasQuiz(latest)) throw new GameError("DUPLICATE_REQUEST");
+    if (!latest.quiz) throw new GameError("DUPLICATE_REQUEST");
 
-    return toQuizResponse(latest, bundle, input.requestId, null, false);
+    return toResponse(latest, bundle, input.requestId, false);
   }
-
-  /* ====================================
-     퀴즈 답안 제출
-
-     마지막 문제를 채점하면 보상을 게임에 반영하고
-     대화가 이어지는지, 엔딩이 나오는지를 함께 돌려준다.
-  ==================================== */
 
   async function processQuizAnswer(
     input: QuizAnswerInput
-  ): Promise<QuizApiResponse> {
-    const session = await loadSession(input.sessionId);
-    const bundle = requireBundle(session.stageId);
+  ): Promise<GameServerResponse> {
+    const { session, bundle } = await loadQuizGame(input);
+    const quiz = requireQuiz(session, input.quizSessionId);
 
-    if (!hasQuiz(session)) {
-      throw new GameError("INVALID_INPUT", {
-        message: "진행 중인 퀴즈가 없습니다.",
-      });
-    }
-
-    const { quiz } = session;
-
-    /* 방금 채점한 답안이 다시 왔다면 같은 결과를 돌려준다. */
-    if (quiz.lastAnswer?.questionId === input.questionId) {
-      return toQuizResponse(
-        session,
-        bundle,
-        input.requestId,
-        quiz.lastAnswer,
-        quiz.lastAnswer.requestId === input.requestId
-      );
-    }
-
-    if (quiz.result) {
-      throw new GameError("INVALID_INPUT", {
-        message: "이미 끝난 퀴즈입니다.",
-      });
+    /* 방금 채점한 문제의 답이 다시 왔다면 채점하지 않고 지금 상태를 돌려준다. */
+    if (quiz.run.answers.at(-1)?.questionId === input.questionId) {
+      return toResponse(session, bundle, input.requestId, false);
     }
 
     const run = structuredClone(quiz.run);
-    const question = run.items[run.answers.length];
 
-    if (!question || question.id !== input.questionId) {
-      throw new GameError("INVALID_INPUT", {
-        message: "현재 문제와 일치하지 않습니다.",
-      });
-    }
-
-    /* 답을 고르지 않은 제출은 시간 초과와 같게 처리한다.
+    /* 답을 고르지 않은 제출은 시간 초과로 채점한다.
        (화면의 시계가 서버보다 조금 빨라도 오류가 나지 않게 한다) */
     if (input.selectedAnswer === null) run.expiresAt = 0;
 
-    let graded: ReturnType<typeof submitAnswer>;
+    let result: QuizResult | null;
 
+    /* 지금 풀 문제가 아니거나 이미 다 푼 퀴즈이면 엔진이 오류를 던진다. */
     try {
-      graded = submitAnswer(run, {
+      ({ result } = submitAnswer(run, {
         questionId: input.questionId,
         selectedAnswer: input.selectedAnswer,
-      });
+      }));
     } catch (cause) {
       throw new GameError("INVALID_INPUT", {
         ...(cause instanceof Error ? { message: cause.message } : {}),
@@ -956,58 +903,56 @@ export function createGameService(
       });
     }
 
-    const lastAnswer: QuizAnswerRecord = {
-      requestId: input.requestId,
-      questionId: input.questionId,
-      selectedAnswer: graded.timedOut ? null : input.selectedAnswer,
-      isCorrect: graded.isCorrect,
-      timedOut: graded.timedOut,
-      taunt: graded.taunt,
+    const updated: GameSession = {
+      ...touch(session),
+      quiz: { ...quiz, run, result },
     };
 
-    const save = async (updated: GameSession, effects: SaveEffects) => {
-      if (await repo.saveSession(updated, effects)) return;
-
+    if (!(await repo.saveSession(updated))) {
       throw new GameError("DUPLICATE_REQUEST");
-    };
-
-    /* 아직 문제가 남았다. */
-    if (!graded.result) {
-      const updated = {
-        ...touch(session),
-        quiz: { run, lastAnswer, result: null },
-      };
-
-      await save(updated, {});
-
-      return toQuizResponse(updated, bundle, input.requestId, lastAnswer, false);
     }
 
-    /* 마지막 문제까지 채점했다. 보상을 반영한다. */
-    const { state } = session;
-    const { result } = graded;
+    return toResponse(updated, bundle, input.requestId, false);
+  }
 
-    if (state.gameStatus !== "quiz" || !state.quizTriggerId) {
-      throw new GameError("INTERNAL_ERROR", {
-        cause: new Error("퀴즈 상태가 아닌 세션에서 퀴즈가 끝났습니다."),
+  async function processQuizContinue(
+    input: QuizContinueInput
+  ): Promise<GameServerResponse> {
+    const { session, bundle } = await loadQuizGame(input);
+    const quiz = requireQuiz(session, input.quizSessionId);
+    const { result, run } = quiz;
+    const { state } = session;
+
+    /* 이미 돌아갔다면 보상을 다시 반영하지 않는다. */
+    if (quiz.continuedBy) {
+      return toResponse(
+        session,
+        bundle,
+        input.requestId,
+        quiz.continuedBy === input.requestId
+      );
+    }
+
+    if (!result) {
+      throw new GameError("INVALID_INPUT", {
+        message: "아직 풀지 않은 문제가 있습니다.",
       });
     }
 
     let next: EngineState;
 
     try {
-      next = applyQuizReward(
+      next = finishQuiz(
         state,
         bundle.character,
-        state.quizTriggerId,
-        result.reward
+        run.triggerId,
+        result.reward.persuasionChange
       );
     } catch (error) {
       throw toGameError(error);
     }
 
-    const finishedQuiz: SessionQuiz = { run, lastAnswer, result };
-    const quizOutcome = quizOutcomeOf(finishedQuiz);
+    const quizOutcome = quizOutcomeOf(quiz);
     const conversation = [...session.conversation];
     const deadline = new Deadline(now);
 
@@ -1020,12 +965,9 @@ export function createGameService(
       console.warn("[quiz] AI 를 쓸 수 없어 준비된 대사로 대신합니다.", error);
     }
 
-    const prepared: NpcLine = {
-      npcMessage: result.npcReaction,
-      emotion: quizEmotion(result.correctCount, result.totalCount),
-    };
+    const prepared = preparedReaction(result);
 
-    let line: NpcLine;
+    let line = prepared;
     let endingNarration: string[] | null = null;
 
     if (next.endingType) {
@@ -1050,7 +992,7 @@ export function createGameService(
         ai,
         {
           character: toAICharacterStrategy(bundle.character),
-          quizTriggerId: state.quizTriggerId,
+          quizTriggerId: run.triggerId,
           category: result.category,
           totalCount: result.totalCount,
           correctCount: result.correctCount,
@@ -1061,13 +1003,11 @@ export function createGameService(
             persuasionChange: next.persuasionChange,
           },
           gameContinues: true,
-          referenceLine: result.npcReaction,
+          referenceLine: prepared.npcMessage,
         },
         deadline,
         prepared
       );
-    } else {
-      line = prepared;
     }
 
     const npc: SessionNpcLine = {
@@ -1083,36 +1023,51 @@ export function createGameService(
 
     const at = now();
 
-    const updated = {
+    const updated: GameSession = {
       ...touch(session),
       state: next,
       conversation,
       npc,
       endingNarration,
-      quiz: finishedQuiz,
+      quiz: { ...quiz, continuedBy: input.requestId },
       finishedAt: next.endingType ? at : null,
     };
 
-    const outcome = toOutcomeRecord(session, next, bundle, finishedQuiz, at);
+    const outcome = toOutcomeRecord(session, next, bundle, quiz, at);
 
-    await save(updated, outcome ? { outcome } : {});
+    if (!(await repo.saveSession(updated, outcome ? { outcome } : {}))) {
+      /* 같은 요청을 다른 서버가 먼저 처리했다면 그 결과를 쓴다. */
+      const latest = await repo.getSession(session.id);
 
-    return toQuizResponse(updated, bundle, input.requestId, lastAnswer, true);
+      if (latest?.quiz?.continuedBy === input.requestId) {
+        return toResponse(latest, bundle, input.requestId, true);
+      }
+
+      throw new GameError("DUPLICATE_REQUEST");
+    }
+
+    return toResponse(updated, bundle, input.requestId, true);
   }
 
-  function quizStart(input: QuizStartInput): Promise<QuizApiResponse> {
+  function quizStart(input: QuizStartInput): Promise<GameServerResponse> {
     return exclusive(input.sessionId, `quiz-start:${input.requestId}`, () =>
       processQuizStart(input)
     );
   }
 
-  function quizAnswer(input: QuizAnswerInput): Promise<QuizApiResponse> {
+  function quizAnswer(input: QuizAnswerInput): Promise<GameServerResponse> {
     return exclusive(input.sessionId, `quiz-answer:${input.requestId}`, () =>
       processQuizAnswer(input)
     );
   }
 
-  return { start, restore, quit, chat, quizStart, quizAnswer };
+  function quizContinue(input: QuizContinueInput): Promise<GameServerResponse> {
+    return exclusive(input.sessionId, `quiz-continue:${input.requestId}`, () =>
+      processQuizContinue(input)
+    );
+  }
+
+  return { start, restore, quit, chat, quizStart, quizAnswer, quizContinue };
 }
 
 /* ========================================

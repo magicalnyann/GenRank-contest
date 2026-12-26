@@ -62,10 +62,25 @@ npm run dev                  # http://localhost:3000
 3. 엔딩이 확정되면 마지막 대사와 장면 지문을 한 번 더 생성합니다.
 4. 결과를 저장합니다. 같은 `requestId` 로 다시 보낸 요청은 저장된 결과를 그대로 돌려줍니다.
 
-서버가 엔진 위에 얹은 규칙은 두 가지입니다.
+서버가 엔진 위에 얹은 규칙은 하나입니다.
 
 - **설득 완성 규칙** — 목표 브랜드를 권하지 않은 발언(질문, 공감, 잡담)으로는 설득도가 100 에 닿지 않습니다. 그런 발언으로 100 에 닿게 될 때만, 닿지 않는 등급까지 한 단계씩 낮춥니다. 그 밖의 턴에서는 AI 가 준 등급을 그대로 씁니다. ([src/lib/server/persuasionRules.ts](src/lib/server/persuasionRules.ts))
-- **퀴즈 보상** — 맞힌 개수에 따라 대화 횟수와 설득도를 조정합니다. 하나도 못 맞히면 실패 엔딩으로 끝납니다. ([src/lib/server/quizRules.ts](src/lib/server/quizRules.ts))
+
+## 퀴즈 대결 (STAGE 05)
+
+캐릭터의 지식을 깔보는 말을 하면 퀴즈 역린이 발동합니다. 한 판에 한 번뿐이고, 발언의 주제에 맞는 분야에서 다섯 문제가 나옵니다.
+
+1. 발언의 응답이 `gameStatus: "quiz"` 로 옵니다. 도전하기를 누를 때까지 기다리며, 그동안 대화는 받지 않습니다.
+2. `quiz_start` 로 첫 문제를 받고, `quiz_answer` 로 한 문제씩 답합니다. 제한 시간은 서버 시계로 재고, 넘기면 오답입니다.
+3. 마지막 답의 응답에 채점 결과와 해설이 함께 옵니다. 이때까지 점수는 그대로입니다.
+4. `quiz_continue` 로 대화에 돌아오면 설득도가 바뀌고, 캐릭터가 결과에 반응합니다. 설득도가 100 이 되었거나 남은 대화가 없으면 바로 엔딩입니다.
+
+| 맞힌 개수 | 0 | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 설득도 | -30 | -20 | -10 | +15 | +30 | +40 |
+
+대화 횟수는 바뀌지 않습니다. 채점과 보상은 [src/lib/game/quizEngine.ts](src/lib/game/quizEngine.ts) 가 정합니다.
+퀴즈는 `GAME_QUIZ_ENABLED=true` 일 때만 발동합니다. 꺼져 있으면 도감의 전체 역린 수는 35 입니다.
 
 ## API
 
@@ -74,9 +89,8 @@ npm run dev                  # http://localhost:3000
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| POST | `/api/game` | `action: "start"` 게임 시작, `"restore"` 이어 하기, `"quit"` 그만두기 |
+| POST | `/api/game` | `action: "start"` 게임 시작, `"restore"` 이어 하기, `"quit"` 그만두기, `"quiz_start"`·`"quiz_answer"`·`"quiz_continue"` 퀴즈 진행 |
 | POST | `/api/chat` | 플레이어 발언 한 턴 |
-| POST | `/api/quiz` | `action: "start"` 퀴즈 시작(문제 받기), `"answer"` 답 제출. 퀴즈 역린이 발동한 판에서만 쓸 수 있습니다. |
 | GET | `/api/game/:id/result` | 끝난 판의 결과(엔딩, 이번 판에서 처음 발견한 역린 표시 포함) |
 | GET | `/api/collection/taboos` | 역린 도감. 발견하지 않은 항목은 제목과 설명이 `null` 입니다. |
 | GET | `/api/collection/endings` | 엔딩 도감 |
@@ -88,8 +102,7 @@ npm run dev                  # http://localhost:3000
 | GET | `/api/internal/cleanup` | 보관 기간이 지난 기록 삭제. `Authorization: Bearer <CRON_SECRET>` 이 필요합니다. |
 
 - 사용자는 로그인 없이 익명으로 플레이합니다. 게임을 시작하면 서버가 무작위 ID 를 `ntr_uid` 쿠키(HttpOnly, 1년)로 내려 주고, 도감·진행·순위는 이 쿠키를 기준으로 합니다. 순위에는 `익명의 설득가 #A1B2` 같은 이름으로 표시됩니다.
-- 퀴즈 문제의 정답과 해설은 마지막 문제를 제출한 뒤의 응답(`result`)에만 들어 있습니다. 제한 시간은 서버 시계로 잽니다.
-- 퀴즈 역린은 `GAME_QUIZ_ENABLED=true` 일 때만 발동합니다. 꺼져 있으면 도감의 전체 역린 수는 35 입니다.
+- 퀴즈의 정답과 해설은 마지막 문제를 제출한 뒤의 응답(`quizResult`)부터 들어 있습니다. 그전에는 아직 차례가 아닌 문제의 글과 보기도 비워서 보냅니다.
 
 ## GenRank 연동
 

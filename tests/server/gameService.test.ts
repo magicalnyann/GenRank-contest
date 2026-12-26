@@ -12,12 +12,11 @@ import { NEXT_WEEK, stage5Snapshot } from "../helpers/genrank";
 import type { NpcAIProvider, TurnInput } from "@/lib/ai/types";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { GameLimits } from "@/lib/server/config";
-import type { QuizApiResponse } from "@/lib/server/contracts";
 import type { GameService } from "@/lib/server/gameService";
 import type { GameServerResponse } from "@/store/gameStore";
 import type { AIErrorCode, AIOpeningRequest } from "@/types/ai";
 import type { StageId } from "@/types/game";
-import type { QuizChoice } from "@/types/quiz";
+import type { QuizChoice, QuizSession } from "@/types/quiz";
 
 /* ========================================
    게임 서비스 흐름
@@ -1244,8 +1243,8 @@ describe("세션", () => {
 /* ========================================
    퀴즈
 
-   보상(src/lib/game/quizEngine.ts): 정답 n개 → 대화 횟수 n-3,
-   5개 모두 맞히면 설득도 +10, 0개면 그 자리에서 실패 엔딩
+   규칙(src/lib/game/quizEngine.ts): 대화 횟수는 그대로이고,
+   맞힌 개수(0~5)에 따라 설득도가 -30, -20, -10, +15, +30, +40 바뀐다.
 ======================================== */
 
 describe("퀴즈 역린", () => {
@@ -1261,21 +1260,28 @@ describe("퀴즈 역린", () => {
     );
   });
 
-  it("켜져 있으면 퀴즈 상태로 넘어가고 대화를 막는다", async () => {
+  it("켜져 있으면 도전을 기다리는 상태가 되고 대화를 막는다", async () => {
     h.setQuiz(true);
 
     const session = await start();
     const quiz = await say(session, "/quiz Q01");
 
-    expect(quiz).toMatchObject({
+    /* 아직 시작하지 않았으므로 quizUsed 는 false 이고 퀴즈 정보도 없다. */
+    const waiting = {
       eventType: "quiz",
       gameStatus: "quiz",
       quizTriggerId: "Q01",
-      quizUsed: true,
+      quizUsed: false,
+      remainingTurns: 6,
+    };
+
+    expect(quiz).toMatchObject({
+      ...waiting,
       triggeredTabooId: "S05_T06",
       isNewDiscovery: true,
-      remainingTurns: 6,
     });
+    expect(quiz.quizSession).toBeUndefined();
+    expect(quiz.quizResult).toBeUndefined();
 
     await expectGameError(say(session, "/grade neutral"), "QUIZ_IN_PROGRESS");
 
@@ -1284,8 +1290,8 @@ describe("퀴즈 역린", () => {
       requestId: "restore-1",
     });
 
-    expect(restored.gameStatus).toBe("quiz");
-    expect(restored.quizTriggerId).toBe("Q01");
+    expect(restored).toMatchObject(waiting);
+    expect(restored.quizSession).toBeUndefined();
   });
 });
 
@@ -1302,15 +1308,28 @@ describe("퀴즈 진행", () => {
 
     h.setQuiz(true);
 
-    /* 설득도 28, 남은 대화 5회에서 퀴즈가 열린다. */
+    /* 설득도 56, 남은 대화 4회에서 퀴즈가 열린다. */
     session = await start();
 
+    await say(session, "/grade veryEffective");
     await say(session, "/grade veryEffective");
     await say(session, "/quiz Q01");
   });
 
   const quizStart = () =>
     h.service.quizStart({ sessionId: session.sessionId, requestId: rid() });
+
+  function quizOf(response: GameServerResponse): QuizSession {
+    if (!response.quizSession) throw new Error("퀴즈가 없는 응답입니다.");
+
+    return response.quizSession;
+  }
+
+  const currentOf = (response: GameServerResponse) => {
+    const quiz = quizOf(response);
+
+    return quiz.questions[quiz.currentIndex]!;
+  };
 
   /* 저장된 퀴즈에서 문제의 정답을 읽는다. (응답에는 정답이 없다) */
   async function correctAnswerOf(questionId: string): Promise<QuizChoice> {
@@ -1322,21 +1341,20 @@ describe("퀴즈 진행", () => {
     return item.correctAnswer;
   }
 
+  /* response 의 현재 문제에 답한다. */
   async function answer(
-    quiz: QuizApiResponse,
+    response: GameServerResponse,
     how: "correct" | "wrong" | "none",
     requestId = rid()
   ) {
-    const question = quiz.current?.question;
-
-    if (!question) throw new Error("풀 문제가 없습니다.");
-
+    const question = currentOf(response);
     const correct = await correctAnswerOf(question.id);
     const wrong = ((correct % 4) + 1) as QuizChoice;
 
     return h.service.quizAnswer({
       sessionId: session.sessionId,
       requestId,
+      quizSessionId: quizOf(response).sessionId,
       questionId: question.id,
       selectedAnswer:
         how === "correct" ? correct : how === "wrong" ? wrong : null,
@@ -1344,199 +1362,287 @@ describe("퀴즈 진행", () => {
   }
 
   /* 앞에서부터 correctCount 개를 맞히고 나머지는 틀린다. */
-  async function play(correctCount: number) {
-    let quiz = await quizStart();
+  async function solve(correctCount: number) {
+    let response = await quizStart();
 
     for (let index = 0; index < 5; index += 1) {
-      quiz = await answer(quiz, index < correctCount ? "correct" : "wrong");
+      response = await answer(response, index < correctCount ? "correct" : "wrong");
     }
 
-    return quiz;
+    return response;
   }
 
-  it("첫 문제를 정답 없이 내준다", async () => {
-    const quiz = await quizStart();
-
-    expect(quiz).toMatchObject({
+  /* 결과를 확인하고 대화로 돌아간다. */
+  const goBack = (solved: GameServerResponse, requestId = rid()) =>
+    h.service.quizContinue({
       sessionId: session.sessionId,
-      status: "playing",
-      triggerId: "Q01",
-      category: "worldHistory",
-      serverTime: clock,
-      lastAnswer: null,
-      result: null,
-      game: null,
+      requestId,
+      quizSessionId: quizOf(solved).sessionId,
     });
 
-    expect(quiz.current).toMatchObject({ index: 0, totalCount: 5 });
-    expect(quiz.current?.question.options).toHaveLength(4);
-    expect(quiz.current?.expiresAt).toBe(
-      clock + (quiz.current?.timeLimit ?? 0) * 1000
-    );
+  const play = async (correctCount: number) =>
+    goBack(await solve(correctCount));
 
-    const body = JSON.stringify(quiz);
+  it("첫 문제를 정답 없이 내준다", async () => {
+    const response = await quizStart();
+
+    expect(response).toMatchObject({
+      sessionId: session.sessionId,
+      gameStatus: "quiz",
+      quizTriggerId: "Q01",
+      quizUsed: true,
+      quizResult: null,
+      persuasion: 56,
+      remainingTurns: 4,
+    });
+
+    const quiz = quizOf(response);
+
+    expect(quiz).toMatchObject({
+      stageId: 5,
+      triggerId: "Q01",
+      category: "worldHistory",
+      status: "playing",
+      currentIndex: 0,
+      answers: [],
+      expiresAt: clock + quiz.timeLimit * 1000,
+    });
+    expect(quiz.timeLimit).toBeGreaterThan(0);
+
+    const body = JSON.stringify(response);
 
     expect(body).not.toContain("correctAnswer");
     expect(body).not.toContain("explanation");
   });
 
-  it("다시 시작을 요청하면 풀던 문제를 그대로 돌려준다", async () => {
+  it("차례가 된 문제만 내용을 보여 준다", async () => {
+    let response = await quizStart();
+
+    const ids = quizOf(response).questions.map((question) => question.id);
+
+    expect(new Set(ids).size).toBe(5);
+
+    for (let index = 0; index < 5; index += 1) {
+      const { questions } = quizOf(response);
+
+      /* 자리와 순서는 처음부터 끝까지 같다. */
+      expect(questions.map((question) => question.id)).toEqual(ids);
+
+      questions.forEach((question, order) => {
+        const visible = order <= index;
+
+        expect(question.options).toHaveLength(4);
+        expect(question.question !== "", question.id).toBe(visible);
+        expect(question.options.every(Boolean), question.id).toBe(visible);
+      });
+
+      response = await answer(response, "correct");
+    }
+
+    /* 다 풀면 해설에 쓰도록 모두 보여 준다. */
+    for (const question of quizOf(response).questions) {
+      expect(question.question).not.toBe("");
+      expect(question.options.every(Boolean)).toBe(true);
+    }
+  });
+
+  it("다시 시작을 요청하면 풀던 퀴즈를 그대로 돌려준다", async () => {
     const first = await quizStart();
 
     clock += 4_000;
 
-    const again = await quizStart();
-
-    expect(again.current).toEqual(first.current);
-    expect(again.serverTime).toBe(first.serverTime + 4_000);
+    expect(quizOf(await quizStart())).toEqual(quizOf(first));
   });
 
   it("답을 채점하고 다음 문제로 넘어간다", async () => {
     const first = await quizStart();
+
+    clock += 4_000;
+
     const second = await answer(first, "correct");
+    const quiz = quizOf(second);
 
-    expect(second.status).toBe("playing");
-    expect(second.lastAnswer).toEqual({
-      questionId: first.current?.question.id,
-      isCorrect: true,
-      timedOut: false,
-      taunt: null,
+    expect(quiz).toMatchObject({
+      sessionId: quizOf(first).sessionId,
+      status: "playing",
+      currentIndex: 1,
+
+      /* 다음 문제의 제한 시간은 채점한 순간부터 흐른다. */
+      expiresAt: clock + quiz.timeLimit * 1000,
     });
-    expect(second.current?.index).toBe(1);
-    expect(second.current?.question.id).not.toBe(first.current?.question.id);
+    expect(quiz.answers).toEqual([
+      {
+        questionId: currentOf(first).id,
+        selectedAnswer: await correctAnswerOf(currentOf(first).id),
+      },
+    ]);
 
-    const third = await answer(second, "wrong");
-
-    expect(third.lastAnswer).toMatchObject({ isCorrect: false, timedOut: false });
-    expect(third.lastAnswer?.taunt).toEqual(expect.any(String));
-    expect(third.current?.index).toBe(2);
-
-    /* 채점만 했을 뿐 게임 상태는 그대로다. */
-    const stored = await h.repo.getSession(session.sessionId);
-
-    expect(stored?.state).toMatchObject({
-      gameStatus: "quiz",
-      persuasion: 28,
-      remainingTurns: 5,
-    });
+    expect(quizOf(await answer(second, "wrong")).currentIndex).toBe(2);
   });
 
-  it("같은 문제에 답을 다시 보내면 처음 채점 결과를 돌려준다", async () => {
+  it("같은 문제에 답을 다시 보내면 처음 채점 결과를 유지한다", async () => {
     const first = await quizStart();
     const graded = await answer(first, "correct", "answer-1");
 
     /* 응답을 받지 못해 다시 보낸 경우 */
-    const resent = await answer(first, "correct", "answer-1");
+    expect(await answer(first, "correct", "answer-1")).toEqual(graded);
 
-    expect(resent.lastAnswer).toEqual(graded.lastAnswer);
-    expect(resent.current).toEqual(graded.current);
-
-    /* 답을 바꿔서 다시 보내도 처음 답으로 채점된 결과가 유지된다. */
-    const changed = await answer(first, "wrong");
-
-    expect(changed.lastAnswer).toEqual(graded.lastAnswer);
+    /* 답을 바꿔서 다시 보내도 처음 답이 유지된다. */
+    expect(quizOf(await answer(first, "wrong"))).toEqual(quizOf(graded));
 
     const stored = await h.repo.getSession(session.sessionId);
 
     expect(stored?.quiz?.run.answers).toHaveLength(1);
   });
 
-  it("지금 문제가 아닌 답안은 거부한다", async () => {
+  it("지금 문제가 아니거나 다른 퀴즈의 답은 거부한다", async () => {
     const first = await quizStart();
-    const second = await answer(first, "correct");
-    const third = await answer(second, "correct");
+    const third = await answer(await answer(first, "correct"), "correct");
 
-    expect(third.current?.index).toBe(2);
+    const submit = (quizSessionId: string, questionId: string) =>
+      h.service.quizAnswer({
+        sessionId: session.sessionId,
+        requestId: rid(),
+        quizSessionId,
+        questionId,
+        selectedAnswer: 1,
+      });
+
+    const quizId = quizOf(first).sessionId;
 
     /* 두 문제 전의 답안 */
+    await expectGameError(submit(quizId, currentOf(first).id), "INVALID_INPUT");
+    await expectGameError(submit(quizId, "없는-문제"), "INVALID_INPUT");
     await expectGameError(
-      h.service.quizAnswer({
-        sessionId: session.sessionId,
-        requestId: rid(),
-        questionId: first.current!.question.id,
-        selectedAnswer: 1,
-      }),
-      "INVALID_INPUT"
-    );
-
-    await expectGameError(
-      h.service.quizAnswer({
-        sessionId: session.sessionId,
-        requestId: rid(),
-        questionId: "없는-문제",
-        selectedAnswer: 1,
-      }),
+      submit("다른-퀴즈", currentOf(third).id),
       "INVALID_INPUT"
     );
   });
 
   it("시간이 지난 답과 고르지 않은 답은 오답이다", async () => {
-    const first = await quizStart();
+    let response = await quizStart();
 
-    clock = (first.current?.expiresAt ?? 0) + 1;
+    clock = quizOf(response).expiresAt! + 1;
 
-    const late = await answer(first, "correct");
+    response = await answer(response, "correct");
+    response = await answer(response, "none");
 
-    expect(late.lastAnswer).toMatchObject({ isCorrect: false, timedOut: true });
+    expect(quizOf(response)).toMatchObject({
+      currentIndex: 2,
+      answers: [{ selectedAnswer: null }, { selectedAnswer: null }],
+    });
 
-    /* 다음 문제의 제한 시간은 채점한 순간부터 다시 흐른다. */
-    expect(late.current?.expiresAt).toBe(
-      clock + (late.current?.timeLimit ?? 0) * 1000
-    );
+    for (let index = 2; index < 5; index += 1) {
+      response = await answer(response, "correct");
+    }
 
-    const skipped = await answer(late, "none");
-
-    expect(skipped.lastAnswer).toMatchObject({ isCorrect: false, timedOut: true });
-    expect(skipped.current?.index).toBe(2);
+    expect(response.quizResult).toMatchObject({
+      correctCount: 3,
+      wrongCount: 2,
+      details: [
+        { selectedAnswer: null, isCorrect: false },
+        { selectedAnswer: null, isCorrect: false },
+        { isCorrect: true },
+        { isCorrect: true },
+        { isCorrect: true },
+      ],
+    });
   });
 
-  it("3개를 맞히면 변화 없이 대화가 이어진다", async () => {
-    const quiz = await play(3);
+  it("다 풀면 결과를 알려 주고, 돌아가기 전에는 게임을 바꾸지 않는다", async () => {
+    const solved = await solve(3);
 
-    expect(quiz.status).toBe("finished");
-    expect(quiz.current).toBeNull();
+    expect(solved).toMatchObject({
+      gameStatus: "quiz",
+      quizTriggerId: "Q01",
+      quizUsed: true,
+      persuasion: 56,
+      persuasionChange: 0,
+      remainingTurns: 4,
+    });
 
-    expect(quiz.result).toMatchObject({
+    expect(quizOf(solved)).toMatchObject({
+      status: "finished",
+      currentIndex: 4,
+      expiresAt: null,
+    });
+
+    expect(solved.quizResult).toMatchObject({
+      sessionId: quizOf(solved).sessionId,
       category: "worldHistory",
       totalCount: 5,
       correctCount: 3,
       wrongCount: 2,
       score: 60,
+      reward: { turnChange: 0, persuasionChange: 15, specialEnding: false },
     });
 
-    /* 퀴즈가 끝나면 정답과 해설을 알려 준다. */
-    expect(quiz.result?.details).toHaveLength(5);
-    expect(quiz.result?.details[0]).toEqual(
-      expect.objectContaining({
-        isCorrect: true,
-        correctAnswer: expect.any(Number),
-        explanation: expect.any(String),
-      })
-    );
+    /* 이때부터 정답과 해설을 알려 준다. */
+    expect(solved.quizResult?.details).toHaveLength(5);
+    expect(solved.quizResult?.details[0]).toEqual({
+      questionId: quizOf(solved).questions[0]!.id,
+      selectedAnswer: expect.any(Number),
+      correctAnswer: expect.any(Number),
+      isCorrect: true,
+      explanation: expect.any(String),
+    });
 
-    expect(quiz.game).toMatchObject({
-      sessionId: session.sessionId,
+    /* 마지막 답의 채점은 AI 를 기다리지 않는다. */
+    expect(h.calls).toMatchObject({ reaction: 0, ending: 0 });
+
+    await expectGameError(say(session, "/grade neutral"), "QUIZ_IN_PROGRESS");
+  });
+
+  it.each([
+    [0, -30],
+    [1, -20],
+    [2, -10],
+    [3, 15],
+    [4, 30],
+    [5, 40],
+  ])("%i개를 맞히면 설득도가 %i 바뀌고 대화가 이어진다", async (count, change) => {
+    const solved = await solve(count);
+
+    /* 결과 화면에 보여 주는 보상과 실제로 반영하는 값이 같아야 한다.
+       서버는 설득도만 반영하므로 다른 보상이 생기면 여기서 드러난다. */
+    expect(solved.quizResult?.reward).toEqual({
+      turnChange: 0,
+      persuasionChange: change,
+      specialEnding: false,
+    });
+
+    const back = await goBack(solved);
+
+    expect(back).toMatchObject({
       gameStatus: "playing",
       eventType: "quiz",
-      persuasion: 28,
-      persuasionChange: 0,
-      remainingTurns: 5,
-      currentTurn: 2,
+      persuasion: 56 + change,
+      persuasionChange: change,
+      remainingTurns: 4,
+      currentTurn: 3,
       quizTriggerId: null,
       quizUsed: true,
-      npcMessage: "(mock) 5문제 중 3문제 맞혔네요.",
+      npcMessage: `(mock) 5문제 중 ${count}문제 맞혔네요.`,
     });
 
-    expect(quiz.game?.conversationHistory.at(-1)).toMatchObject({
+    expect(back.quizSession).toBeUndefined();
+    expect(back.quizResult).toBeUndefined();
+  });
+
+  it("돌아간 뒤의 대화에 퀴즈 결과가 전달된다", async () => {
+    const back = await play(3);
+
+    expect(back.conversationHistory.at(-1)).toMatchObject({
       role: "npc",
-      content: quiz.game?.npcMessage,
+      content: back.npcMessage,
     });
     expect(h.calls.reaction).toBe(1);
 
-    /* 대화를 이어 갈 수 있고, AI 는 퀴즈 결과를 전달받는다. */
-    const next = await say(session, "/grade effective");
-
-    expect(next).toMatchObject({ gameStatus: "playing", persuasion: 46 });
+    expect(await say(session, "/grade effective")).toMatchObject({
+      gameStatus: "playing",
+      persuasion: 89,
+      remainingTurns: 3,
+    });
     expect(h.last.turn?.quizOutcome).toEqual({
       category: "worldHistory",
       totalCount: 5,
@@ -1544,153 +1650,217 @@ describe("퀴즈 진행", () => {
     });
   });
 
-  it("5개를 모두 맞히면 대화 횟수와 설득도가 오른다", async () => {
-    const quiz = await play(5);
-
-    expect(quiz.result?.correctCount).toBe(5);
-    expect(quiz.game).toMatchObject({
-      gameStatus: "playing",
-      persuasion: 38,
-      persuasionChange: 10,
-      remainingTurns: 7,
-    });
-  });
-
-  it("1개만 맞히면 대화 횟수가 2 줄어든다", async () => {
-    const quiz = await play(1);
-
-    expect(quiz.game).toMatchObject({
-      gameStatus: "playing",
-      persuasion: 28,
-      remainingTurns: 3,
-    });
-  });
-
-  it("하나도 못 맞히면 그 자리에서 실패 엔딩이다", async () => {
-    const quiz = await play(0);
-
-    expect(quiz.result).toMatchObject({ correctCount: 0, score: 0 });
-
-    expect(quiz.game).toMatchObject({
-      gameStatus: "failure",
-      endingType: "failure",
-      endingId: "S05_E02",
-      remainingTurns: 0,
-      npcMessage: "(mock) failure 엔딩 대사입니다.",
-    });
-
-    expect(quiz.game?.endingNarration?.[0]).toContain("그래도 플스죠");
-    expect(h.calls).toMatchObject({ ending: 1, reaction: 0 });
-
-    expect(h.repo.results).toEqual([
-      expect.objectContaining({
-        outcome: "failure",
-        endingId: "S05_E02",
-        quizCorrect: 0,
-        turnsUsed: 2,
-      }),
-    ]);
-
-    await expectGameError(say(session, "한 번만 더"), "GAME_ALREADY_FINISHED");
-  });
-
-  it("남은 대화 횟수가 모자라면 퀴즈 페널티로 게임이 끝난다", async () => {
-    const other = await start();
-
-    for (let turn = 0; turn < 4; turn += 1) {
-      await say(other, "/grade neutral");
-    }
-
-    /* 남은 대화 2회에서 퀴즈가 열리고, 1개만 맞혀 2회를 잃는다. */
-    expect((await say(other, "/quiz Q01")).remainingTurns).toBe(2);
-
-    session = other;
-
-    const quiz = await play(1);
-
-    expect(quiz.game).toMatchObject({
-      gameStatus: "failure",
-      endingId: "S05_E02",
-      remainingTurns: 0,
-    });
-    expect(h.repo.results.at(-1)).toMatchObject({
-      outcome: "failure",
-      quizCorrect: 1,
-    });
-  });
-
-  it("설득도가 90 이상이면 만점 보너스로 성공한다", async () => {
+  it("보상으로 설득도가 100 이 되면 성공 엔딩이다", async () => {
     const other = await start();
 
     for (let turn = 0; turn < 3; turn += 1) {
       await say(other, "/grade veryEffective");
     }
 
-    for (let turn = 0; turn < 3; turn += 1) {
+    await say(other, "/quiz Q02");
+
+    session = other;
+
+    const back = await play(4);
+
+    expect(back).toMatchObject({
+      gameStatus: "success",
+      endingType: "success",
+      endingId: "S05_E01",
+      persuasion: 100,
+      npcMessage: "(mock) success 엔딩 대사입니다.",
+    });
+
+    expect(h.calls).toMatchObject({ ending: 1, reaction: 0 });
+    expect(h.repo.results).toEqual([
+      expect.objectContaining({
+        outcome: "success",
+        endingId: "S05_E01",
+        quizCorrect: 4,
+        turnsUsed: 4,
+      }),
+    ]);
+
+    await expectGameError(say(session, "한 번만 더"), "GAME_ALREADY_FINISHED");
+  });
+
+  it("마지막 대화에서 열린 퀴즈로 100 을 채우지 못하면 실패 엔딩이다", async () => {
+    const other = await start();
+
+    for (let turn = 0; turn < 6; turn += 1) {
       await say(other, "/grade neutral");
     }
 
-    /* 설득도 93, 마지막 대화에서 퀴즈가 열린다. */
-    expect(await say(other, "/quiz Q02")).toMatchObject({
+    /* 설득도 18, 남은 대화 0회. 퀴즈가 끝날 때까지는 엔딩을 미룬다. */
+    expect(await say(other, "/quiz Q01")).toMatchObject({
       gameStatus: "quiz",
-      persuasion: 93,
+      persuasion: 18,
       remainingTurns: 0,
     });
 
     session = other;
 
-    const quiz = await play(5);
+    const back = await play(5);
 
-    expect(quiz.game).toMatchObject({
-      gameStatus: "success",
-      endingId: "S05_E01",
-      persuasion: 100,
+    expect(back).toMatchObject({
+      gameStatus: "failure",
+      endingId: "S05_E02",
+      persuasion: 58,
+      remainingTurns: 0,
     });
+    expect(back.endingNarration?.[0]).toContain("그래도 플스죠");
     expect(h.repo.results.at(-1)).toMatchObject({
-      outcome: "success",
+      outcome: "failure",
       quizCorrect: 5,
     });
   });
 
-  it("끝난 퀴즈를 다시 조회하면 결과를 돌려주고, 연출은 반복하지 않는다", async () => {
-    const quiz = await play(5);
-    const again = await quizStart();
+  it("돌아가기 요청이 다시 와도 보상은 한 번만 반영한다", async () => {
+    const solved = await solve(5);
+    const back = await goBack(solved, "continue-1");
 
-    expect(again.status).toBe("finished");
-    expect(again.result).toEqual(quiz.result);
-    expect(again.lastAnswer).toBeNull();
-    expect(again.game).toMatchObject({
-      persuasion: 38,
+    /* 응답을 받지 못해 다시 보낸 경우: 변화량까지 그대로다. */
+    expect(await goBack(solved, "continue-1")).toEqual(back);
+
+    /* 새 요청으로 온 경우: 지금 상태만 알려 주고 연출은 반복하지 않는다. */
+    expect(await goBack(solved, "continue-2")).toMatchObject({
+      requestId: "continue-2",
+      gameStatus: "playing",
+      persuasion: 96,
       persuasionChange: 0,
-      remainingTurns: 7,
+      quizUsed: true,
     });
 
-    /* 마지막 답안을 같은 요청으로 다시 보낸 경우에는 변화량까지 그대로다. */
-    const stored = await h.repo.getSession(session.sessionId);
-    const lastAnswer = stored!.quiz!.lastAnswer!;
-
-    const resent = await h.service.quizAnswer({
-      sessionId: session.sessionId,
-      requestId: lastAnswer.requestId,
-      questionId: lastAnswer.questionId,
-      selectedAnswer: lastAnswer.selectedAnswer,
-    });
-
-    expect(resent.game?.persuasionChange).toBe(10);
-    expect(resent.result).toEqual(quiz.result);
     expect(h.calls.reaction).toBe(1);
   });
 
-  it("반응 대사를 만들지 못하면 준비된 대사로 대신한다", async () => {
-    h.ai.generateQuizReaction = async () => {
-      throw new AIError("TIMEOUT", "slow");
+  it("다른 서버가 같은 돌아가기 요청을 먼저 저장했다면 그 결과를 돌려준다", async () => {
+    const other = createGameService({
+      repo: h.repo,
+      getAI: () => h.ai,
+      now: h.now,
+      newId: () => "unused",
+      quizEnabled: () => true,
+      limits: () => h.limits,
+      genRank: async () => null,
+    });
+
+    const solved = await solve(3);
+
+    const input = {
+      sessionId: session.sessionId,
+      requestId: "continue-1",
+      quizSessionId: quizOf(solved).sessionId,
     };
 
-    const quiz = await play(4);
+    const [a, b] = await Promise.all([
+      h.service.quizContinue(input),
+      other.quizContinue(input),
+    ]);
 
-    expect(quiz.game?.gameStatus).toBe("playing");
-    expect(quiz.game?.npcMessage).toBe(quiz.result?.npcReaction);
-    expect(quiz.game?.remainingTurns).toBe(6);
+    expect(a).toMatchObject({ persuasion: 71, persuasionChange: 15 });
+    expect(b).toEqual(a);
+
+    const stored = await h.repo.getSession(session.sessionId);
+
+    expect(stored?.state.persuasion).toBe(71);
+  });
+
+  it("다 풀기 전에는 돌아갈 수 없다", async () => {
+    const first = await quizStart();
+
+    await expectGameError(goBack(first), "INVALID_INPUT");
+    await expectGameError(goBack(await answer(first, "correct")), "INVALID_INPUT");
+
+    await expectGameError(
+      h.service.quizContinue({
+        sessionId: session.sessionId,
+        requestId: rid(),
+        quizSessionId: "다른-퀴즈",
+      }),
+      "INVALID_INPUT"
+    );
+  });
+
+  it("화면을 새로 고쳐도 같은 단계에서 이어진다", async () => {
+    const restore = () =>
+      h.service.restore({
+        sessionId: session.sessionId,
+        stageId: 5,
+        requestId: rid(),
+      });
+
+    let response = await quizStart();
+
+    response = await answer(response, "correct");
+
+    /* 푸는 중: 남은 시간도 그대로다. */
+    const playing = await restore();
+
+    expect(playing).toMatchObject({ gameStatus: "quiz", quizUsed: true });
+    expect(playing.quizResult).toBeNull();
+    expect(quizOf(playing)).toEqual(quizOf(response));
+
+    for (let index = 1; index < 5; index += 1) {
+      response = await answer(response, "correct");
+    }
+
+    /* 결과 확인 중 */
+    const finished = await restore();
+
+    expect(quizOf(finished)).toEqual(quizOf(response));
+    expect(finished.quizResult).toEqual(response.quizResult);
+    expect(finished.persuasion).toBe(56);
+
+    /* 돌아간 뒤: 점수 변화 연출은 반복하지 않는다. */
+    await goBack(finished);
+
+    expect(await restore()).toMatchObject({
+      gameStatus: "playing",
+      persuasion: 96,
+      persuasionChange: 0,
+      quizUsed: true,
+    });
+  });
+
+  it.each([0, 1, 2, 3, 4, 5])(
+    "반응 대사를 만들지 못하면 준비된 대사로 대신한다: %i개 정답",
+    async (count) => {
+      h.ai.generateQuizReaction = async () => {
+        throw new AIError("TIMEOUT", "slow");
+      };
+
+      const back = await play(count);
+
+      expect(back.gameStatus).toBe("playing");
+      expect(back.npcMessage).toMatch(/\S/);
+      expect(back.npcMessage).not.toContain("mock");
+    }
+  );
+
+  it("AI 설정이 잘못되어도 퀴즈는 마무리된다", async () => {
+    const solved = await solve(4);
+
+    const broken = createGameService({
+      repo: h.repo,
+      getAI: () => {
+        throw new GameError("INTERNAL_ERROR");
+      },
+      now: h.now,
+      newId: () => "unused",
+      quizEnabled: () => true,
+      limits: () => h.limits,
+      genRank: async () => null,
+    });
+
+    const back = await broken.quizContinue({
+      sessionId: session.sessionId,
+      requestId: rid(),
+      quizSessionId: quizOf(solved).sessionId,
+    });
+
+    expect(back).toMatchObject({ gameStatus: "playing", persuasion: 86 });
+    expect(back.npcMessage).toMatch(/\S/);
   });
 
   it("퀴즈는 한 판에 한 번만 열린다", async () => {
@@ -1699,42 +1869,50 @@ describe("퀴즈 진행", () => {
     /* 이미 쓴 퀴즈는 AI 가 고를 수 있는 판정에서 빠진다. */
     await expectGameError(say(session, "/quiz Q02"), "INVALID_AI_RESPONSE");
 
-    expect((await say(session, "/grade neutral")).remainingTurns).toBe(4);
+    expect((await say(session, "/grade neutral")).remainingTurns).toBe(3);
 
-    /* 지난 퀴즈의 결과는 다시 볼 수 있다. */
-    expect((await quizStart()).status).toBe("finished");
+    await expectGameError(quizStart(), "INVALID_INPUT");
   });
 
-  it("퀴즈를 열기 전이나 끝난 뒤에 보낸 답은 거부한다", async () => {
-    const submit = () =>
+  it("퀴즈를 시작하기 전에 보낸 답은 거부한다", async () => {
+    await expectGameError(
       h.service.quizAnswer({
         sessionId: session.sessionId,
         requestId: rid(),
+        quizSessionId: "아무-퀴즈",
         questionId: "아무-문제",
         selectedAnswer: 1,
-      });
+      }),
+      "INVALID_INPUT"
+    );
+  });
 
-    await expectGameError(submit(), "INVALID_INPUT");
-
-    await play(3);
-
-    await expectGameError(submit(), "INVALID_INPUT");
+  it("다른 스테이지로 보낸 퀴즈 요청은 거부한다", async () => {
+    await expectGameError(
+      h.service.quizStart({
+        sessionId: session.sessionId,
+        stageId: 1,
+        requestId: rid(),
+      }),
+      "INVALID_INPUT"
+    );
   });
 
   it("한 세션의 퀴즈 요청은 하나씩만 처리한다", async () => {
-    const quiz = await quizStart();
-    const questionId = quiz.current!.question.id;
-    const correct = await correctAnswerOf(questionId);
+    const first = await quizStart();
+    const question = currentOf(first);
+    const correct = await correctAnswerOf(question.id);
 
     const pending = h.service.quizAnswer({
       sessionId: session.sessionId,
       requestId: "answer-1",
-      questionId,
+      quizSessionId: quizOf(first).sessionId,
+      questionId: question.id,
       selectedAnswer: correct,
     });
 
     await expectGameError(quizStart(), "DUPLICATE_REQUEST");
 
-    expect((await pending).current?.index).toBe(1);
+    expect(quizOf(await pending).currentIndex).toBe(1);
   });
 });

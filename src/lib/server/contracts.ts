@@ -1,13 +1,7 @@
 import type { GenRankSurfaceAnswer } from "@/lib/genrank/types";
-import type { GameServerResponse } from "@/store/gameStore";
 import type { AIEmotion, AIGameStatus } from "@/types/ai";
 import type { GenRankData, StageId } from "@/types/game";
-import type {
-  PublicQuizQuestion,
-  QuizCategory,
-  QuizChoice,
-  QuizResult,
-} from "@/types/quiz";
+import type { QuizCategory } from "@/types/quiz";
 import type { EndingType, TabooLevel } from "@/types/taboo";
 
 /* ========================================
@@ -22,78 +16,21 @@ import type { EndingType, TabooLevel } from "@/types/taboo";
 ======================================== */
 
 /* ========================================
-   POST /api/quiz
+   퀴즈 상태 읽기
+
+   POST /api/game 의 quiz_start, quiz_answer, quiz_continue 와 restore 의 응답에서
+   gameStatus 가 "quiz" 이면 지금이 어느 단계인지 다음과 같이 구분한다.
+
+     도전 대기   quizUsed: false   quizSession, quizResult 없음
+     푸는 중     quizUsed: true    quizSession.status: "playing"    quizResult: null
+     결과 확인   quizUsed: true    quizSession.status: "finished"   quizResult: 채점 결과
+
+   - 푸는 중에는 아직 차례가 아닌 문제의 글과 보기가 빈 문자열이다.
+     결과 확인 단계에서는 모두 채워진다.
+   - 정답과 해설은 결과 확인 단계의 quizResult.details 에만 있다.
+   - 결과 확인 단계의 persuasion 은 보상을 반영하기 전 값이다.
+     quiz_continue 의 응답부터 반영된다.
 ======================================== */
-
-export type QuizApiRequest =
-  | {
-      action: "start";
-      sessionId: string;
-      requestId: string;
-    }
-  | {
-      action: "answer";
-      sessionId: string;
-      requestId: string;
-      questionId: string;
-
-      /* 고르지 못했으면 null. 오답으로 처리된다. */
-      selectedAnswer: QuizChoice | null;
-    };
-
-export interface QuizQuestionView {
-  /* 0부터 시작하는 문제 순서 */
-  index: number;
-
-  totalCount: number;
-
-  /* 제한 시간(초) */
-  timeLimit: number;
-
-  /* 답안을 받아 주는 마지막 시각 (서버 시계, 밀리초) */
-  expiresAt: number;
-
-  question: PublicQuizQuestion;
-}
-
-export interface QuizAnswerView {
-  questionId: string;
-  isCorrect: boolean;
-
-  /* 시간 안에 답하지 못했으면 true */
-  timedOut: boolean;
-
-  /* 틀렸을 때 NPC 가 던지는 한마디 */
-  taunt: string | null;
-}
-
-export interface QuizApiResponse {
-  /* 게임 세션 ID */
-  sessionId: string;
-
-  requestId: string;
-
-  status: "playing" | "finished";
-
-  triggerId: string;
-
-  category: QuizCategory;
-
-  /* 응답을 만든 시각. expiresAt 과 비교해 남은 시간을 계산한다. */
-  serverTime: number;
-
-  /* 지금 풀 문제. 퀴즈가 끝났으면 null */
-  current: QuizQuestionView | null;
-
-  /* 방금 제출한 답의 채점 결과. start 응답에서는 null */
-  lastAnswer: QuizAnswerView | null;
-
-  /* 마지막 문제까지 풀었을 때의 채점 결과. 정답과 해설이 들어 있다. */
-  result: QuizResult | null;
-
-  /* 퀴즈가 끝난 뒤의 게임 상태. 대화가 이어지거나 엔딩이 나온다. */
-  game: GameServerResponse | null;
-}
 
 /* ========================================
    GET /api/game/:id/result
