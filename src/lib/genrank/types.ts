@@ -30,6 +30,27 @@ export interface GenRankSurfaceAnswer {
   latestRank: number | null;
 }
 
+/* AI 서비스가 답변에서 인용한 웹 문서 */
+export interface GenRankSource {
+  title: string;
+  domain: string;
+  url: string;
+}
+
+/* AI 서비스 하나가 기준 주에 측정 질문에 답한 내용과 그 출처 */
+export interface GenRankSurfaceEvidence {
+  modelId: string;
+  name: string;
+
+  /* 답변에서 그 브랜드가 나온 부분의 발췌. 나오지 않았으면 null */
+  currentQuote: string | null;
+  targetQuote: string | null;
+
+  /* 답변이 인용한 출처의 수와, 그중 앞에서부터 몇 개 */
+  sourceCount: number;
+  sources: GenRankSource[];
+}
+
 export interface GenRankBrandSnapshot {
   entityId: string;
 
@@ -85,4 +106,7 @@ export interface GenRankStageSnapshot {
 
   /* 플레이어가 권하는 브랜드 */
   target: GenRankBrandSnapshot;
+
+  /* AI 서비스별 답변 발췌와 출처. 이 항목이 생기기 전에 저장한 스냅샷에는 없다. */
+  evidence?: GenRankSurfaceEvidence[];
 }

@@ -1,0 +1,107 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+/* ========================================
+   최애뺏기! - 화면에서 조회 API 부르기
+
+   모든 응답은 { success: true, data } 또는
+   { success: false, error: { code, message, retryable } } 모양이다.
+======================================== */
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+export async function fetchApi<T>(
+  path: string,
+  signal?: AbortSignal
+): Promise<T> {
+  let body: {
+    success?: boolean;
+    data?: T;
+    error?: { code?: string; message?: string };
+  };
+
+  try {
+    const response = await fetch(path, { signal, cache: "no-store" });
+
+    body = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+
+    throw new ApiError("NETWORK", "서버에 연결할 수 없습니다.");
+  }
+
+  if (!body.success || body.data === undefined) {
+    throw new ApiError(
+      body.error?.code ?? "UNKNOWN",
+      body.error?.message ?? "데이터를 불러오지 못했습니다."
+    );
+  }
+
+  return body.data;
+}
+
+interface ApiState<T> {
+  data: T | null;
+  error: ApiError | null;
+  isLoading: boolean;
+  reload: () => void;
+}
+
+/* 화면이 열릴 때 한 번 부른다. path 가 바뀌면 다시 부르고, null 이면 부르지 않는다. */
+export function useApi<T>(path: string | null): ApiState<T> {
+  const [attempt, setAttempt] = useState(0);
+
+  const [result, setResult] = useState<{
+    key: string;
+    data: T | null;
+    error: ApiError | null;
+  } | null>(null);
+
+  const key = path === null ? null : `${attempt} ${path}`;
+
+  useEffect(() => {
+    if (path === null || key === null) return;
+
+    const controller = new AbortController();
+
+    fetchApi<T>(path, controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) setResult({ key, data, error: null });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+
+        setResult({
+          key,
+          data: null,
+          error:
+            error instanceof ApiError
+              ? error
+              : new ApiError("UNKNOWN", "데이터를 불러오지 못했습니다."),
+        });
+      }
+    );
+
+    return () => {
+      controller.abort();
+    };
+  }, [path, key]);
+
+  /* 앞선 요청의 결과는 쓰지 않는다. */
+  const current = result?.key === key ? result : null;
+
+  return {
+    data: current?.data ?? null,
+    error: current?.error ?? null,
+    isLoading: key !== null && current === null,
+    reload: () => setAttempt((count) => count + 1),
+  };
+}

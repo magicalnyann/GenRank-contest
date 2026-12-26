@@ -18,6 +18,7 @@ import {
   LoaderCircle,
   Swords,
   RefreshCw,
+  Trophy,
 } from "lucide-react";
 
 import type { StageId } from "@/types/game";
@@ -25,30 +26,39 @@ import type { StageId } from "@/types/game";
 import { getStageById } from "@/data/stages";
 
 import {
+  isMuted,
+  playSound,
+  useBgm,
+  useMuted,
+} from "@/lib/client/sound";
+
+import { CHARACTER_NAMES } from "@/lib/game/labels";
+
+import {
   useGameStore,
   getCharacterImagePath,
+  getCharacterImagePaths,
   getVoicePath,
   isGameFinished,
 } from "@/store/gameStore";
 
+import {
+  ChatLogButton,
+  SoundButton,
+} from "@/components/common/IconButtons";
+import ChatLog from "@/components/game/ChatLog";
+import {
+  ClueToast,
+  ClueTracker,
+} from "@/components/game/ClueTracker";
+import TabooAlert from "@/components/game/TabooAlert";
+import TypedText from "@/components/game/TypedText";
 import QuizModal from "@/components/modal/QuizModal";
 
 /* ========================================
    최애뺏기! 게임 플레이 화면
    src/app/play/[id]/page.tsx
 ======================================== */
-
-/* 캐릭터 이름표 */
-
-const characterNames: Record<number, string> = {
-  1: "이 과장",
-  2: "정 사원",
-  3: "최 대리",
-  4: "명품녀",
-  5: "음침녀",
-  6: "박 차장",
-  7: "김 부장",
-};
 
 export default function PlayPage() {
   const params = useParams<{ id: string }>();
@@ -66,11 +76,19 @@ export default function PlayPage() {
   const [showQuitModal, setShowQuitModal] =
     useState(false);
 
+  const [showChatLog, setShowChatLog] =
+    useState(false);
+
   const [failedImage, setFailedImage] =
     useState<string | null>(null);
 
   const inputRef =
     useRef<HTMLInputElement>(null);
+
+  const voiceRef =
+    useRef<HTMLAudioElement | null>(null);
+
+  const muted = useMuted();
 
   /* ========================================
      02. 게임 상태 연결
@@ -84,15 +102,24 @@ export default function PlayPage() {
 
     persuasion,
     persuasionChange,
+    repeatedArgument,
 
     remainingTurns,
     maxTurns,
 
     npcMessage,
     emotion,
+    conversationHistory,
 
     voice,
     voiceSequence,
+
+    /* 역린 및 속사정 */
+
+    triggeredTaboo,
+    isNewDiscovery,
+    clues,
+    newClueId,
 
     isLoading,
     isRestoring,
@@ -120,6 +147,8 @@ export default function PlayPage() {
     quitGame,
     resetGame,
     clearError,
+    clearTabooEvent,
+    clearNewClue,
 
     /* 퀴즈 실행 함수 */
 
@@ -154,6 +183,11 @@ export default function PlayPage() {
   const turnsLeft = hasSession
     ? remainingTurns
     : totalTurns;
+
+  const newClue =
+    clues.found.find(
+      (clue) => clue.id === newClueId
+    ) ?? null;
 
   /* ========================================
      04. 퀴즈 상태
@@ -198,6 +232,27 @@ export default function PlayPage() {
       ? defaultImage
       : characterImage;
 
+  /* 표정을 미리 받아 둔다.
+     바뀌는 순간에 받으면 느린 연결에서 캐릭터가 잠깐 사라진다. */
+
+  useEffect(() => {
+    if (!hasSession) return;
+
+    const images = getCharacterImagePaths(
+      stageId
+    ).map((path) => {
+      const image = new window.Image();
+
+      image.src = path;
+
+      return image;
+    });
+
+    return () => {
+      images.length = 0;
+    };
+  }, [hasSession, stageId]);
+
   /* ========================================
      06. 메시지 전송 가능 여부
   ======================================== */
@@ -215,95 +270,10 @@ export default function PlayPage() {
      07. 스테이지별 BGM
   ======================================== */
 
-  useEffect(() => {
-    if (!stage) return;
-
-    const audio = new Audio(
-      `/audio/bgm/st${stageId}bgm.mp3`
-    );
-
-    audio.loop = true;
-    audio.volume = 0.3;
-    audio.preload = "auto";
-
-    let disposed = false;
-
-    const removeListeners = () => {
-      window.removeEventListener(
-        "click",
-        playBGM
-      );
-
-      window.removeEventListener(
-        "touchend",
-        playBGM
-      );
-
-      window.removeEventListener(
-        "keydown",
-        playBGM
-      );
-    };
-
-    const playBGM = async () => {
-      if (disposed || !audio.paused) return;
-
-      try {
-        await audio.play();
-
-        removeListeners();
-      } catch {
-        // 브라우저 자동 재생 제한 시
-        // 사용자 입력 이후 재시도
-      }
-    };
-
-    const handleError = () => {
-      removeListeners();
-
-      console.warn(
-        `STAGE ${stageId} BGM 파일 확인 필요`
-      );
-    };
-
-    audio.addEventListener(
-      "error",
-      handleError
-    );
-
-    window.addEventListener(
-      "click",
-      playBGM
-    );
-
-    window.addEventListener(
-      "touchend",
-      playBGM
-    );
-
-    window.addEventListener(
-      "keydown",
-      playBGM
-    );
-
-    void playBGM();
-
-    return () => {
-      disposed = true;
-
-      removeListeners();
-
-      audio.removeEventListener(
-        "error",
-        handleError
-      );
-
-      audio.pause();
-      audio.currentTime = 0;
-      audio.removeAttribute("src");
-      audio.load();
-    };
-  }, [stageId, stage]);
+  useBgm(
+    stage ? `/audio/bgm/st${stageId}bgm.mp3` : null,
+    { volume: 0.3 }
+  );
 
   /* ========================================
      08. 캐릭터 감정별 보이스
@@ -325,6 +295,9 @@ export default function PlayPage() {
 
     audio.volume = 0.8;
     audio.preload = "auto";
+    audio.muted = isMuted();
+
+    voiceRef.current = audio;
 
     void audio.play().catch(() => {
       // 미등록 음성 또는 자동 재생 제한
@@ -334,6 +307,8 @@ export default function PlayPage() {
     return () => {
       audio.pause();
       audio.currentTime = 0;
+
+      voiceRef.current = null;
     };
   }, [
     stageId,
@@ -342,6 +317,28 @@ export default function PlayPage() {
     hasSession,
     isSessionExpired,
   ]);
+
+  /* 재생 중에 음소거를 바꿔도 바로 반영 */
+
+  useEffect(() => {
+    if (voiceRef.current) {
+      voiceRef.current.muted = muted;
+    }
+  }, [muted]);
+
+  /* 승패가 정해졌을 때의 효과음.
+     특수 엔딩은 역린 발동 소리로 대신한다. */
+
+  useEffect(() => {
+    if (!hasSession) return;
+
+    if (
+      gameStatus === "success" ||
+      gameStatus === "failure"
+    ) {
+      playSound(gameStatus);
+    }
+  }, [hasSession, gameStatus]);
 
   /* ========================================
      09. 세션 시간 확인
@@ -560,6 +557,19 @@ export default function PlayPage() {
   };
 
   /* ========================================
+     결과 화면으로 이동
+
+     뒤로가기를 눌렀을 때 새 게임이 시작되지 않도록
+     플레이 화면을 결과 화면으로 바꿔 놓는다.
+  ======================================== */
+
+  const handleShowResult = () => {
+    if (!sessionId) return;
+
+    router.replace(`/result/${sessionId}`);
+  };
+
+  /* ========================================
      16. 게임 포기
   ======================================== */
 
@@ -618,13 +628,33 @@ export default function PlayPage() {
 
   return (
     <main
-      className="
+      className={`
         relative mx-auto flex h-dvh
         w-full max-w-[540px]
         flex-col overflow-hidden
         bg-[#100B25]
-      "
+        ${triggeredTaboo ? "animate-game-shake" : ""}
+      `}
     >
+      {/* ====================================
+          역린 발동 및 속사정 발견 연출
+      ==================================== */}
+
+      <TabooAlert
+        taboo={hasSession ? triggeredTaboo : null}
+        isNew={isNewDiscovery}
+        onClose={clearTabooEvent}
+      />
+
+      <ClueToast
+        clue={
+          hasSession && !triggeredTaboo
+            ? newClue
+            : null
+        }
+        onClose={clearNewClue}
+      />
+
       {/* ====================================
           서버 연결 오류 토스트
       ==================================== */}
@@ -648,18 +678,25 @@ export default function PlayPage() {
               top: "max(16px, env(safe-area-inset-top))",
             }}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 pr-2">
               <TriangleAlert
                 size={22}
                 color="#FF4060"
+                className="shrink-0"
               />
 
-              <span className="text-sm font-bold text-white">
+              <span className="min-w-0 text-sm font-bold text-white">
                 {quizError
                   ? "퀴즈 연결 실패"
                   : pendingMessage
                     ? "메시지 전송 실패"
                     : "서버 연결 불가"}
+
+                {/* 서버가 알려 준 이유 */}
+
+                <span className="mt-0.5 block text-xs text-white/75">
+                  {quizError ?? error}
+                </span>
               </span>
             </div>
 
@@ -668,7 +705,7 @@ export default function PlayPage() {
               disabled={isLoading || quizBusy}
               onClick={handleRetry}
               className="
-                game-button flex
+                game-button flex shrink-0
                 items-center gap-1
                 rounded-lg border-2 border-black
                 bg-[#00E5FF] px-3 py-2
@@ -690,7 +727,7 @@ export default function PlayPage() {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            `url("/images/backgrounds/stage${stageId}backgraund.png")`,
+            `url("${stage.backgroundImage}")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
@@ -736,7 +773,7 @@ export default function PlayPage() {
           <img
             key={displayImage}
             src={displayImage}
-            alt={characterNames[stageId]}
+            alt={CHARACTER_NAMES[stageId]}
             draggable={false}
             onError={() =>
               setFailedImage(displayImage)
@@ -881,6 +918,14 @@ export default function PlayPage() {
 
             <div className="flex items-center gap-2">
 
+              {/* 대사가 부드러워도 점수가 그대로인 까닭을 알린다. */}
+
+              {hasSession && repeatedArgument && (
+                <span className="text-sm font-black text-white/85">
+                  이미 한 이야기 +0
+                </span>
+              )}
+
               {hasSession &&
                 persuasionChange !== 0 && (
                   <span
@@ -934,6 +979,29 @@ export default function PlayPage() {
           </div>
         </div>
 
+        {/* 속사정, 지난 대화, 소리 */}
+
+        <div className="mt-3 flex items-start justify-between px-1">
+          {hasSession ? (
+            <ClueTracker
+              clues={clues}
+              onOpen={clearNewClue}
+            />
+          ) : (
+            <span />
+          )}
+
+          <div className="flex gap-2">
+            {hasSession && (
+              <ChatLogButton
+                onClick={() => setShowChatLog(true)}
+              />
+            )}
+
+            <SoundButton size="small" />
+          </div>
+        </div>
+
         {/* 세션 만료 경고 */}
 
         {isExpirationWarning && hasSession && (
@@ -983,7 +1051,7 @@ export default function PlayPage() {
           "
         >
           <span className="text-sm font-black text-black">
-            {characterNames[stageId]}
+            {CHARACTER_NAMES[stageId]}
           </span>
         </div>
 
@@ -1033,18 +1101,34 @@ export default function PlayPage() {
                     : "응답 기다리는 중"
                 }
                 className="
-                  flex min-h-20
-                  items-center justify-center
+                  flex min-h-20 flex-col
+                  items-center justify-center gap-2
                   text-cyan-300
                 "
               >
+                {/* 대답을 기다리는 동안 방금 한 말을 보여 준다. */}
+
+                {pendingMessage && (
+                  <p
+                    aria-hidden="true"
+                    className="
+                      line-clamp-2 break-words
+                      text-center text-sm
+                      font-bold text-white/85
+                    "
+                  >
+                    나: {pendingMessage}
+                  </p>
+                )}
+
                 <LoaderCircle
-                  size={34}
-                  className="animate-spin"
+                  size={30}
+                  className="shrink-0 animate-spin"
                 />
               </div>
             ) : hasSession && npcMessage ? (
               <p
+                data-dialogue
                 className="
                   max-h-32 overflow-y-auto
                   whitespace-pre-wrap
@@ -1053,7 +1137,10 @@ export default function PlayPage() {
                   leading-7 text-white
                 "
               >
-                {npcMessage}
+                <TypedText
+                  key={voiceSequence}
+                  text={npcMessage}
+                />
               </p>
             ) : null}
 
@@ -1111,20 +1198,20 @@ export default function PlayPage() {
 
           <button
             type="button"
-            onClick={() => {
-              resetGame();
-              router.push("/stages");
-            }}
+            onClick={handleShowResult}
             className="
               game-button mt-3
-              h-14 w-full rounded-xl
+              flex h-14 w-full
+              items-center justify-center gap-2
+              rounded-xl
               border-4 border-black
               bg-[#FFDF00]
-              text-lg font-black text-black
+              text-xl font-black text-black
               shadow-[0_4px_0_#100b19]
             "
           >
-            스테이지 선택으로
+            <Trophy size={24} strokeWidth={3} />
+            결과 보기
           </button>
 
         ) : !isQuiz ? (
@@ -1246,6 +1333,18 @@ export default function PlayPage() {
             className="animate-spin text-[#00FFD5]"
           />
         </div>
+      )}
+
+      {/* ====================================
+          지난 대화
+      ==================================== */}
+
+      {showChatLog && hasSession && (
+        <ChatLog
+          messages={conversationHistory}
+          npcName={CHARACTER_NAMES[stageId]}
+          onClose={() => setShowChatLog(false)}
+        />
       )}
 
       {/* ====================================

@@ -8,6 +8,7 @@ import { createGameService } from "@/lib/server/gameService";
 import { MemoryGameRepository } from "@/lib/server/repository/memory";
 
 import { NEXT_WEEK, stage5Snapshot } from "../helpers/genrank";
+import { pointsOf } from "../helpers/stage";
 
 import type { NpcAIProvider, TurnInput } from "@/lib/ai/types";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
@@ -23,8 +24,11 @@ import type { QuizChoice, QuizSession } from "@/types/quiz";
    게임 서비스 흐름
 
    AI 는 명령으로 판정을 지정하는 mock 을 쓴다. (src/lib/ai/mock.ts)
-   STAGE 05 점수: veryEffective 28, effective 18, neutral 3, 최대 7턴
+   대부분 최대 7턴인 STAGE 05 에서 확인한다.
 ======================================== */
+
+/* STAGE 05 의 등급별 점수 */
+const P5 = pointsOf(5);
 
 /* 2026-12-23 12:00 (한국 시간) */
 const START_TIME = Date.UTC(2026, 11, 23, 3, 0, 0);
@@ -99,6 +103,9 @@ function createHarness(): Harness {
     getAI: () => ai,
     now,
     newId: () => `id-${(nextId += 1)}`,
+
+    /* 속사정은 언제나 앞의 두 개(N01, N02)가 뽑힌다. */
+    random: () => 0,
     quizEnabled: () => quizEnabled,
     limits: () => limits,
     genRank: async (stageId) => {
@@ -352,7 +359,7 @@ describe("GenRank 데이터", () => {
     const withData = await say(await start(), "/grade effective");
 
     expect(withData.persuasion).toBe(without.persuasion);
-    expect(withData.persuasionChange).toBe(18);
+    expect(withData.persuasionChange).toBe(P5.effective);
   });
 
   it("없는 스테이지는 GenRank 를 찾지 않는다", async () => {
@@ -434,15 +441,15 @@ describe("사용자 기록", () => {
         persuasionGrade: "veryEffective",
         tabooId: null,
         persuasionBefore: 0,
-        persuasionAfter: 28,
+        persuasionAfter: P5.veryEffective,
       }),
       expect.objectContaining({
         turn: 2,
         decisionType: "taboo",
         persuasionGrade: null,
         tabooId: "S05_T03",
-        persuasionBefore: 28,
-        persuasionAfter: 8,
+        persuasionBefore: P5.veryEffective,
+        persuasionAfter: P5.veryEffective - 20,
       }),
       expect.objectContaining({
         turn: 3,
@@ -562,8 +569,8 @@ describe("대화", () => {
       requestId: "r1",
       eventType: "normal",
       gameStatus: "playing",
-      persuasion: 28,
-      persuasionChange: 28,
+      persuasion: P5.veryEffective,
+      persuasionChange: P5.veryEffective,
       currentTurn: 1,
       remainingTurns: 6,
       emotion: "smile",
@@ -580,19 +587,37 @@ describe("대화", () => {
 
     const second = await say(session, "/grade effective");
 
-    expect(second.persuasion).toBe(46);
-    expect(second.persuasionChange).toBe(18);
+    expect(second.persuasion).toBe(P5.veryEffective + P5.effective);
+    expect(second.persuasionChange).toBe(P5.effective);
     expect(second.remainingTurns).toBe(5);
   });
 
-  it("같은 주장을 반복하면 점수가 오르지 않는다", async () => {
-    await say(session, "/grade effective");
+  it("같은 주장을 반복하면 점수가 오르지 않고 까닭을 알린다", async () => {
+    expect(session.repeatedArgument).toBe(false);
+
+    const first = await say(session, "/grade effective");
+
+    expect(first.repeatedArgument).toBe(false);
 
     const repeated = await say(session, "/grade effective repeat");
 
-    expect(repeated.persuasion).toBe(18);
+    expect(repeated.persuasion).toBe(P5.effective);
     expect(repeated.persuasionChange).toBe(0);
+    expect(repeated.repeatedArgument).toBe(true);
     expect(repeated.remainingTurns).toBe(5);
+
+    /* 이어 하기에서는 지난 턴의 연출을 되풀이하지 않는다. */
+    const restored = await h.service.restore({
+      sessionId: session.sessionId,
+      stageId: 5,
+      requestId: "restore-1",
+    });
+
+    expect(restored.repeatedArgument).toBe(false);
+
+    const next = await say(session, "/grade effective");
+
+    expect(next.repeatedArgument).toBe(false);
   });
 
   it("설득도 100 에 도달하면 성공 엔딩이다", async () => {
@@ -607,7 +632,7 @@ describe("대화", () => {
       endingType: "success",
       endingId: "S05_E01",
       persuasion: 100,
-      persuasionChange: 16,
+      persuasionChange: 100 - 3 * P5.veryEffective,
       remainingTurns: 3,
       npcMessage: "(mock) success 엔딩 대사입니다.",
       emotion: "smile",
@@ -632,7 +657,7 @@ describe("대화", () => {
       gameStatus: "failure",
       endingType: "failure",
       endingId: "S05_E02",
-      persuasion: 21,
+      persuasion: 7 * P5.neutral,
       remainingTurns: 0,
       currentTurn: 7,
     });
@@ -661,7 +686,7 @@ describe("대화", () => {
     expect(taboo).toMatchObject({
       eventType: "taboo",
       gameStatus: "playing",
-      persuasion: 8,
+      persuasion: P5.veryEffective - 20,
       persuasionChange: -20,
       triggeredTabooId: "S05_T03",
       isNewDiscovery: true,
@@ -748,46 +773,199 @@ describe("대화", () => {
   });
 });
 
-describe("설득 완성 규칙", () => {
-  /* STAGE 05 에서 설득도를 84 까지 올린다.
-     여기서 effective(18) 나 veryEffective(28) 를 받으면 설득이 완성된다. */
-  async function reach84() {
+describe("속사정", () => {
+  const clue = (id: string) => ({
+    id,
+    title: expect.stringMatching(/\S/),
+    description: expect.stringMatching(/\S/),
+  });
+
+  it("시작할 때 두 개를 고르고 개수만 알려 준다", async () => {
+    const started = await start();
+
+    expect(started.clues).toEqual({ total: 2, found: [] });
+    expect(started.newClueId).toBeNull();
+
+    const stored = await h.repo.getSession(started.sessionId);
+
+    expect(stored?.state.needIds).toEqual(["S05_N01", "S05_N02"]);
+
+    /* 숨은 속사정의 ID 나 공략법은 응답에 싣지 않는다. */
+    const body = JSON.stringify(started);
+
+    expect(body).not.toContain("S05_N0");
+    expect(body).not.toContain("solvedBy");
+  });
+
+  it("알아낸 속사정을 한 번만 알리고 목록에는 남긴다", async () => {
     const session = await start();
 
-    for (let turn = 0; turn < 3; turn += 1) {
-      await say(session, "/grade veryEffective");
+    const first = await say(session, "/need");
+
+    expect(first).toMatchObject({
+      newClueId: "S05_N01",
+      clues: { total: 2, found: [clue("S05_N01")] },
+
+      /* 묻는 것만으로는 등급대로의 점수만 받는다. */
+      persuasionChange: P5.neutral,
+    });
+
+    const second = await say(session, "/grade neutral");
+
+    expect(second.newClueId).toBeNull();
+    expect(second.clues.found).toHaveLength(1);
+
+    const third = await say(session, "/need S05_N01");
+
+    expect(third.newClueId).toBeNull();
+    expect(third.clues.found).toHaveLength(1);
+
+    const fourth = await say(session, "/need");
+
+    expect(fourth.newClueId).toBe("S05_N02");
+    expect(fourth.clues.found).toEqual([clue("S05_N01"), clue("S05_N02")]);
+
+    /* 다음 턴의 AI 에게는 이미 드러낸 것으로 전달한다. */
+    await say(session, "/grade neutral");
+
+    expect(h.last.turn?.gameContext.hiddenNeeds).toEqual([
+      expect.objectContaining({ id: "S05_N01", revealed: true }),
+      expect.objectContaining({ id: "S05_N02", revealed: true }),
+    ]);
+  });
+
+  it("소득 없이 이어진 대화 수를 AI 에게 알린다", async () => {
+    const session = await start();
+
+    /* 이번 발언을 판정하기 전까지의 수를 돌려준다. */
+    async function stalledBefore(message: string) {
+      await say(session, message);
+
+      return h.last.turn?.gameContext.stalledTurns;
     }
+
+    expect(await stalledBefore("/grade ineffective")).toBe(0);
+    expect(await stalledBefore("/grade effective repeat")).toBe(1);
+    expect(await stalledBefore("/rebuttal")).toBe(2);
+    expect(await stalledBefore("/need")).toBe(3);
+
+    /* 속사정을 알아냈으므로 다시 센다. */
+    expect(await stalledBefore("/grade negative")).toBe(0);
+    expect(await stalledBefore("/grade neutral")).toBe(1);
+    expect(await stalledBefore("/grade neutral")).toBe(0);
+  });
+
+  it("화면을 복구하면 목록은 그대로 두고 알림은 반복하지 않는다", async () => {
+    const session = await start();
+
+    await say(session, "/need");
+
+    const restored = await h.service.restore({
+      sessionId: session.sessionId,
+      requestId: rid(),
+    });
+
+    expect(restored.newClueId).toBeNull();
+    expect(restored.clues.found).toEqual([clue("S05_N01")]);
+  });
+
+  it("같은 요청을 다시 보내면 알림도 다시 받는다", async () => {
+    const session = await start();
+
+    await say(session, "/need", "r1");
+
+    expect((await say(session, "/need", "r1")).newClueId).toBe("S05_N01");
+  });
+
+  it("속사정이 없던 때에 시작한 판도 이어서 할 수 있다", async () => {
+    const session = await start();
+    const stored = (await h.repo.getSession(session.sessionId))!;
+
+    delete stored.state.needIds;
+    delete stored.state.foundNeedIds;
+    delete stored.state.revealedNeedId;
+
+    await h.repo.saveSession(stored);
+
+    expect(await say(session, "/need")).toMatchObject({
+      gameStatus: "playing",
+      clues: { total: 0, found: [] },
+      newClueId: null,
+    });
+  });
+});
+
+describe("역린 알림", () => {
+  it("발동한 턴에만 이름과 등급을 알려 준다", async () => {
+    const session = await start();
+
+    expect(session.triggeredTaboo).toBeNull();
+
+    const angry = await say(session, "/taboo S05_T03");
+
+    expect(angry).toMatchObject({
+      isNewDiscovery: true,
+      triggeredTaboo: {
+        id: "S05_T03",
+        title: "독점작 수호대",
+        level: "danger",
+        collectionNumber: expect.any(Number),
+      },
+    });
+
+    expect((await say(session, "/grade neutral")).triggeredTaboo).toBeNull();
+
+    const restored = await h.service.restore({
+      sessionId: session.sessionId,
+      requestId: rid(),
+    });
+
+    expect(restored.triggeredTaboo).toBeNull();
+    expect(restored.triggeredTabooIds).toEqual(["S05_T03"]);
+  });
+});
+
+describe("설득 완성 규칙", () => {
+  /* 설득도가 이만큼 쌓인 판을 만든다. */
+  async function startAt(persuasion: number) {
+    const session = await start();
+    const stored = (await h.repo.getSession(session.sessionId))!;
+
+    stored.state.persuasion = persuasion;
+
+    expect(await h.repo.saveSession(stored)).toBe(true);
 
     return session;
   }
 
   it("목표 브랜드를 권한 발언은 받은 등급 그대로 설득을 완성한다", async () => {
-    const session = await reach84();
+    const session = await startAt(100 - P5.effective);
     const last = await say(session, "/grade effective");
 
     expect(last).toMatchObject({
       gameStatus: "success",
       persuasion: 100,
-      persuasionChange: 16,
+      persuasionChange: P5.effective,
     });
     expect(h.repo.turns.at(-1)?.persuasionGrade).toBe("effective");
   });
 
   it("권하지 않은 발언은 설득을 완성하지 못하는 등급으로 낮춘다", async () => {
-    const session = await reach84();
+    const before = 100 - P5.effective;
+    const session = await startAt(before);
     const held = await say(session, "/grade veryEffective chat");
 
-    /* veryEffective(112), effective(102) 는 완성되므로 neutral(+3) 이 된다. */
+    /* veryEffective 와 effective 는 100 이 되므로 neutral 이 된다. */
     expect(held).toMatchObject({
       gameStatus: "playing",
-      persuasion: 87,
-      persuasionChange: 3,
-      remainingTurns: 3,
+      persuasion: before + P5.neutral,
+      persuasionChange: P5.neutral,
+      remainingTurns: 6,
     });
     expect(h.repo.turns.at(-1)).toMatchObject({
       persuasionGrade: "neutral",
-      persuasionBefore: 84,
-      persuasionAfter: 87,
+      persuasionBefore: before,
+      persuasionAfter: before + P5.neutral,
     });
 
     /* 대사는 AI 가 쓴 것을 그대로 내보낸다. */
@@ -800,16 +978,14 @@ describe("설득 완성 규칙", () => {
   });
 
   it("한 단계만 낮춰도 되면 한 단계만 낮춘다", async () => {
-    const session = await start();
-
-    await say(session, "/grade veryEffective");
-    await say(session, "/grade veryEffective");
-    await say(session, "/grade effective");
-
-    /* 설득도 74: veryEffective(102) 만 완성되고 effective(92) 는 아니다. */
+    const before = 100 - P5.veryEffective;
+    const session = await startAt(before);
     const held = await say(session, "/grade veryEffective chat");
 
-    expect(held).toMatchObject({ gameStatus: "playing", persuasion: 92 });
+    expect(held).toMatchObject({
+      gameStatus: "playing",
+      persuasion: before + P5.effective,
+    });
     expect(h.repo.turns.at(-1)?.persuasionGrade).toBe("effective");
   });
 
@@ -820,28 +996,19 @@ describe("설득 완성 규칙", () => {
     expect(first).toMatchObject({
       gameStatus: "playing",
       currentTurn: 1,
-      persuasion: 28,
+      persuasion: P5.veryEffective,
     });
     expect(h.repo.turns).toHaveLength(1);
     expect(h.repo.turns[0]?.persuasionGrade).toBe("veryEffective");
   });
 
   it("neutral 로도 완성되는 점수에서는 점수를 올리지 않는다", async () => {
-    /* STAGE 01: veryEffective 12, effective 8, neutral 2, 최대 18턴 */
-    const session = await start(1);
-
-    for (let turn = 0; turn < 8; turn += 1) {
-      await say(session, "/grade veryEffective");
-    }
-
-    await say(session, "/grade neutral");
-
-    /* 설득도 98: neutral(+2) 로도 100 이 된다. */
+    const session = await startAt(100 - P5.neutral);
     const held = await say(session, "/grade effective chat");
 
     expect(held).toMatchObject({
       gameStatus: "playing",
-      persuasion: 98,
+      persuasion: 100 - P5.neutral,
       persuasionChange: 0,
     });
     expect(h.repo.turns.at(-1)?.persuasionGrade).toBe("ineffective");
@@ -851,30 +1018,26 @@ describe("설득 완성 규칙", () => {
     expect(last).toMatchObject({ gameStatus: "success", persuasion: 100 });
   });
 
-  it("호감 질문만으로는 히든 스테이지를 깰 수 없다", async () => {
-    /* STAGE 07: effective 35, neutral 5, 최대 3턴. effective 세 번이면 105 다. */
+  it("권하지 않고 호감만 얻어서는 히든 스테이지를 깰 수 없다", async () => {
     const session = await start(7);
 
-    await say(session, "/grade effective chat");
-    await say(session, "/grade effective chat");
+    await say(session, "/grade veryEffective chat");
+    await say(session, "/grade veryEffective chat");
 
-    const last = await say(session, "/grade effective chat");
+    const last = await say(session, "/grade veryEffective chat");
 
-    expect(last).toMatchObject({
-      gameStatus: "failure",
-      persuasion: 75,
-      remainingTurns: 0,
-    });
+    expect(last).toMatchObject({ gameStatus: "failure", remainingTurns: 0 });
+    expect(last.persuasion).toBeLessThan(100);
     expect(h.repo.results[0]).toMatchObject({ outcome: "failure" });
   });
 
   it("마지막 발언에서 권하면 히든 스테이지도 끝난다", async () => {
     const session = await start(7);
 
-    await say(session, "/grade effective chat");
-    await say(session, "/grade effective chat");
+    await say(session, "/grade veryEffective chat");
+    await say(session, "/grade veryEffective chat");
 
-    const last = await say(session, "/grade effective");
+    const last = await say(session, "/grade veryEffective");
 
     expect(last).toMatchObject({ gameStatus: "success", persuasion: 100 });
   });
@@ -911,7 +1074,7 @@ describe("AI 오류", () => {
 
     expect(retried.requestId).toBe("r1");
     expect(retried.remainingTurns).toBe(6);
-    expect(retried.persuasion).toBe(18);
+    expect(retried.persuasion).toBe(P5.effective);
   });
 
   it("형식이 틀린 응답은 다시 시도하고, 계속 틀리면 오류를 낸다", async () => {
@@ -922,21 +1085,22 @@ describe("AI 오류", () => {
 
   it("한 번 틀렸다가 맞으면 정상 처리한다", async () => {
     const analyze = h.ai.analyzeTurn;
-    let first = true;
+    const reasons: (string | undefined)[] = [];
 
     h.ai.analyzeTurn = async (request, options) => {
-      if (first) {
-        first = false;
+      reasons.push(options.retryReason);
 
-        return { decisionType: "normal" };
-      }
-
-      return analyze(request, options);
+      return reasons.length === 1
+        ? { decisionType: "normal" }
+        : analyze(request, options);
     };
 
     const result = await say(session, "/grade effective");
 
-    expect(result.persuasion).toBe(18);
+    /* 두 번째 요청에는 첫 응답을 쓸 수 없었던 이유가 들어 있다. */
+    expect(reasons).toEqual([undefined, expect.stringMatching(/\S/)]);
+
+    expect(result.persuasion).toBe(P5.effective);
     expect(result.remainingTurns).toBe(6);
   });
 
@@ -1024,6 +1188,7 @@ describe("중복 요청", () => {
       getAI: () => h.ai,
       now: h.now,
       newId: () => "unused",
+      random: () => 0,
       quizEnabled: () => false,
       limits: () => h.limits,
       genRank: async () => null,
@@ -1037,8 +1202,12 @@ describe("중복 요청", () => {
 
     const [a, b] = await Promise.all([h.service.chat(input), other.chat(input)]);
 
-    expect(a).toMatchObject({ remainingTurns: 6, persuasion: 18 });
-    expect(b).toMatchObject({ remainingTurns: 6, persuasion: 18 });
+    for (const response of [a, b]) {
+      expect(response).toMatchObject({
+        remainingTurns: 6,
+        persuasion: P5.effective,
+      });
+    }
 
     /* 턴과 기록은 한 번만 반영된다. */
     expect(h.repo.turns).toHaveLength(1);
@@ -1055,6 +1224,7 @@ describe("중복 요청", () => {
       getAI: () => h.ai,
       now: h.now,
       newId: () => "unused",
+      random: () => 0,
       quizEnabled: () => false,
       limits: () => h.limits,
       genRank: async () => null,
@@ -1112,7 +1282,7 @@ describe("세션", () => {
 
     expect(restored).toMatchObject({
       requestId: "restore-1",
-      persuasion: 8,
+      persuasion: P5.veryEffective - 20,
       persuasionChange: 0,
       triggeredTabooId: null,
       isNewDiscovery: false,
@@ -1334,6 +1504,9 @@ describe("퀴즈 역린", () => {
 describe("퀴즈 진행", () => {
   let session: GameServerResponse;
 
+  /* 퀴즈가 열릴 때의 설득도. 남은 대화는 4회다. */
+  const beforeQuiz = 2 * P5.veryEffective;
+
   /* 퀴즈 엔진은 문제별 제한 시간을 실제 시계(Date.now)로 잰다. */
   let clock: number;
 
@@ -1344,7 +1517,6 @@ describe("퀴즈 진행", () => {
 
     h.setQuiz(true);
 
-    /* 설득도 56, 남은 대화 4회에서 퀴즈가 열린다. */
     session = await start();
 
     await say(session, "/grade veryEffective");
@@ -1428,7 +1600,7 @@ describe("퀴즈 진행", () => {
       quizTriggerId: "Q01",
       quizUsed: true,
       quizResult: null,
-      persuasion: 56,
+      persuasion: beforeQuiz,
       remainingTurns: 4,
     });
 
@@ -1632,7 +1804,7 @@ describe("퀴즈 진행", () => {
       gameStatus: "quiz",
       quizTriggerId: "Q01",
       quizUsed: true,
-      persuasion: 56,
+      persuasion: beforeQuiz,
       persuasionChange: 0,
       remainingTurns: 4,
     });
@@ -1692,7 +1864,7 @@ describe("퀴즈 진행", () => {
     expect(back).toMatchObject({
       gameStatus: "playing",
       eventType: "quiz",
-      persuasion: 56 + change,
+      persuasion: beforeQuiz + change,
       persuasionChange: change,
       remainingTurns: 4,
       currentTurn: 3,
@@ -1716,7 +1888,7 @@ describe("퀴즈 진행", () => {
 
     expect(await say(session, "/grade effective")).toMatchObject({
       gameStatus: "playing",
-      persuasion: 89,
+      persuasion: back.persuasion + P5.effective,
       remainingTurns: 3,
     });
     expect(h.last.turn?.quizOutcome).toEqual({
@@ -1767,10 +1939,10 @@ describe("퀴즈 진행", () => {
       await say(other, "/grade neutral");
     }
 
-    /* 설득도 18, 남은 대화 0회. 퀴즈가 끝날 때까지는 엔딩을 미룬다. */
+    /* 남은 대화가 0회여도 퀴즈가 끝날 때까지는 엔딩을 미룬다. */
     expect(await say(other, "/quiz Q01")).toMatchObject({
       gameStatus: "quiz",
-      persuasion: 18,
+      persuasion: 6 * P5.neutral,
       remainingTurns: 0,
     });
 
@@ -1781,7 +1953,7 @@ describe("퀴즈 진행", () => {
     expect(back).toMatchObject({
       gameStatus: "failure",
       endingId: "S05_E02",
-      persuasion: 58,
+      persuasion: 6 * P5.neutral + 40,
       remainingTurns: 0,
     });
     expect(back.endingNarration?.[0]).toContain("그래도 플스죠");
@@ -1802,7 +1974,7 @@ describe("퀴즈 진행", () => {
     expect(await goBack(solved, "continue-2")).toMatchObject({
       requestId: "continue-2",
       gameStatus: "playing",
-      persuasion: 96,
+      persuasion: beforeQuiz + 40,
       persuasionChange: 0,
       quizUsed: true,
     });
@@ -1816,6 +1988,7 @@ describe("퀴즈 진행", () => {
       getAI: () => h.ai,
       now: h.now,
       newId: () => "unused",
+      random: () => 0,
       quizEnabled: () => true,
       limits: () => h.limits,
       genRank: async () => null,
@@ -1834,12 +2007,15 @@ describe("퀴즈 진행", () => {
       other.quizContinue(input),
     ]);
 
-    expect(a).toMatchObject({ persuasion: 71, persuasionChange: 15 });
+    expect(a).toMatchObject({
+      persuasion: beforeQuiz + 15,
+      persuasionChange: 15,
+    });
     expect(b).toEqual(a);
 
     const stored = await h.repo.getSession(session.sessionId);
 
-    expect(stored?.state.persuasion).toBe(71);
+    expect(stored?.state.persuasion).toBe(beforeQuiz + 15);
   });
 
   it("다 풀기 전에는 돌아갈 수 없다", async () => {
@@ -1886,14 +2062,14 @@ describe("퀴즈 진행", () => {
 
     expect(quizOf(finished)).toEqual(quizOf(response));
     expect(finished.quizResult).toEqual(response.quizResult);
-    expect(finished.persuasion).toBe(56);
+    expect(finished.persuasion).toBe(beforeQuiz);
 
     /* 돌아간 뒤: 점수 변화 연출은 반복하지 않는다. */
     await goBack(finished);
 
     expect(await restore()).toMatchObject({
       gameStatus: "playing",
-      persuasion: 96,
+      persuasion: beforeQuiz + 40,
       persuasionChange: 0,
       quizUsed: true,
     });
@@ -1924,6 +2100,7 @@ describe("퀴즈 진행", () => {
       },
       now: h.now,
       newId: () => "unused",
+      random: () => 0,
       quizEnabled: () => true,
       limits: () => h.limits,
       genRank: async () => null,
@@ -1935,7 +2112,10 @@ describe("퀴즈 진행", () => {
       quizSessionId: quizOf(solved).sessionId,
     });
 
-    expect(back).toMatchObject({ gameStatus: "playing", persuasion: 86 });
+    expect(back).toMatchObject({
+      gameStatus: "playing",
+      persuasion: beforeQuiz + 30,
+    });
     expect(back.npcMessage).toMatch(/\S/);
   });
 

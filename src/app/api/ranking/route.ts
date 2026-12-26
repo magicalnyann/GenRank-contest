@@ -6,10 +6,11 @@ import { assertRateLimit, getClientKey } from "@/lib/server/rateLimit";
 import { parseRankingQuery } from "@/lib/server/requestSchemas";
 
 /* ========================================
+   GET /api/ranking?limit=20
    GET /api/ranking?stageId=5&limit=20
 
-   스테이지별 랭킹. 응답은 RankingResponse.
-   사용자마다 가장 좋은 성공 기록 하나만, 적은 대화 횟수 → 짧은 시간 순.
+   전체 랭킹과 스테이지 랭킹. 응답은 RankingResponse.
+   사용자마다 스테이지별 최고 점수 하나씩만 쓴다. (src/lib/game/score.ts)
 ======================================== */
 
 export async function GET(request: Request) {
@@ -20,8 +21,8 @@ export async function GET(request: Request) {
 
     return ok(
       await getPlayerService().ranking({
-        stageId: query.stageId,
         userId: readUserId(request),
+        ...(query.stageId !== undefined ? { stageId: query.stageId } : {}),
         ...(query.limit !== undefined ? { limit: query.limit } : {}),
       })
     );

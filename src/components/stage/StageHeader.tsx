@@ -1,26 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import {
-  ArrowLeft,
-  Volume2,
-  VolumeX,
   Heart,
   RefreshCw,
 } from "lucide-react";
 
+import {
+  BackLink,
+  SoundButton,
+} from "@/components/common/IconButtons";
+
 interface StageHeaderProps {
   clearedCount: number;
   totalCount: number;
-  isMuted: boolean;
-  onToggleSound: () => void;
 }
 
 export default function StageHeader({
   clearedCount,
   totalCount,
-  isMuted,
-  onToggleSound,
 }: StageHeaderProps) {
   return (
     <header className="relative z-20 flex w-full flex-col items-center gap-2 px-3 pt-3">
@@ -29,23 +26,10 @@ export default function StageHeader({
       <div className="flex w-full items-center justify-between">
 
         {/* 뒤로가기 */}
-        <Link
+        <BackLink
           href="/"
-          aria-label="메인 화면으로 돌아가기"
-          className="
-            game-button flex h-11 w-11
-            shrink-0 items-center justify-center
-            rounded-xl border-4 border-game-black
-            bg-game-mint
-            shadow-[0_4px_0_#100b19]
-          "
-        >
-          <ArrowLeft
-            size={28}
-            strokeWidth={3.5}
-            color="#100b19"
-          />
-        </Link>
+          label="메인 화면으로 돌아가기"
+        />
 
         {/* 스테이지 선택 타이틀 */}
         <h1
@@ -63,33 +47,7 @@ export default function StageHeader({
         </h1>
 
         {/* 사운드 버튼 */}
-        <button
-          type="button"
-          onClick={onToggleSound}
-          aria-label={isMuted ? "소리 켜기" : "소리 끄기"}
-          aria-pressed={isMuted}
-          className="
-            game-button flex h-11 w-11
-            shrink-0 items-center justify-center
-            rounded-xl border-4 border-game-black
-            bg-game-mint
-            shadow-[0_4px_0_#100b19]
-          "
-        >
-          {isMuted ? (
-            <VolumeX
-              size={26}
-              strokeWidth={3}
-              color="#100b19"
-            />
-          ) : (
-            <Volume2
-              size={26}
-              strokeWidth={3}
-              color="#100b19"
-            />
-          )}
-        </button>
+        <SoundButton />
 
       </div>
 

@@ -1,0 +1,4 @@
+# 배포에 쓰지 않는 파일. 웹에는 public/images 의 WebP 만 올라간다.
+/assets
+/tests
+/*.pdf

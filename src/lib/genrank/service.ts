@@ -21,8 +21,8 @@ import type { StageId } from "@/types/game";
 /* ========================================
    최애뺏기! - GenRank 데이터 서비스
 
-   화면과 NPC 는 저장소에 보관한 스냅샷을 읽는다.
-   GenRank 는 다음 두 경우에만 부른다.
+   화면과 NPC 는 저장소에 보관한 스냅샷을 읽는다. 미리 만들어 두는 공개 페이지는
+   보관한 것만 읽는다(getStoredSnapshot). GenRank 는 다음 두 경우에만 부른다.
 
    1. 정기 갱신(sync): 하루 한 번 새 주간이 나왔는지 확인하고 전 스테이지를 받아 온다.
    2. 필요할 때(getStageSnapshot): 스냅샷이 없거나 새 주간이 나올 때가 지났으면
@@ -126,6 +126,9 @@ export interface GenRankService {
   /* 스테이지의 가장 최근 스냅샷. 받아 둔 것이 없고 받아 올 수도 없으면 null.
      오류를 던지지 않는다. */
   getStageSnapshot(stageId: StageId): Promise<GenRankStageSnapshot | null>;
+
+  /* 보관한 스냅샷만 읽는다. GenRank 를 부르지 않는다. */
+  getStoredSnapshot(stageId: StageId): Promise<GenRankStageSnapshot | null>;
 
   /* 전 스테이지를 가장 최근 주간으로 맞춘다. force 이면 이미 최신이어도 다시 받는다. */
   sync(options?: { force?: boolean }): Promise<GenRankSyncReport>;
@@ -490,13 +493,19 @@ export function createGenRankService(deps: GenRankServiceDeps): GenRankService {
     return snapshot;
   }
 
+  async function getStoredSnapshot(
+    stageId: StageId
+  ): Promise<GenRankStageSnapshot | null> {
+    return (await loadSnapshots()).get(stageId) ?? null;
+  }
+
   async function getStageSnapshot(
     stageId: StageId
   ): Promise<GenRankStageSnapshot | null> {
     let stored: GenRankStageSnapshot | null;
 
     try {
-      stored = (await loadSnapshots()).get(stageId) ?? null;
+      stored = await getStoredSnapshot(stageId);
     } catch (error) {
       warn("보관한 데이터를 읽지 못했습니다.", error);
 
@@ -681,7 +690,7 @@ export function createGenRankService(deps: GenRankServiceDeps): GenRankService {
     };
   }
 
-  return { getStageSnapshot, sync };
+  return { getStageSnapshot, getStoredSnapshot, sync };
 }
 
 /* ========================================

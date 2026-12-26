@@ -140,7 +140,14 @@ async function attempt<T>(
     if (timeoutMs < MIN_ATTEMPT_MS) break;
 
     try {
-      return parse(await call({ timeoutMs }));
+      return parse(
+        await call({
+          timeoutMs,
+          ...(lastError?.failure === "INVALID_RESPONSE"
+            ? { retryReason: lastError.message }
+            : {}),
+        })
+      );
     } catch (error) {
       lastError = toAIError(error);
 

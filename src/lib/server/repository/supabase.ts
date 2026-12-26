@@ -2,6 +2,7 @@ import "server-only";
 
 import { parseStageSnapshot } from "@/lib/genrank/snapshot";
 
+import { ALL_STAGE_IDS } from "../characters";
 import { isUuid } from "../identity";
 
 import type {
@@ -10,6 +11,8 @@ import type {
   GameSession,
   PlayerContext,
   PlayerProgress,
+  RankingPage,
+  RankingQuery,
   RankingRow,
   SaveEffects,
   SessionNpcLine,
@@ -69,11 +72,20 @@ interface ProgressRow {
 }
 
 interface RankingDbRow {
+  rank: number;
   user_id: string;
+  score: number;
+  cleared_count: number;
   turns_used: number;
   duration_ms: number;
-  final_persuasion: number;
   achieved_at: number;
+  top_stage_id: number;
+}
+
+interface RankingDbPage {
+  entries: RankingDbRow[];
+  me: RankingDbRow | null;
+  total_players: number;
 }
 
 interface StatsDbRow {
@@ -124,6 +136,19 @@ function toCollection(row: CollectionRow): CollectionRecord {
     firstSessionId: row.first_session_id,
     count: Number(row.count),
     firstAt: Number(row.first_at),
+  };
+}
+
+function toRankingRow(row: RankingDbRow): RankingRow {
+  return {
+    rank: Number(row.rank),
+    userId: row.user_id,
+    score: Number(row.score),
+    clearedCount: Number(row.cleared_count),
+    turnsUsed: Number(row.turns_used),
+    durationMs: Number(row.duration_ms),
+    achievedAt: Number(row.achieved_at),
+    topStageId: row.top_stage_id as StageId,
   };
 }
 
@@ -305,19 +330,21 @@ export class SupabaseGameRepository implements GameRepository {
     };
   }
 
-  async getRanking(stageId: StageId, limit: number): Promise<RankingRow[]> {
-    const rows = await this.call<RankingDbRow[]>("ntr_ranking", {
-      p_stage_id: stageId,
+  async getRanking(query: RankingQuery): Promise<RankingPage> {
+    const { basePoints, stageId, limit, userId } = query;
+
+    const page = await this.call<RankingDbPage>("ntr_score_ranking", {
+      p_base_points: ALL_STAGE_IDS.map((id) => basePoints[id]),
       p_limit: limit,
+      ...(stageId !== null ? { p_stage_id: stageId } : {}),
+      ...(userId !== null && isUuid(userId) ? { p_user_id: userId } : {}),
     });
 
-    return (rows ?? []).map((row) => ({
-      userId: row.user_id,
-      turnsUsed: Number(row.turns_used),
-      durationMs: Number(row.duration_ms),
-      finalPersuasion: Number(row.final_persuasion),
-      achievedAt: Number(row.achieved_at),
-    }));
+    return {
+      entries: (page.entries ?? []).map(toRankingRow),
+      me: page.me ? toRankingRow(page.me) : null,
+      totalPlayers: Number(page.total_players ?? 0),
+    };
   }
 
   async getStats(): Promise<StageStatsRow[]> {

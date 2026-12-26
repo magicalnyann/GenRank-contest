@@ -164,6 +164,25 @@ describe("요청 형식", () => {
     expect(format.json_schema.schema.required).toContain("decisionType");
   });
 
+  it("다시 요청할 때는 직전 응답을 쓸 수 없었던 이유를 덧붙인다", async () => {
+    await openAIProvider.analyzeTurn(analysisRequest({}), {
+      timeoutMs: 5_000,
+      retryReason: "npcMessage 가 비어 있습니다.",
+    });
+
+    const messages = received[0]!.body.messages as {
+      role: string;
+      content: string;
+    }[];
+
+    expect(messages.map((message) => message.role)).toEqual([
+      "system",
+      "user",
+      "system",
+    ]);
+    expect(messages[2]!.content).toContain("npcMessage 가 비어 있습니다.");
+  });
+
   it("추론 강도와 출력 상한 설정을 반영한다", async () => {
     vi.stubEnv("OPENAI_REASONING_EFFORT", "low");
     vi.stubEnv("AI_MAX_OUTPUT_TOKENS", "900");

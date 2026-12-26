@@ -123,6 +123,20 @@ describe("처음 받아 오기", () => {
     expect(await h.repo.listGenRankSnapshots()).toEqual([snapshot]);
   });
 
+  it("보관한 것만 읽을 때는 GenRank 를 부르지 않는다", async () => {
+    expect(await h.service.getStoredSnapshot(5)).toBeNull();
+
+    const snapshot = await h.service.getStageSnapshot(5);
+
+    h.genrank.calls.length = 0;
+
+    /* 새 주간이 나올 때가 지났어도 마찬가지다. */
+    h.setTime(NEXT_SUNDAY);
+
+    expect(await h.service.getStoredSnapshot(5)).toEqual(snapshot);
+    expect(h.genrank.calls).toEqual([]);
+  });
+
   it("한 번 받은 주간은 다시 받지 않는다", async () => {
     await h.service.getStageSnapshot(5);
 

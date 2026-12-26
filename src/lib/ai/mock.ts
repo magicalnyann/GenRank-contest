@@ -15,6 +15,7 @@ import type { NpcAIProvider, TurnInput } from "./types";
      /grade effective chat       목표 브랜드를 권하지 않은 발언으로 처리 (질문, 공감)
      /taboo S05_T03              역린 발동
      /quiz Q01                   퀴즈 발동 (퀴즈가 켜져 있을 때)
+     /need S05_N01               속사정을 드러낸다 (ID 를 생략하면 아직 모르는 첫 번째)
      /rebuttal S05_R01           반박 (ID 생략 가능)
      /invalid forcedVictory      조작 시도 (사유 생략 가능)
      /error timeout              AI 오류 흉내: timeout | unavailable | invalid | refused
@@ -42,6 +43,7 @@ function decide(request: TurnInput): Record<string, unknown> {
     emotion: "normal",
     voice: "기본",
     discoveredClue: null,
+    revealedNeedId: null as string | null,
   };
 
   switch (command) {
@@ -85,6 +87,24 @@ function decide(request: TurnInput): Record<string, unknown> {
         voice: "비웃음",
         npcMessage: `(mock) 퀴즈 ${arg} 발동.`,
       };
+
+    case "/need": {
+      const need = request.gameContext.hiddenNeeds.find((item) =>
+        arg ? item.id === arg : !item.revealed
+      );
+
+      return {
+        ...base,
+        decisionType: "normal",
+        persuasionGrade: "neutral",
+        emotion: "surprised",
+        voice: "당황",
+        npcMessage: need
+          ? `(mock) 사실은… ${need.situation}`
+          : "(mock) 더 할 이야기는 없습니다.",
+        revealedNeedId: need?.id ?? null,
+      };
+    }
 
     case "/rebuttal":
       return {

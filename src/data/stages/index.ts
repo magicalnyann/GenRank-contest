@@ -12,9 +12,9 @@ export const stages: Stage[] = [
     currentBrand: "신라면",
     targetBrand: "진라면",
 
-    characterImage: "/images/characters/stage1card.png",
-    chibiImage: "/images/characters/stage01_sd.png",
-    backgroundImage: "/images/backgrounds/stage01.png",
+    characterImage: "/images/characters/stage1card.webp",
+    chibiImage: "/images/characters/stage01_sd.webp",
+    backgroundImage: "/images/backgrounds/stage01.webp",
 
     themeColor: "#FF5722",
 
@@ -37,9 +37,9 @@ export const stages: Stage[] = [
     currentBrand: "BBQ",
     targetBrand: "페리카나",
 
-    characterImage: "/images/characters/stage2card.png",
-    chibiImage: "/images/characters/stage02_sd.png",
-    backgroundImage: "/images/backgrounds/stage02.png",
+    characterImage: "/images/characters/stage2card.webp",
+    chibiImage: "/images/characters/stage02_sd.webp",
+    backgroundImage: "/images/backgrounds/stage02.webp",
 
     themeColor: "#FF9800",
 
@@ -62,9 +62,9 @@ export const stages: Stage[] = [
     currentBrand: "엽기떡볶이",
     targetBrand: "감탄떡볶이",
 
-    characterImage: "/images/characters/stage3card.png",
-    chibiImage: "/images/characters/stage03_sd.png",
-    backgroundImage: "/images/backgrounds/stage03.png",
+    characterImage: "/images/characters/stage3card.webp",
+    chibiImage: "/images/characters/stage03_sd.webp",
+    backgroundImage: "/images/backgrounds/stage03.webp",
 
     themeColor: "#FF1744",
 
@@ -87,9 +87,9 @@ export const stages: Stage[] = [
     currentBrand: "샤넬",
     targetBrand: "롱샴",
 
-    characterImage: "/images/characters/stage4card.png",
-    chibiImage: "/images/characters/stage04_sd.png",
-    backgroundImage: "/images/backgrounds/stage04.png",
+    characterImage: "/images/characters/stage4card.webp",
+    chibiImage: "/images/characters/stage04_sd.webp",
+    backgroundImage: "/images/backgrounds/stage04.webp",
 
     themeColor: "#FF4081",
 
@@ -112,9 +112,9 @@ export const stages: Stage[] = [
     currentBrand: "PS5",
     targetBrand: "Xbox Series X",
 
-    characterImage: "/images/characters/stage5card.png",
-    chibiImage: "/images/characters/stage05_sd.png",
-    backgroundImage: "/images/backgrounds/stage05.png",
+    characterImage: "/images/characters/stage5card.webp",
+    chibiImage: "/images/characters/stage05_sd.webp",
+    backgroundImage: "/images/backgrounds/stage05.webp",
 
     themeColor: "#A100FF",
 
@@ -137,9 +137,9 @@ export const stages: Stage[] = [
     currentBrand: "아이폰",
     targetBrand: "갤럭시",
 
-    characterImage: "/images/characters/stage6card.png",
-    chibiImage: "/images/characters/stage06_sd.png",
-    backgroundImage: "/images/backgrounds/stage06.png",
+    characterImage: "/images/characters/stage6card.webp",
+    chibiImage: "/images/characters/stage06_sd.webp",
+    backgroundImage: "/images/backgrounds/stage06.webp",
 
     themeColor: "#2979FF",
 
@@ -162,9 +162,9 @@ export const stages: Stage[] = [
     currentBrand: "롯데 자이언츠",
     targetBrand: "삼성 라이온즈",
 
-    characterImage: "/images/characters/stage7card.png",
-    chibiImage: "/images/characters/stage07_sd.png",
-    backgroundImage: "/images/backgrounds/stage07.png",
+    characterImage: "/images/characters/stage7card.webp",
+    chibiImage: "/images/characters/stage07_sd.webp",
+    backgroundImage: "/images/backgrounds/stage07.webp",
 
     themeColor: "#B71C1C",
 

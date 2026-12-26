@@ -121,7 +121,7 @@ function readQuota(headers: Headers): GenRankQuota | null {
    응답 형식
 
    게임이 쓰는 값만 검증하고 나머지는 버린다.
-   (AI 답변 원문과 인용 출처는 보관하지 않는다)
+   AI 답변 원문은 브랜드가 나온 문장만 옮기고 보관하지 않는다. (excerpt.ts)
 
    GenRank 의 OpenAPI 명세(/api/v2/openapi.json)에서 null 이 될 수 있는 값은
    여기서도 null 을 받는다. 항목 하나의 값이 비었다고 응답 전체를 버리지 않는다.
@@ -210,6 +210,16 @@ const questionResultSchema = z.object({
           rank: z.number().nullish(),
         })
       ),
+      response_text: z.string().nullish(),
+      citations: z
+        .array(
+          z.object({
+            url: z.string(),
+            domain: z.string(),
+            title: z.string().nullish(),
+          })
+        )
+        .nullish(),
     })
   ),
   cells_4w: z.object({

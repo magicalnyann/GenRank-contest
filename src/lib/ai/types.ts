@@ -20,6 +20,9 @@ import type { QuizCategory } from "@/types/quiz";
 export interface AICallOptions {
   /* 이번 호출에 쓸 수 있는 최대 시간 */
   timeoutMs: number;
+
+  /* 직전 응답을 쓸 수 없었던 이유. 다시 요청할 때 모델에 알려 준다. */
+  retryReason?: string;
 }
 
 /* 이번 판에서 치른 퀴즈의 결과. 치르지 않았으면 null 로 둔다. */

@@ -14,7 +14,7 @@ import type {
   QuizResult,
   QuizChoice,
 } from "@/types/quiz";
-import type { EndingType } from "@/types/taboo";
+import type { EndingType, TabooLevel } from "@/types/taboo";
 
 /* ========================================
    최애뺏기! 게임 상태 관리
@@ -92,6 +92,31 @@ interface SavedSession {
    기존 AIChatResponse 활용
 ======================================== */
 
+/* 방금 발동한 역린. 화면 연출에 쓰는 값만 담는다. */
+
+export interface TriggeredTaboo {
+  id: string;
+  title: string;
+  level: TabooLevel;
+  collectionNumber: number;
+}
+
+/* 이번 판에서 플레이어가 알아낸 속사정 */
+
+export interface FoundClue {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface GameClues {
+  /* 이번 판에 숨어 있는 속사정의 수 */
+  total: number;
+
+  /* 알아낸 순서대로 */
+  found: FoundClue[];
+}
+
 export interface GameServerResponse
   extends AIChatResponse {
   stageId: StageId;
@@ -101,13 +126,30 @@ export interface GameServerResponse
   lastActivityAt: number;
   expiresAt: number;
 
+  /* 이 응답을 만든 순간의 서버 시각(ms).
+
+     만료 시각들은 서버 시계 기준이다. 기기 시계와 어긋난 만큼
+     (Date.now() - serverTime) 더해야 Date.now() 와 비교할 수 있다. */
+  serverTime: number;
+
   voice?: GameVoice;
 
   conversationHistory: GameChatMessage[];
 
   triggeredTabooIds: string[];
 
-    quizUsed: boolean;
+  /* 이번 턴에 발동한 역린. 없으면 null */
+  triggeredTaboo: TriggeredTaboo | null;
+
+  clues: GameClues;
+
+  /* 이번 턴에 알아낸 속사정. 없으면 null */
+  newClueId: string | null;
+
+  /* 이번 발언이 앞에서 한 주장의 되풀이라 점수가 오르지 않았는지 */
+  repeatedArgument: boolean;
+
+  quizUsed: boolean;
 
   quizSession?: QuizSession | null;
 
@@ -163,6 +205,8 @@ interface GameState {
 
   persuasionChange: number;
 
+  repeatedArgument: boolean;
+
   /* 턴 */
 
   currentTurn: number;
@@ -191,9 +235,17 @@ interface GameState {
 
   triggeredTabooIds: string[];
 
+  triggeredTaboo: TriggeredTaboo | null;
+
   isNewDiscovery: boolean;
 
-    /* 퀴즈 */
+  /* 속사정 */
+
+  clues: GameClues;
+
+  newClueId: string | null;
+
+  /* 퀴즈 */
 
   quizTriggerId: string | null;
 
@@ -290,6 +342,8 @@ interface GameActions {
 
   clearTabooEvent: () => void;
 
+  clearNewClue: () => void;
+
   clearVoice: () => void;
 }
 
@@ -318,6 +372,8 @@ const createInitialState = (): GameState => ({
 
   persuasionChange: 0,
 
+  repeatedArgument: false,
+
   currentTurn: 0,
 
   remainingTurns: 0,
@@ -338,7 +394,13 @@ const createInitialState = (): GameState => ({
 
   triggeredTabooIds: [],
 
+  triggeredTaboo: null,
+
   isNewDiscovery: false,
+
+  clues: { total: 0, found: [] },
+
+  newClueId: null,
 
   quizTriggerId: null,
 
@@ -561,13 +623,26 @@ async function requestGameApi(
       typeof data.sessionId !== "string" ||
       !Array.isArray(data.conversationHistory) ||
       !Array.isArray(data.triggeredTabooIds) ||
+      !Array.isArray(data.clues?.found) ||
       !Number.isFinite(data.persuasion) ||
       !Number.isInteger(data.remainingTurns) ||
-      !Number.isFinite(data.expiresAt)
+      !Number.isFinite(data.expiresAt) ||
+      !Number.isFinite(data.serverTime)
     ) {
       throw new Error(
         "게임 서버의 응답 형식이 올바르지 않습니다."
       );
+    }
+
+    /* 만료 시각은 서버 시계 기준이다. 기기 시계와 어긋난 만큼 더해 두면
+       그 뒤로는 Date.now() 와 바로 비교할 수 있다. */
+
+    const clockGap = Date.now() - data.serverTime;
+
+    data.expiresAt += clockGap;
+
+    if (data.quizSession?.expiresAt) {
+      data.quizSession.expiresAt += clockGap;
     }
 
     return data;
@@ -728,9 +803,15 @@ export const useGameStore = create<GameStore>(
 
         persuasionChange: 0,
 
+        repeatedArgument: false,
+
         triggeredTabooId: null,
 
+        triggeredTaboo: null,
+
         isNewDiscovery: false,
+
+        newClueId: null,
 
         pendingRequestId: requestId,
 
@@ -889,6 +970,9 @@ export const useGameStore = create<GameStore>(
         persuasionChange:
           response.persuasionChange,
 
+        repeatedArgument:
+          response.repeatedArgument,
+
         currentTurn: response.currentTurn,
 
         remainingTurns:
@@ -902,8 +986,14 @@ export const useGameStore = create<GameStore>(
 
         voice: selectedVoice,
 
+        /* 퀴즈를 푸는 동안에는 새 대사가 없으므로
+           보이스를 다시 재생하지 않는다. */
+
         voiceSequence:
-          state.voiceSequence + 1,
+          state.gameStatus === "quiz" &&
+          response.gameStatus === "quiz"
+            ? state.voiceSequence
+            : state.voiceSequence + 1,
 
         conversationHistory:
           response.conversationHistory,
@@ -914,13 +1004,20 @@ export const useGameStore = create<GameStore>(
         triggeredTabooIds:
           response.triggeredTabooIds,
 
+        triggeredTaboo:
+          response.triggeredTaboo,
+
         isNewDiscovery:
           response.isNewDiscovery,
+
+        clues: response.clues,
+
+        newClueId: response.newClueId,
 
         quizTriggerId:
           response.quizTriggerId,
 
-                ...quiz,
+        ...quiz,
 
         quizBusy: false,
 
@@ -1289,7 +1386,21 @@ export const useGameStore = create<GameStore>(
       set({
         triggeredTabooId: null,
 
+        triggeredTaboo: null,
+
         isNewDiscovery: false,
+      });
+    },
+
+    /* ====================================
+       속사정 알림 종료
+
+       알아낸 속사정 목록은 유지
+    ==================================== */
+
+    clearNewClue: () => {
+      set({
+        newClueId: null,
       });
     },
 
@@ -1324,13 +1435,30 @@ export function getCharacterImagePath(
 ): string {
   let imageName = CHARACTER_IMAGE_MAP[emotion] ?? "메인";
 
-  // STAGE 05 음침녀 전용 이미지
+  // STAGE 05 콘솔 게이머 전용 이미지
   if (stageId === 5) {
     if (emotion === "smile") imageName = "비웃음";
     if (emotion === "doubt") imageName = "째려보기";
   }
 
-  return `/images/characters/${stageId}_${imageName}.png`;
+  /* 한글 파일 이름을 그대로 두면 이미지 미리 불러오기 헤더(Link)에 넣을 수 없다. */
+  return encodeURI(
+    `/images/characters/${stageId}_${imageName}.webp`
+  );
+}
+
+/* 한 스테이지에서 쓰는 표정 전부. 게임을 시작할 때 미리 받아 둔다. */
+
+export function getCharacterImagePaths(
+  stageId: StageId
+): string[] {
+  const emotions = Object.keys(
+    CHARACTER_IMAGE_MAP
+  ) as GameEmotion[];
+
+  return emotions.map((emotion) =>
+    getCharacterImagePath(stageId, emotion)
+  );
 }
 
 /* ========================================
@@ -1341,7 +1469,9 @@ export function getVoicePath(
   stageId: StageId,
   voice: GameVoice
 ): string {
-  return `/audio/voices/${stageId}_${voice}.wav`;
+  return encodeURI(
+    `/audio/voices/${stageId}_${voice}.wav`
+  );
 }
 
 /* ========================================

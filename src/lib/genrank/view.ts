@@ -98,6 +98,7 @@ function toDetail(
       : null,
     current: toBrandView(stage.currentBrand, snapshot.current),
     target: toBrandView(stage.targetBrand, snapshot.target),
+    evidence: snapshot.evidence ?? [],
   };
 }
 

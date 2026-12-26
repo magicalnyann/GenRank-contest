@@ -11,8 +11,6 @@ import type {
    엽기떡볶이 → 감탄떡볶이
 ======================================== */
 
-export const stage03Bgm = "/audio/bgm/stage3bgm.mp3";
-
 /* ========================================
    1. 역린 데이터
 ======================================== */
@@ -625,7 +623,7 @@ export const stage03Strategy: AIStageStrategy = {
       condition:
         "제한 턴 안에 설득 성공 조건을 충족하고 감탄떡볶이를 자발적으로 선택한다.",
 
-      imagePath: "/images/endings/stage03_success.png",
+      imagePath: "/images/endings/stage03_success.webp",
       bgmPath: "/audio/bgm/victory.mp3",
 
       emotion: "smile",
@@ -653,7 +651,7 @@ export const stage03Strategy: AIStageStrategy = {
       condition:
         "제한 턴을 모두 소진할 때까지 설득 성공 조건을 충족하지 못한다.",
 
-      imagePath: "/images/endings/stage03_failure.png",
+      imagePath: "/images/endings/stage03_failure.webp",
       bgmPath: "/audio/bgm/defeat.mp3",
 
       emotion: "normal",
@@ -683,7 +681,7 @@ export const stage03Strategy: AIStageStrategy = {
       condition:
         "결혼과 나이에 관한 치명적인 사생활 침해 역린이 발동한다.",
 
-      imagePath: "/images/endings/stage03_special.png",
+      imagePath: "/images/endings/stage03_special.webp",
       bgmPath: "/audio/bgm/special_ending.mp3",
 
       emotion: "smile",

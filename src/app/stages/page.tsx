@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { useRouter } from "next/navigation";
+import { Lock, LockOpen } from "lucide-react";
 
 import StageHeader from "@/components/stage/StageHeader";
 import StageCarousel from "@/components/stage/StageCarousel";
@@ -16,6 +17,13 @@ import StageFooter from "@/components/stage/StageFooter";
 import StageBriefingModal from "@/components/modal/StageBriefingModal";
 
 import { stages, totalStages } from "@/data/stages";
+import { useApi } from "@/lib/client/api";
+import { playSound } from "@/lib/client/sound";
+
+import type {
+  ProgressResponse,
+  StatsResponse,
+} from "@/lib/server/contracts";
 import type { Stage } from "@/types/game";
 
 /* ========================================
@@ -28,6 +36,10 @@ const SECRET_PASSWORD = "부산갈매기";
 const HIDDEN_UNLOCK_KEY = "ntr_hidden_stage_07";
 const SECRET_COUNT_KEY = "ntr_secret_click_count";
 
+/* 마지막으로 보던 카드 */
+
+let lastIndex = 0;
+
 /* ========================================
    스테이지 선택 화면
 ======================================== */
@@ -35,18 +47,30 @@ const SECRET_COUNT_KEY = "ntr_secret_click_count";
 export default function StagesPage() {
   const router = useRouter();
 
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] =
+    useState(lastIndex);
+
+  /* 다른 화면에 다녀와도 보던 카드에서 이어진다. */
+
+  const handleIndexChange = (index: number) => {
+    lastIndex = index;
+
+    setCurrentIndex(index);
+    playSound("card");
+  };
 
   const [selectedStage, setSelectedStage] =
     useState<Stage | null>(null);
 
   /* ========================================
-     오디오 상태
+     내 진행 기록 및 전체 성공률
   ======================================== */
 
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const { data: progress } =
+    useApi<ProgressResponse>("/api/progress");
 
-  const [isMuted, setIsMuted] = useState(false);
+  const { data: stats } =
+    useApi<StatsResponse>("/api/stats");
 
   /* ========================================
      이스터에그 상태
@@ -119,57 +143,44 @@ export default function StagesPage() {
   }, [showSecretModal]);
 
   /* ========================================
-     BGM 자동 재생
-  ======================================== */
-
-  useEffect(() => {
-    const audio = document.getElementById(
-      "menu-bgm"
-    ) as HTMLAudioElement | null;
-
-    if (!audio) return;
-
-    audioRef.current = audio;
-
-    const syncMute = () => {
-      setIsMuted(audio.muted);
-    };
-
-    syncMute();
-
-    audio.addEventListener("volumechange", syncMute);
-
-    return () => {
-      audio.removeEventListener("volumechange", syncMute);
-      audioRef.current = null;
-    };
-  }, []);
-
-  /* ========================================
-     음소거
-  ======================================== */
-
-  const handleToggleSound = () => {
-    const audio = audioRef.current;
-
-    if (!audio) return;
-
-    audio.muted = !isMuted;
-
-    setIsMuted(!isMuted);
-  };
-
-  /* ========================================
      클리어 및 히든 스테이지 잠금 상태
   ======================================== */
 
-  // 추후 실제 클리어 데이터 연결
-  const clearedCount = 0;
+  const clearedCount =
+    progress?.clearedStageIds.length ?? 0;
 
-  const normalUnlocked = clearedCount >= 6;
+  const normalUnlocked =
+    progress?.hiddenUnlocked ?? false;
 
   const hiddenUnlocked =
     normalUnlocked || secretUnlocked;
+
+  /* 일반 스테이지를 모두 클리어하고 돌아왔을 때
+     해금 연출을 한 번만 보여 준다. */
+
+  useEffect(() => {
+    if (!normalUnlocked) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        if (
+          localStorage.getItem(HIDDEN_UNLOCK_KEY) === "true"
+        ) {
+          return;
+        }
+
+        localStorage.setItem(HIDDEN_UNLOCK_KEY, "true");
+      } catch {
+        // 저장할 수 없으면 올 때마다 연출을 보여 준다
+      }
+
+      setShowUnlockMessage(true);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, [normalUnlocked]);
 
   const currentStage = stages[currentIndex];
 
@@ -276,6 +287,8 @@ export default function StagesPage() {
     );
 
     if (hiddenIndex !== -1) {
+      lastIndex = hiddenIndex;
+
       setCurrentIndex(hiddenIndex);
     }
 
@@ -328,11 +341,7 @@ export default function StagesPage() {
   ======================================== */
 
   return (
-    <main className="game-safe-area relative flex h-full w-full flex-col justify-between overflow-y-auto">
-
-      {/* 스테이지 BGM */}
-
-      
+    <main className="game-safe-area relative mx-auto flex min-h-dvh w-full max-w-[540px] flex-col justify-between overflow-hidden">
 
       {/* 배경 */}
 
@@ -359,8 +368,6 @@ export default function StagesPage() {
       <StageHeader
         clearedCount={clearedCount}
         totalCount={totalStages}
-        isMuted={isMuted}
-        onToggleSound={handleToggleSound}
       />
 
       {/* 스테이지 카드 및 이스터에그 감지 */}
@@ -372,9 +379,10 @@ export default function StagesPage() {
         <StageCarousel
           stages={stages}
           currentIndex={currentIndex}
-          onIndexChange={setCurrentIndex}
+          onIndexChange={handleIndexChange}
           onSelect={handleSelectStage}
           hiddenUnlocked={hiddenUnlocked}
+          progress={progress?.stages}
         />
       </div>
 
@@ -394,8 +402,12 @@ export default function StagesPage() {
           stage={selectedStage}
           onClose={() => setSelectedStage(null)}
           onStart={handleStartGame}
-          discoveredTaboos={0}
-          discoveredEndings={0}
+          progress={progress?.stages.find(
+            (item) => item.stageId === selectedStage.id
+          )}
+          stats={stats?.stages.find(
+            (item) => item.stageId === selectedStage.id
+          )}
         />
       )}
 
@@ -445,9 +457,11 @@ export default function StagesPage() {
               ×
             </button>
 
-            <p className="mb-2 text-5xl">
-              🔒
-            </p>
+            <Lock
+              size={52}
+              strokeWidth={2.5}
+              className="mx-auto mb-3 text-yellow-300"
+            />
 
             <h2
               id="secret-title"
@@ -567,9 +581,11 @@ export default function StagesPage() {
               shadow-[0_0_50px_#FFCC0088]
             "
           >
-            <div className="mb-4 text-6xl">
-              🔓
-            </div>
+            <LockOpen
+              size={64}
+              strokeWidth={2.5}
+              className="mx-auto mb-4 text-yellow-300"
+            />
 
             <p
               className="

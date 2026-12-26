@@ -63,12 +63,16 @@ body {
   color: var(--game-white);
 
   font-family:
+    var(--font-pretendard),
     "Pretendard",
     "Apple SD Gothic Neo",
     "Malgun Gothic",
     sans-serif;
 
   word-break: keep-all;
+
+  /* 글자 테두리를 글자 뒤에 그려, 테두리가 굵어도 글자가 가늘어지지 않게 한다. */
+  paint-order: stroke fill;
 
   -webkit-font-smoothing: antialiased;
 }

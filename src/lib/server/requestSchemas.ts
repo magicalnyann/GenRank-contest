@@ -80,9 +80,10 @@ export interface ChatRequest {
   playerMessage: string;
 }
 
-/* GET /api/ranking?stageId=5&limit=20 */
+/* GET /api/ranking?stageId=5&limit=20
+   stageId 가 없으면 전체 랭킹이다. */
 const rankingQuerySchema = z.object({
-  stageId: z.coerce.number().pipe(stageId),
+  stageId: z.coerce.number().pipe(stageId).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 

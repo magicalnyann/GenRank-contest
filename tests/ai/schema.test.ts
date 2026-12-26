@@ -29,6 +29,7 @@ function output(overrides: Record<string, unknown>) {
     voice: "기본",
     npcMessage: "그래서요?",
     discoveredClue: null,
+    revealedNeedId: null,
     ...overrides,
   };
 }
@@ -118,6 +119,30 @@ describe("parseAnalysis", () => {
     );
   });
 
+  it("대사에 일본어나 한자가 섞이면 거부하고, 영어 이름은 받는다", () => {
+    for (const npcMessage of [
+      "そうですね、 매운맛과 양이 둘 다 맞으면 꽤 괜찮겠네요.",
+      "服보다 본인의 감각을 주인공으로 삼는다는 건 흥미롭네요.",
+      "ドラゴンボール 이야기라면 할 말이 많죠.",
+    ]) {
+      expectInvalid(() =>
+        parseAnalysis(output({ persuasionGrade: "neutral", npcMessage }), request)
+      );
+    }
+
+    const { analysis } = parseAnalysis(
+      output({
+        persuasionGrade: "neutral",
+        npcMessage: "PS5 말고 Xbox Series X·S요? 《Halo》는 궁금하긴 하네요.",
+        discoveredClue: "辛さ를 좋아한다",
+      }),
+      request
+    );
+
+    expect(analysis.npcMessage).toContain("Xbox Series X·S");
+    expect(analysis.discoveredClue).toBeNull();
+  });
+
   it("알 수 없는 표정이나 판정 종류는 거부한다", () => {
     expectInvalid(() =>
       parseAnalysis(
@@ -185,6 +210,39 @@ describe("parseAnalysis", () => {
     expect(analysis.decision).toEqual({
       type: "invalid",
       reason: "irrelevantInput",
+    });
+  });
+
+  describe("속사정", () => {
+    const revealed = (
+      overrides: Record<string, unknown>,
+      target = analysisRequest({
+        needIds: ["S05_N02", "S05_N04"],
+        foundNeedIds: ["S05_N04"],
+      })
+    ) => parseAnalysis(output(overrides), target).analysis.revealedNeedId;
+
+    it("이번 판에 있고 아직 모르는 속사정만 받는다", () => {
+      const normal = { persuasionGrade: "neutral" };
+
+      expect(revealed({ ...normal, revealedNeedId: "S05_N02" })).toBe("S05_N02");
+
+      /* 이미 알아낸 것, 이번 판에 없는 것, 존재하지 않는 것 */
+      for (const id of ["S05_N04", "S05_N01", "S06_N01", "", 3, null]) {
+        expect(revealed({ ...normal, revealedNeedId: id }), String(id)).toBeNull();
+      }
+
+      expect(revealed({ ...normal, revealedNeedId: undefined })).toBeNull();
+    });
+
+    it("반박하면서 드러낼 수는 있지만 화가 났거나 조작 시도일 때는 받지 않는다", () => {
+      const id = { revealedNeedId: "S05_N02" };
+
+      expect(revealed({ ...id, decisionType: "rebuttal" })).toBe("S05_N02");
+      expect(revealed({ ...id, decisionType: "invalid" })).toBeNull();
+      expect(
+        revealed({ ...id, decisionType: "taboo", tabooId: "S05_T01" })
+      ).toBeNull();
     });
   });
 
@@ -295,6 +353,18 @@ describe("buildAnalysisJsonSchema", () => {
     );
   });
 
+  it("속사정이 판마다 달라도 형식은 스테이지마다 같다", () => {
+    const schemaOf = (needIds: string[]) =>
+      buildAnalysisJsonSchema(getAnalysisChoices(analysisRequest({ needIds })));
+
+    const schema = schemaOf(["S05_N01", "S05_N02"]);
+
+    expect(schemaOf(["S05_N03", "S05_N04"])).toEqual(schema);
+    expect(JSON.stringify(schema)).toContain(
+      JSON.stringify(["S05_N01", "S05_N02", "S05_N03", "S05_N04"])
+    );
+  });
+
   it("고를 수 없는 판정과 ID 는 스키마에서 뺀다", () => {
     const off = buildAnalysisJsonSchema(
       getAnalysisChoices(analysisRequest({ quizEnabled: false }))
@@ -334,6 +404,20 @@ describe("parseOpening / parseEnding", () => {
 
     expect(scene.narration).toHaveLength(6);
     expect(scene.narration[0]).toBe("첫 줄");
+  });
+
+  it("일본어가 섞인 첫 대사는 거부하고, 엔딩 지문은 그 줄만 뺀다", () => {
+    expectInvalid(() =>
+      parseOpening({ emotion: "smile", npcMessage: "はい、 무슨 일이시죠?" })
+    );
+
+    const scene = parseEnding({
+      narration: ["당신은 고개를 끄덕였다.", "彼は 말없이 돌아섰다."],
+      emotion: "normal",
+      npcMessage: "됐어요.",
+    });
+
+    expect(scene.narration).toEqual(["당신은 고개를 끄덕였다."]);
   });
 
   it("엔딩 지문이 없어도 대사만으로 받는다", () => {

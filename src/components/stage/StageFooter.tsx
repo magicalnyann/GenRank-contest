@@ -34,7 +34,7 @@ export default function StageFooter({
 
           {!imageError ? (
             <Image
-              src="/images/ui/stage_sd_char.png"
+              src="/images/ui/stage_sd_char.webp"
               alt="응원하는 주인공"
               fill
               sizes="130px"

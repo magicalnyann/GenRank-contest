@@ -140,6 +140,10 @@ export interface AnalysisChoices {
   tabooIds: string[];
   rebuttalIds: string[];
   quizTriggerIds: string[];
+
+  /* 판마다 고른 것이 달라도 형식은 스테이지마다 하나로 유지되게 전체를 싣는다.
+     이번 판에 없는 ID 는 응답을 읽을 때 걸러낸다. */
+  needIds: string[];
 }
 
 export function getAnalysisChoices(
@@ -164,6 +168,8 @@ export function getAnalysisChoices(
     quizTriggerIds: quizAllowed
       ? character.quizTriggers.map((trigger) => trigger.id)
       : [],
+
+    needIds: character.needIds,
   };
 }
 
@@ -229,6 +235,11 @@ export function buildAnalysisJsonSchema(choices: AnalysisChoices): JsonSchema {
       description:
         "이번 대사에서 캐릭터가 새로 드러낸 취향·사정·속마음. 없으면 null",
     },
+    revealedNeedId: {
+      ...nullableEnum(choices.needIds),
+      description:
+        "이번 대사에서 game_state.hiddenNeeds 의 속사정 하나를 드러냈으면 그 id, 그 외 null",
+    },
   });
 }
 
@@ -253,6 +264,7 @@ const analysisOutputSchema = z.object({
   voice: voiceSchema,
   npcMessage: z.string(),
   discoveredClue: z.string().nullish().catch(null),
+  revealedNeedId: z.string().nullish().catch(null),
 });
 
 function cleanLine(value: string, max: number): string {
@@ -263,12 +275,39 @@ function invalid(message: string, cause?: unknown): AIError {
   return new AIError("INVALID_RESPONSE", message, cause);
 }
 
+/* 모델이 드물게 일본어를 섞어 대답한다. 그 대사가 대화 기록에 남으면
+   다음 대사까지 따라가므로 받지 않고 다시 요청한다. */
+const FOREIGN_LETTERS =
+  /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Thai}]+/u;
+
 function requireNpcMessage(value: string): string {
   const message = cleanLine(value, MAX_NPC_MESSAGE);
 
   if (!message) throw invalid("npcMessage 가 비어 있습니다.");
 
+  const foreign = message.match(FOREIGN_LETTERS)?.[0];
+
+  if (foreign) {
+    throw invalid(
+      `npcMessage 는 한국어로만 써야 하는데 다른 글자가 섞여 있습니다: ${foreign.slice(0, 20)}`
+    );
+  }
+
   return message;
+}
+
+/* 대화가 이어지는 발언에서, 이번 판에 있고 아직 드러나지 않은 속사정만 받는다. */
+function readRevealedNeed(
+  id: string | null | undefined,
+  decision: AIDecision,
+  request: AIAnalysisRequest
+): string | null {
+  if (!id) return null;
+  if (decision.type !== "normal" && decision.type !== "rebuttal") return null;
+
+  const need = request.gameContext.hiddenNeeds.find((item) => item.id === id);
+
+  return need && !need.revealed ? need.id : null;
 }
 
 export function parseAnalysis(
@@ -380,7 +419,12 @@ export function parseAnalysis(
       emotion: output.emotion,
       decision,
       argumentSummary: cleanLine(output.argumentSummary, MAX_SUMMARY),
-      discoveredClue: clue || null,
+      discoveredClue: clue && !FOREIGN_LETTERS.test(clue) ? clue : null,
+      revealedNeedId: readRevealedNeed(
+        output.revealedNeedId,
+        decision,
+        request
+      ),
     },
     voice: output.voice,
     recommendsTarget: output.recommendsTarget,
@@ -474,7 +518,7 @@ export function parseEnding(raw: unknown): EndingScene {
     voice: parsed.data.voice,
     narration: parsed.data.narration
       .map((line) => cleanLine(line, MAX_NARRATION_LINE))
-      .filter(Boolean)
+      .filter((line) => line && !FOREIGN_LETTERS.test(line))
       .slice(0, MAX_NARRATION_LINES),
   };
 }

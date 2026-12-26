@@ -10,6 +10,7 @@ import type { StageId } from "@/types/game";
    - categoryKey : 순위와 점수를 읽는 카테고리
    - questionSlug: AI 서비스별 답변을 읽는 측정 질문
    - id / slug   : GenRank 항목(entity). id 는 /entities/search 가 돌려준 값이다.
+   - names       : AI 답변 본문에서 그 브랜드를 부르는 이름. 답변을 발췌할 때 찾는다.
 
    GenRank 가 항목을 합치거나 질문을 바꾸면 여기만 고치면 된다.
    `npm run test:live -- genrank` 로 지금도 찾을 수 있는지 확인할 수 있다.
@@ -19,6 +20,7 @@ import type { StageId } from "@/types/game";
 export interface GenRankEntityRef {
   id: string;
   slug: string;
+  names: string[];
 }
 
 export interface GenRankStageSource {
@@ -37,10 +39,12 @@ export const GENRANK_STAGE_SOURCES: Record<StageId, GenRankStageSource> = {
     current: {
       id: "2513eb23-c109-4abb-b959-1a336b721d1c",
       slug: "농심-신라면",
+      names: ["신라면"],
     },
     target: {
       id: "b03d0583-1b3a-4d22-80bc-7bdc45084d50",
       slug: "오뚜기-진라면",
+      names: ["진라면"],
     },
   },
 
@@ -52,10 +56,12 @@ export const GENRANK_STAGE_SOURCES: Record<StageId, GenRankStageSource> = {
     current: {
       id: "bb49d24f-307a-4ec4-b2d3-c4ff6ee4211f",
       slug: "bbq",
+      names: ["BBQ", "비비큐"],
     },
     target: {
       id: "cb27d1d1-c850-4a28-b7e8-c0f81f475046",
       slug: "페리카나",
+      names: ["페리카나"],
     },
   },
 
@@ -67,10 +73,12 @@ export const GENRANK_STAGE_SOURCES: Record<StageId, GenRankStageSource> = {
     current: {
       id: "92d4f6d6-32e7-43f2-b647-3dc500a67c2c",
       slug: "동대문-엽기떡볶이",
+      names: ["엽기떡볶이", "엽떡"],
     },
     target: {
       id: "b9457e8e-c373-45ea-abfb-f061f2131ea0",
       slug: "감탄떡볶이",
+      names: ["감탄떡볶이"],
     },
   },
 
@@ -82,10 +90,12 @@ export const GENRANK_STAGE_SOURCES: Record<StageId, GenRankStageSource> = {
     current: {
       id: "e069cf0d-2d33-4529-af99-d8326e9720d9",
       slug: "chanel-2",
+      names: ["샤넬", "Chanel"],
     },
     target: {
       id: "11a55eaa-1340-4f5f-b07e-fbed1c2f89a9",
       slug: "longchamp",
+      names: ["롱샴", "Longchamp"],
     },
   },
 
@@ -97,10 +107,12 @@ export const GENRANK_STAGE_SOURCES: Record<StageId, GenRankStageSource> = {
     current: {
       id: "b78aa416-7b6c-4e0e-8020-14f049f48ccf",
       slug: "플레이스테이션-5",
+      names: ["PS5", "플레이스테이션 5", "플레이스테이션5"],
     },
     target: {
       id: "0bf8d9a3-dbc6-4496-94cc-6bbf5f36e9c0",
       slug: "xbox-series-x-2",
+      names: ["Xbox Series X", "엑스박스 시리즈 X"],
     },
   },
 
@@ -114,10 +126,12 @@ export const GENRANK_STAGE_SOURCES: Record<StageId, GenRankStageSource> = {
     current: {
       id: "98cfb8cc-b804-4a85-9057-b45eba297461",
       slug: "애플-아이폰-18-프로-맥스",
+      names: ["아이폰 18 프로 맥스", "아이폰 18 Pro Max", "iPhone 18 Pro Max"],
     },
     target: {
       id: "d211c2ab-a7e0-4e22-8234-240383b218a0",
       slug: "삼성-갤럭시-s26-울트라",
+      names: ["갤럭시 S26 울트라", "갤럭시 S26 Ultra", "Galaxy S26 Ultra"],
     },
   },
 
@@ -129,10 +143,12 @@ export const GENRANK_STAGE_SOURCES: Record<StageId, GenRankStageSource> = {
     current: {
       id: "da40258f-42a8-4b0f-8183-96223372a90b",
       slug: "롯데-자이언츠",
+      names: ["롯데 자이언츠", "롯데"],
     },
     target: {
       id: "419d9f6b-85ae-495e-bcd2-e0b13ada9c71",
       slug: "삼성-라이온즈",
+      names: ["삼성 라이온즈", "삼성"],
     },
   },
 };

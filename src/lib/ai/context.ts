@@ -7,10 +7,12 @@ import type {
   AIEmotion,
   AIEndingContext,
   AIGameContext,
+  AIHiddenNeed,
   AIQuizTriggerContext,
   AIRebuttalContext,
   AITabooContext,
 } from "@/types/ai";
+import type { StageNeed } from "@/types/need";
 import type { QuizTrigger } from "@/types/quiz";
 import type {
   StageCharacterData,
@@ -84,6 +86,7 @@ function toAIQuizTriggerContext(trigger: QuizTrigger): AIQuizTriggerContext {
 export function toAICharacterData(
   character: StageCharacterData,
   quizTriggers: QuizTrigger[],
+  needs: StageNeed[],
   options: { quizEnabled: boolean }
 ): AICharacterData {
   /* 우선순위가 높은 역린이 목록 위쪽에 오도록 정렬한다. */
@@ -99,7 +102,30 @@ export function toAICharacterData(
     quizTriggers: options.quizEnabled
       ? quizTriggers.map(toAIQuizTriggerContext)
       : [],
+    needIds: needs.map((need) => need.id),
   };
+}
+
+/* 이번 판에 고른 속사정만, 고른 순서대로 넘긴다. */
+function toAIHiddenNeeds(
+  state: EngineState,
+  needs: StageNeed[]
+): AIHiddenNeed[] {
+  return (state.needIds ?? []).flatMap((id) => {
+    const need = needs.find((item) => item.id === id);
+
+    if (!need) return [];
+
+    return [
+      {
+        id: need.id,
+        situation: need.situation,
+        revealWhen: need.revealWhen,
+        solvedBy: need.solvedBy,
+        revealed: state.foundNeedIds?.includes(need.id) ?? false,
+      },
+    ];
+  });
 }
 
 export function toAIEndingContext(ending: StageEnding): AIEndingContext {
@@ -121,9 +147,28 @@ export function toAIEndingContext(ending: StageEnding): AIEndingContext {
    currentTurn 에 그 턴의 번호가 들어간다.
 ======================================== */
 
+/* 소득 없이 이어진 최근 대화 수. 플레이어가 막히면 캐릭터가 먼저 사정을 꺼내게 하는 데 쓴다. */
+function countStalledTurns(state: EngineState): number {
+  const lastGain = state.turns.findLastIndex(({ analysis }) => {
+    if (analysis.revealedNeedId) return true;
+
+    const { decision } = analysis;
+
+    return (
+      decision.type === "normal" &&
+      !decision.isRepeatedArgument &&
+      decision.persuasionGrade !== "ineffective" &&
+      decision.persuasionGrade !== "negative"
+    );
+  });
+
+  return state.turns.length - 1 - lastGain;
+}
+
 export function buildGameContext(
   state: EngineState,
   character: StageCharacterData,
+  needs: StageNeed[],
   currentEmotion: AIEmotion,
   options: { turnInProgress: boolean }
 ): AIGameContext {
@@ -166,6 +211,9 @@ export function buildGameContext(
         turn.analysis.discoveredClue ? [turn.analysis.discoveredClue] : []
       )
     ),
+
+    hiddenNeeds: toAIHiddenNeeds(state, needs),
+    stalledTurns: countStalledTurns(state),
   };
 }
 

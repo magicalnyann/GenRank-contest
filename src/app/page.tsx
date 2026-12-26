@@ -1,51 +1,21 @@
-"use client";
-
-import { useEffect, useRef } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { ChartNoAxesColumn } from "lucide-react";
+
+import { SoundButton } from "@/components/common/IconButtons";
+import JsonLd from "@/components/common/JsonLd";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 /* ========================================
    최애뺏기! - 메인 화면
    src/app/page.tsx
 ======================================== */
 
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
 export default function Home() {
-  const audioRef = useRef<HTMLAudioElement>(null);
-
-  /* BGM 자동 재생 */
-  useEffect(() => {
-    const audio = audioRef.current;
-
-    if (!audio) return;
-
-    audio.volume = 0.5;
-    audio.loop = true;
-
-    const removeListeners = () => {
-      window.removeEventListener("click", playBGM);
-      window.removeEventListener("keydown", playBGM);
-    };
-
-    function playBGM() {
-      if (!audio) return;
-
-      audio.play()
-        .then(removeListeners)
-        .catch((error) => {
-          console.warn("BGM 재생 대기:", error);
-        });
-    }
-
-    window.addEventListener("click", playBGM);
-    window.addEventListener("keydown", playBGM);
-
-    playBGM();
-
-    return () => {
-      removeListeners();
-      audio.pause();
-    };
-  }, []);
-
   return (
     <main
       style={{
@@ -60,13 +30,36 @@ export default function Home() {
         overflow: "hidden",
       }}
     >
-      {/* 메인 BGM 자동 재생 */}
-      <audio
-        ref={audioRef}
-        src="/audio/bgm/title.mp3"
-        autoPlay
-        loop
-        preload="auto"
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "VideoGame",
+          name: SITE_NAME,
+          url: SITE_URL,
+          image: `${SITE_URL}/images/og/default.jpg`,
+          description: SITE_DESCRIPTION,
+          inLanguage: "ko",
+          genre: "설득 시뮬레이션",
+          playMode: "https://schema.org/SinglePlayer",
+          gamePlatform: "Web browser",
+          applicationCategory: "Game",
+          operatingSystem: "Any",
+          offers: { "@type": "Offer", price: 0, priceCurrency: "KRW" },
+        }}
+      />
+
+      {/* 9:16 그림이 닿지 않는 곳을 흐린 그림으로 채운다. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: "-40px",
+          backgroundImage:
+            "url('/images/backgrounds/main.webp')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          filter: "blur(22px) brightness(0.55)",
+        }}
       />
 
       {/* 게임 화면 */}
@@ -85,7 +78,7 @@ export default function Home() {
             position: "absolute",
             inset: 0,
             backgroundImage:
-              "url('/images/backgrounds/main.png')",
+              "url('/images/backgrounds/main.webp')",
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
@@ -93,10 +86,43 @@ export default function Home() {
           }}
         />
 
-        {/* 제목 로고 */}
+        {/* 상단 버튼 */}
         <div
-          role="img"
-          aria-label="최애뺏기!"
+          style={{
+            position: "absolute",
+            top: "max(12px, env(safe-area-inset-top))",
+            left: 12,
+            right: 12,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            zIndex: 3,
+          }}
+        >
+          {/* 대부분 누르지 않고 게임을 시작하므로 그림까지 미리 받지 않는다. */}
+
+          <Link
+            href="/stages/1"
+            prefetch={false}
+            className="
+              game-button flex h-9 items-center gap-1.5
+              rounded-lg border-[3px] border-game-black
+              bg-white px-2.5
+              text-xs font-black text-game-black
+              shadow-[0_3px_0_#100b19]
+            "
+          >
+            <ChartNoAxesColumn size={17} strokeWidth={3} />
+            GenRank AI 추천 데이터
+          </Link>
+
+          <SoundButton size="small" />
+        </div>
+
+        <p className="sr-only">{SITE_DESCRIPTION}</p>
+
+        {/* 제목 로고 */}
+        <h1
           style={{
             position: "absolute",
             bottom: "9%",
@@ -104,18 +130,21 @@ export default function Home() {
             width: "96%",
             height: "17%",
             backgroundImage:
-              "url('/images/ui/main_title.png')",
+              "url('/images/ui/main_title.webp')",
             backgroundSize: "contain",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
             zIndex: 2,
           }}
-        />
+        >
+          <span className="sr-only">{SITE_NAME}</span>
+        </h1>
 
         {/* 게임 시작 버튼 */}
         <Link
           href="/stages"
           aria-label="게임 시작"
+          className="game-button"
           style={{
             position: "absolute",
             bottom: "1.5%",
@@ -123,7 +152,7 @@ export default function Home() {
             width: "60%",
             height: "7%",
             backgroundImage:
-              "url('/images/ui/start_button.png')",
+              "url('/images/ui/start_button.webp')",
             backgroundSize: "contain",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",

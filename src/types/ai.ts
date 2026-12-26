@@ -9,6 +9,8 @@ import type {
   EndingType,
 } from "./taboo";
 
+import type { StageNeed } from "./need";
+
 import type { QuizTrigger } from "./quiz";
 
 /* ========================================
@@ -241,7 +243,30 @@ export interface AICharacterData {
   /* 현재 캐릭터 퀴즈 트리거 */
 
   quizTriggers: AIQuizTriggerContext[];
+
+  /* 이 스테이지에 준비된 속사정 ID 전체.
+
+     이번 판에 쓰는 것은 AIGameContext.hiddenNeeds 에 있다.
+     응답 형식을 만들 때만 쓰며, 판마다 달라지지 않게 전체를 담는다. */
+
+  needIds: string[];
 }
+
+/* ========================================
+   11-1. 이번 판의 속사정
+======================================== */
+
+export type AIHiddenNeed = Pick<
+  StageNeed,
+  | "id"
+  | "situation"
+  | "revealWhen"
+  | "solvedBy"
+> & {
+  /* 플레이어가 이미 알아냈는지 */
+
+  revealed: boolean;
+};
 
 /* ========================================
    12. 실제 게임 진행 상태
@@ -301,6 +326,14 @@ export interface AIGameContext {
   /* 발견한 공략 단서 */
 
   discoveredClues: string[];
+
+  /* 이번 판에서 캐릭터가 품고 있는 속사정 */
+
+  hiddenNeeds: AIHiddenNeed[];
+
+  /* 설득도도 오르지 않고 새로 알아낸 것도 없이 이어진 대화 횟수 */
+
+  stalledTurns: number;
 }
 
 /* ========================================
@@ -480,6 +513,10 @@ export interface AIAnalysisResult {
   /* 새롭게 발견한 공략 단서 */
 
   discoveredClue: string | null;
+
+  /* 이번 대사에서 드러낸 속사정 ID */
+
+  revealedNeedId?: string | null;
 }
 
 /* ========================================

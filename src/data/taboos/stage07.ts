@@ -11,8 +11,6 @@ import type {
    롯데 자이언츠 → 삼성 라이온즈
 ======================================== */
 
-export const stage07Bgm = "/audio/bgm/stage7bgm.mp3";
-
 /* ========================================
    1. 역린 데이터
 ======================================== */
@@ -757,7 +755,7 @@ export const stage07Strategy: AIStageStrategy = {
       condition:
         "제한 턴 안에 설득 성공 조건을 충족하고 김 부장이 삼성 라이온즈를 자발적으로 응원하기로 결정한다.",
 
-      imagePath: "/images/endings/stage07_success.png",
+      imagePath: "/images/endings/stage07_success.webp",
       bgmPath: "/audio/bgm/victory.mp3",
 
       emotion: "smile",
@@ -785,7 +783,7 @@ export const stage07Strategy: AIStageStrategy = {
       condition:
         "제한 턴을 모두 소진할 때까지 삼성 라이온즈를 응원하도록 설득하지 못한다.",
 
-      imagePath: "/images/endings/stage07_failure.png",
+      imagePath: "/images/endings/stage07_failure.webp",
       bgmPath: "/audio/bgm/defeat.mp3",
 
       emotion: "normal",
@@ -815,7 +813,7 @@ export const stage07Strategy: AIStageStrategy = {
       condition:
         "1992년 한국시리즈 우승에 대한 김 부장의 소중한 추억을 역사적인 사건과 비교하며 모욕하는 치명적인 역린이 발동한다.",
 
-      imagePath: "/images/endings/stage07_special.png",
+      imagePath: "/images/endings/stage07_special.webp",
       bgmPath: "/audio/bgm/special_ending.mp3",
 
       emotion: "smile",

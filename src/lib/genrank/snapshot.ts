@@ -5,11 +5,15 @@ import type {
   GenRankQuestionResult,
   GenRankRankings,
 } from "./client";
+import { excerptOf } from "./excerpt";
+
 import type { GenRankEntityRef, GenRankStageSource } from "./stages";
 import type {
   GenRankBrandSnapshot,
+  GenRankSource,
   GenRankStageSnapshot,
   GenRankSurfaceAnswer,
+  GenRankSurfaceEvidence,
 } from "./types";
 import type { StageId } from "@/types/game";
 
@@ -21,6 +25,7 @@ import type { StageId } from "@/types/game";
 ======================================== */
 
 type RankingRow = GenRankRankings["rankings"][number];
+type Response = GenRankQuestionResult["responses"][number];
 
 export interface StageSnapshotInput {
   stageId: StageId;
@@ -55,16 +60,17 @@ function majorVersion(version: string | null | undefined): string | null {
   return version ? (version.split(".")[0] ?? null) : null;
 }
 
-/* 측정 질문에 대한 AI 서비스별 결과. 가중치가 큰 서비스부터 싣는다. */
+/* 가중치가 큰 AI 서비스부터 */
+function panelOf(question: GenRankQuestionResult) {
+  return [...question.models].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
+}
+
+/* 측정 질문에 대한 AI 서비스별 결과 */
 function buildAnswers(
   question: GenRankQuestionResult,
   entityId: string
 ): GenRankSurfaceAnswer[] {
-  const panel = [...question.models].sort(
-    (a, b) => (b.weight ?? 0) - (a.weight ?? 0)
-  );
-
-  return panel.flatMap((model) => {
+  return panelOf(question).flatMap((model) => {
     const cells = question.cells_4w.cells.filter(
       (cell) => cell.model_id === model.model_id
     );
@@ -89,6 +95,74 @@ function buildAnswers(
         mentions: own?.mentions ?? 0,
         meanRank: own?.mean_rank ?? null,
         latestRank: latest?.rank ?? null,
+      },
+    ];
+  });
+}
+
+/* 답변 하나에서 보관하는 출처의 수 */
+const MAX_SOURCES = 4;
+const MAX_SOURCE_TITLE = 80;
+
+/* 같은 사이트는 한 번만 싣는다. 링크로 쓸 수 있는 주소만 받는다. */
+function buildSources(
+  citations: Response["citations"]
+): { sourceCount: number; sources: GenRankSource[] } {
+  const usable = (citations ?? []).filter((item) =>
+    /^https?:\/\//i.test(item.url)
+  );
+
+  const domains = new Set<string>();
+
+  const sources = usable.flatMap((item) => {
+    if (domains.has(item.domain) || domains.size >= MAX_SOURCES) return [];
+
+    domains.add(item.domain);
+
+    const title = item.title?.replace(/\s+/g, " ").trim() || item.domain;
+
+    return [
+      {
+        title:
+          title.length > MAX_SOURCE_TITLE
+            ? `${title.slice(0, MAX_SOURCE_TITLE).trimEnd()}…`
+            : title,
+        domain: item.domain,
+        url: item.url,
+      },
+    ];
+  });
+
+  return { sourceCount: usable.length, sources };
+}
+
+/* AI 서비스별 답변 발췌와 출처.
+   GenRank 가 그 답변에서 브랜드를 찾은 경우에만 발췌한다. */
+function buildEvidence(
+  question: GenRankQuestionResult,
+  source: GenRankStageSource,
+  entityIds: { current: string; target: string }
+): GenRankSurfaceEvidence[] {
+  return panelOf(question).flatMap((model) => {
+    const response = question.responses.find(
+      (item) => item.model_id === model.model_id
+    );
+
+    if (!response) return [];
+
+    const quoteOf = (side: "current" | "target") =>
+      response.response_text &&
+      response.entities.some((item) => item.id === entityIds[side])
+        ? excerptOf(response.response_text, source[side].names)
+        : null;
+
+    return [
+      {
+        modelId: model.model_id,
+        name: model.name,
+        currentQuote: quoteOf("current"),
+        targetQuote: quoteOf("target"),
+        ...buildSources(response.citations),
       },
     ];
   });
@@ -179,6 +253,20 @@ export function buildStageSnapshot(
 
   const { category } = rankings;
 
+  const current = buildBrand(
+    source.current,
+    rankings,
+    input.history?.current,
+    question
+  );
+
+  const target = buildBrand(
+    source.target,
+    rankings,
+    input.history?.target,
+    question
+  );
+
   return {
     stageId: input.stageId,
     weekStart: rankings.week_start,
@@ -199,13 +287,14 @@ export function buildStageSnapshot(
           toWeek: question.cells_4w.to_week ?? rankings.week_start,
         }
       : null,
-    current: buildBrand(
-      source.current,
-      rankings,
-      input.history?.current,
-      question
-    ),
-    target: buildBrand(source.target, rankings, input.history?.target, question),
+    current,
+    target,
+    evidence: question
+      ? buildEvidence(question, source, {
+          current: current.entityId,
+          target: target.entityId,
+        })
+      : [],
   };
 }
 
@@ -235,6 +324,21 @@ const brandSchema = z.object({
   score: z.number().nullable(),
   previousRank: z.number().int().positive().nullable(),
   answers: z.array(answerSchema),
+});
+
+const evidenceSchema = z.object({
+  modelId: z.string().min(1),
+  name: z.string().min(1),
+  currentQuote: z.string().nullable(),
+  targetQuote: z.string().nullable(),
+  sourceCount: z.number().int().nonnegative(),
+  sources: z.array(
+    z.object({
+      title: z.string().min(1),
+      domain: z.string().min(1),
+      url: z.string().regex(/^https?:\/\//i),
+    })
+  ),
 });
 
 const snapshotSchema = z.object({
@@ -267,6 +371,9 @@ const snapshotSchema = z.object({
     .nullable(),
   current: brandSchema,
   target: brandSchema,
+
+  /* 예전 스냅샷에는 없다. 형식이 다르면 이 항목만 버린다. */
+  evidence: z.array(evidenceSchema).optional().catch(undefined),
 });
 
 export function parseStageSnapshot(value: unknown): GenRankStageSnapshot | null {

@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as chatRoute } from "@/app/api/chat/route";
@@ -25,6 +26,10 @@ import {
   runsBody,
   WEEK,
 } from "../helpers/genrank";
+import { pointsOf } from "../helpers/stage";
+
+/* 페이지를 다시 만드는 함수는 Next.js 서버 안에서만 동작한다. */
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 /* ========================================
    API 라우트
@@ -33,6 +38,9 @@ import {
    클라이언트가 응답에서 확인하는 조건을 똑같이 검사한다.
    저장소는 메모리, AI 는 mock 이다.
 ======================================== */
+
+/* STAGE 05 의 등급별 점수 */
+const P5 = pointsOf(5);
 
 type ApiResult =
   | { success: true; data: Record<string, unknown> }
@@ -386,8 +394,8 @@ describe("POST /api/chat", () => {
       sessionId: started.sessionId,
       requestId,
       eventType: "normal",
-      persuasion: 28,
-      persuasionChange: 28,
+      persuasion: P5.veryEffective,
+      persuasionChange: P5.veryEffective,
       remainingTurns: 6,
     });
 
@@ -409,7 +417,10 @@ describe("POST /api/chat", () => {
       requestId: crypto.randomUUID(),
     });
 
-    expect(dataOf(result)).toMatchObject({ persuasion: 18, remainingTurns: 6 });
+    expect(dataOf(result)).toMatchObject({
+      persuasion: P5.effective,
+      remainingTurns: 6,
+    });
   });
 
   it("빈 발언과 500자를 넘는 발언을 거부한다", async () => {
@@ -674,7 +685,7 @@ describe("GET /api/collection", () => {
       unlocked: true,
       title: "도전 과제가 잠금 해제되었습니다",
       achievementTitle: "업적 사냥꾼",
-      imagePath: "/images/endings/stage05_success.png",
+      imagePath: "/images/endings/stage05_success.webp",
       unlockedAt: expect.any(Number),
       unlockCount: 1,
     });
@@ -731,18 +742,26 @@ describe("GET /api/ranking, /api/stats", () => {
 
     for (const entry of entries) {
       expect(entry.name).toMatch(/^익명의 설득가 #[0-9A-F]{4}$/);
-      expect(entry.finalPersuasion).toBe(100);
+      expect(entry.title).toBe("업적 사냥꾼");
+      expect(entry.clearedCount).toBe(1);
     }
 
-    /* 적은 대화 횟수가 앞에 온다. */
-    const turns = entries.map((entry) => Number(entry.turnsUsed));
+    /* 높은 점수가 앞에 온다. */
+    const scores = entries.map((entry) => Number(entry.score));
 
-    expect(turns).toEqual([...turns].sort((a, b) => a - b));
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
 
     const me = entries.filter((entry) => entry.isMe);
 
     expect(me).toHaveLength(1);
-    expect(me[0]).toMatchObject({ turnsUsed: 4, durationMs: expect.any(Number) });
+    expect(data.me).toEqual(me[0]);
+
+    /* 난이도 4 × 1000 + 7턴 가운데 3턴을 남긴 보너스 429 */
+    expect(me[0]).toMatchObject({
+      score: 4429,
+      turnsUsed: 4,
+      durationMs: expect.any(Number),
+    });
 
     /* 사용자 ID 는 내려가지 않는다. */
     const body = JSON.stringify(data);
@@ -755,12 +774,31 @@ describe("GET /api/ranking, /api/stats", () => {
     );
 
     expect(limited.entries).toHaveLength(1);
+    expect(limited.me).toBeNull();
+    expect(limited.totalPlayers).toBe(data.totalPlayers);
     expect((limited.entries as Array<Record<string, unknown>>)[0]?.isMe).toBe(
       false
     );
   });
 
-  it.each(["", "?stageId=0", "?stageId=8", "?stageId=abc", "?stageId=5&limit=0"])(
+  it("스테이지를 정하지 않으면 전체 랭킹이다", async () => {
+    const mine = await clearStage5();
+
+    const data = dataOf(
+      (await get(rankingRoute, "/api/ranking", { user: mine.user })).result
+    );
+
+    expect(data.stageId).toBeNull();
+    expect(data.me).toMatchObject({
+      score: 4429,
+      clearedCount: 1,
+      title: "업적 사냥꾼",
+      isMe: true,
+    });
+    expect(data.entries).toContainEqual(data.me);
+  });
+
+  it.each(["?stageId=0", "?stageId=8", "?stageId=abc", "?limit=0", "?limit=101"])(
     "잘못된 랭킹 조회를 거부한다: %s",
     async (query) => {
       const { status, result } = await get(rankingRoute, `/api/ranking${query}`);
@@ -846,7 +884,7 @@ describe("GET /api/game/:id/result", () => {
         collectionNumber: 13,
         title: "도전 과제가 잠금 해제되었습니다",
         achievementTitle: "업적 사냥꾼",
-        imagePath: "/images/endings/stage05_success.png",
+        imagePath: "/images/endings/stage05_success.webp",
         bgmPath: "/audio/bgm/victory.mp3",
         isNew: true,
       },
@@ -1134,7 +1172,9 @@ describe("GenRank 데이터", () => {
     const started = await startStage5();
 
     expect(started.gameStatus).toBe("playing");
-    expect((await say(started.sessionId, "/grade effective")).persuasion).toBe(18);
+    expect((await say(started.sessionId, "/grade effective")).persuasion).toBe(
+      P5.effective
+    );
 
     /* 키가 없으면 GenRank 를 부르지 않는다. */
     expect(genrank.requests).toEqual([]);
@@ -1187,6 +1227,7 @@ describe("GenRank 데이터", () => {
 
   it("GenRank 가 응답하지 않으면 정기 갱신은 오류를 보고하고 보관한 것을 지우지 않는다", async () => {
     vi.stubEnv("GENRANK_API_KEY", API_KEY);
+    vi.mocked(revalidatePath).mockClear();
 
     genrank.status = 503;
 
@@ -1202,6 +1243,7 @@ describe("GenRank 데이터", () => {
       error: expect.stringContaining("503 UNAVAILABLE"),
     });
     expect(JSON.stringify(result)).not.toContain(API_KEY);
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("정기 갱신이 전 스테이지를 받아 오고, 그 뒤로는 보관한 값을 준다", async () => {
@@ -1223,6 +1265,11 @@ describe("GenRank 데이터", () => {
       })),
       quota: { minuteRemaining: 25, dayRemaining: 900, monthRemaining: 9000 },
     });
+
+    /* 공개 스테이지 페이지도 새 데이터로 다시 만들게 한다. */
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual([
+      ["/stages/[id]", "page"],
+    ]);
 
     /* 요청 8번: 새 주간 확인, 질문 묶음, 카테고리 순위표 여섯 장 */
     expect(genrank.requests).toHaveLength(8);
@@ -1288,6 +1335,9 @@ describe("GenRank 데이터", () => {
       )
     ).toEqual(Array(7).fill("current"));
     expect(genrank.requests).toEqual(["/runs?language=ko&scope=national&weeks=4"]);
+
+    /* 바뀐 것이 없으면 페이지를 다시 만들지 않는다. */
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
   });
 
   it("키를 지워도 보관한 데이터는 계속 보여 준다", async () => {

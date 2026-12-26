@@ -20,7 +20,7 @@ import {
 import { AIError } from "./types";
 
 import type { PromptPair } from "./prompt";
-import type { NpcAIProvider } from "./types";
+import type { AICallOptions, NpcAIProvider } from "./types";
 
 /* ========================================
    최애뺏기! - OpenAI 호출
@@ -158,11 +158,12 @@ async function callStructured(args: {
   schemaName: string;
   schema: Record<string, unknown>;
   prompt: PromptPair;
-  timeoutMs: number;
+  options: AICallOptions;
 }): Promise<unknown> {
   const settings = readSettings();
   const client = getClient(settings);
   const startedAt = Date.now();
+  const { timeoutMs, retryReason } = args.options;
 
   let completion;
 
@@ -173,6 +174,14 @@ async function callStructured(args: {
         messages: [
           { role: "system", content: args.prompt.system },
           { role: "user", content: args.prompt.user },
+          ...(retryReason
+            ? [
+                {
+                  role: "system" as const,
+                  content: `직전 응답은 쓸 수 없었다. 이유: ${retryReason}\n규칙을 지켜 처음부터 다시 답한다.`,
+                },
+              ]
+            : []),
         ],
         response_format: {
           type: "json_schema",
@@ -187,7 +196,7 @@ async function callStructured(args: {
           ? { reasoning_effort: settings.reasoningEffort }
           : {}),
       },
-      { timeout: args.timeoutMs, maxRetries: 0 }
+      { timeout: timeoutMs, maxRetries: 0 }
     );
   } catch (error) {
     throw toAIError(error);
@@ -242,7 +251,7 @@ export const openAIProvider: NpcAIProvider = {
       schemaName: "turn_analysis",
       schema: buildAnalysisJsonSchema(getAnalysisChoices(request)),
       prompt: buildAnalysisPrompt(request),
-      timeoutMs: options.timeoutMs,
+      options,
     });
   },
 
@@ -252,7 +261,7 @@ export const openAIProvider: NpcAIProvider = {
       schemaName: "opening_line",
       schema: OPENING_JSON_SCHEMA,
       prompt: buildOpeningPrompt(request),
-      timeoutMs: options.timeoutMs,
+      options,
     });
   },
 
@@ -262,7 +271,7 @@ export const openAIProvider: NpcAIProvider = {
       schemaName: "ending_scene",
       schema: ENDING_JSON_SCHEMA,
       prompt: buildEndingPrompt(request),
-      timeoutMs: options.timeoutMs,
+      options,
     });
   },
 
@@ -272,7 +281,7 @@ export const openAIProvider: NpcAIProvider = {
       schemaName: "quiz_reaction",
       schema: QUIZ_REACTION_JSON_SCHEMA,
       prompt: buildQuizReactionPrompt(request),
-      timeoutMs: options.timeoutMs,
+      options,
     });
   },
 };

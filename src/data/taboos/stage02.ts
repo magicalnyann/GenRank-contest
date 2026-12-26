@@ -20,10 +20,6 @@ import type {
    AI 실시간 대화 및 문맥 판정
 ======================================== */
 
-/* 인게임 BGM */
-
-export const stage02Bgm = "/audio/bgm/stage2bgm.mp3";
-
 /* ========================================
    01. 역린 데이터
 
@@ -896,7 +892,7 @@ export const stage02Strategy: AIStageStrategy = {
       condition:
         "설득 성공 조건을 충족하고 정 사원이 스스로 페리카나를 구매하기로 결정한다.",
 
-      imagePath: "/images/endings/stage02_success.png",
+      imagePath: "/images/endings/stage02_success.webp",
 
       bgmPath: "/audio/bgm/victory.mp3",
 
@@ -932,7 +928,7 @@ export const stage02Strategy: AIStageStrategy = {
       condition:
         "마지막 대화까지 설득에 성공하지 못하고 정 사원이 기존 브랜드인 BBQ를 선택한다.",
 
-      imagePath: "/images/endings/stage02_failure.png",
+      imagePath: "/images/endings/stage02_failure.webp",
 
       bgmPath: "/audio/bgm/defeat.mp3",
 
@@ -970,7 +966,7 @@ export const stage02Strategy: AIStageStrategy = {
       condition:
         "정 사원의 익명 커뮤니티 고정닉과 현실의 신원이 연결되는 즉사 역린이 발동한다.",
 
-      imagePath: "/images/endings/stage02_special.png",
+      imagePath: "/images/endings/stage02_special.webp",
 
       bgmPath: "/audio/bgm/special_ending.mp3",
 

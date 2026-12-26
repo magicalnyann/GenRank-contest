@@ -74,7 +74,7 @@ async function waitForApi() {
         /* 가장 나중 마이그레이션의 함수까지 보여야 한다. */
         if (
           spec.paths?.["/rpc/ntr_save_session"] &&
-          spec.paths?.["/rpc/ntr_genrank_latest"]
+          spec.paths?.["/rpc/ntr_score_ranking"]
         ) {
           return;
         }

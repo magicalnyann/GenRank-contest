@@ -10,6 +10,7 @@ import {
   PREVIOUS_WEEK,
   questionBody,
   rankingsBody,
+  STAGE5_QUOTE,
   stage5Snapshot,
   WEEK,
 } from "../helpers/genrank";
@@ -212,6 +213,75 @@ describe("스냅샷 만들기", () => {
   });
 });
 
+describe("AI 답변 발췌와 출처", () => {
+  it("GenRank 가 그 답변에서 찾은 브랜드만 발췌한다", () => {
+    const { evidence } = build();
+
+    /* PS5 는 최근 답변 두 곳에만 나왔다. */
+    expect(
+      evidence!.map((item) => [item.name, item.currentQuote, item.targetQuote])
+    ).toEqual([
+      ["GPT-6 Luna", STAGE5_QUOTE, null],
+      ["Naver AI Briefing", null, null],
+      ["Claude Haiku 5.5", STAGE5_QUOTE, null],
+      ["Gemini 3.5 Flash-Lite", null, null],
+      ["Google AI Overviews", null, null],
+      ["Naver AI Tab", null, null],
+    ]);
+  });
+
+  it("같은 사이트는 한 번만, 네 곳까지 싣고 전체 개수를 함께 알려 준다", () => {
+    const question = questionBody(5);
+    const long = "가".repeat(100);
+
+    question.responses[0]!.citations = [
+      { url: "https://a.example/1", domain: "a.example", title: long, type: "other" },
+      { url: "https://a.example/2", domain: "a.example", title: "두 번째", type: "other" },
+      { url: "http://b.example/", domain: "b.example", title: "  여러   칸 ", type: "other" },
+      { url: "https://c.example/", domain: "c.example", title: "", type: "other" },
+      { url: "https://d.example/", domain: "d.example", title: "D", type: "other" },
+      { url: "https://e.example/", domain: "e.example", title: "E", type: "other" },
+      { url: "ftp://f.example/", domain: "f.example", title: "F", type: "other" },
+    ];
+
+    const found = build({ question }).evidence!.find(
+      (item) => item.modelId === question.responses[0]!.model_id
+    )!;
+
+    expect(found.sourceCount).toBe(6);
+    expect(found.sources).toEqual([
+      {
+        title: `${"가".repeat(80)}…`,
+        domain: "a.example",
+        url: "https://a.example/1",
+      },
+      { title: "여러 칸", domain: "b.example", url: "http://b.example/" },
+      { title: "c.example", domain: "c.example", url: "https://c.example/" },
+      { title: "D", domain: "d.example", url: "https://d.example/" },
+    ]);
+  });
+
+  it("답변 원문은 스냅샷에 남기지 않는다", () => {
+    expect(JSON.stringify(build())).not.toContain("1순위는 스위치 2");
+  });
+
+  it("답변이 없는 AI 서비스는 싣지 않는다", () => {
+    const question = questionBody(5);
+
+    question.responses = question.responses.filter(
+      (item) => item.model_id !== "openai/gpt-6-luna"
+    );
+
+    expect(build({ question }).evidence!.map((item) => item.name)).not.toContain(
+      "GPT-6 Luna"
+    );
+  });
+
+  it("측정 질문의 결과가 없으면 비워 둔다", () => {
+    expect(build({ question: null }).evidence).toEqual([]);
+  });
+});
+
 describe("순위표 첫 장에 없는 항목", () => {
   const hidden = new Set([SOURCE.target.id]);
 
@@ -405,6 +475,26 @@ describe("보관한 스냅샷 읽기", () => {
         current: { ...stage5Snapshot().current, rank: "8위" },
       })
     ).toBeNull();
+  });
+
+  it("발췌가 없던 예전 스냅샷도 읽고, 발췌의 형식만 다르면 발췌만 버린다", () => {
+    const { evidence, ...old } = stage5Snapshot();
+
+    expect(parseStageSnapshot(old)).toEqual(old);
+
+    const broken = parseStageSnapshot({
+      ...old,
+      evidence: [
+        {
+          ...evidence![0]!,
+          sources: [{ title: "X", domain: "x", url: "javascript:alert(1)" }],
+        },
+      ],
+    });
+
+    expect(broken).not.toBeNull();
+    expect(broken!.evidence).toBeUndefined();
+    expect(broken!.current).toEqual(old.current);
   });
 
   it("다음 주 스냅샷도 같은 형식이다", () => {

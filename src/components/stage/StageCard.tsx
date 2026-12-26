@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Star, Lock, UserRound } from "lucide-react";
+import type { StageProgressItem } from "@/lib/server/contracts";
 import type { Stage } from "@/types/game";
 
 /* ========================================
@@ -14,6 +15,9 @@ interface StageCardProps {
   stage: Stage;
   isLocked?: boolean;
   onSelect: () => void;
+
+  /* 내 진행 기록. 불러오기 전에는 없다. */
+  progress?: StageProgressItem;
 }
 
 /* ========================================
@@ -118,7 +122,7 @@ const CARD_THEMES: Record<number, CardTheme> = {
     rotation: 58,
   },
 
-  /* STAGE 04 - 명품녀 */
+  /* STAGE 04 - 명품 애호가 */
 
   4: {
     background:
@@ -152,7 +156,7 @@ const CARD_THEMES: Record<number, CardTheme> = {
     rotation: 80,
   },
 
-  /* STAGE 05 - 음침녀 */
+  /* STAGE 05 - 콘솔 게이머 */
 
   5: {
     background:
@@ -317,6 +321,7 @@ export default function StageCard({
   stage,
   isLocked = false,
   onSelect,
+  progress,
 }: StageCardProps) {
   const [failedImage, setFailedImage] =
     useState<string | null>(null);
@@ -639,6 +644,7 @@ export default function StageCard({
               unoptimized
               alt={stage.title}
               fill
+              loading="eager"
               sizes="(max-width: 480px) 70vw, 320px"
               draggable={false}
               className="
@@ -772,6 +778,30 @@ export default function StageCard({
                 : String(stage.id).padStart(2, "0")}
             </span>
           </span>
+
+          {/* 클리어 표시 */}
+
+          {progress?.cleared && !isLocked && (
+            <span
+              className="
+                absolute bottom-3 right-2 z-10
+                -rotate-12 rounded-lg
+                border-4 border-[#0B7A3E]
+                bg-white/95 px-2.5 py-1
+                text-center font-black italic
+                leading-none text-[#0B7A3E]
+                shadow-[0_4px_0_#100b19]
+              "
+            >
+              <span className="block text-2xl">CLEAR</span>
+
+              {progress.bestTurns !== null && (
+                <span className="mt-0.5 block text-xs not-italic">
+                  대화 {progress.bestTurns}번
+                </span>
+              )}
+            </span>
+          )}
 
           {/* 히든 스테이지 SSR 등급 */}
 

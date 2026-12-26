@@ -12,7 +12,7 @@ import type { StageCharacterData } from "@/types/taboo";
    캐릭터의 평가 기준에는 "게임 경험에 진지한 관심을 보인다" 처럼
    질문이나 공감만으로도 effective 를 받는 항목이 있다.
    점수만 보면 호감 질문만 이어 가도 100점이 되어
-   (히든 스테이지는 effective 세 번이면 105점)
+   (히든 스테이지는 effective 한 번과 veryEffective 두 번이면 105점)
    한 번도 권하지 않았는데 캐릭터가 갈아타는 엔딩이 나온다.
 
    그래서 AI 는 등급과 별개로 "이번 발언이 목표 브랜드를 권했는가"만 보고하고,

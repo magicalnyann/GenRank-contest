@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createGame } from "@/lib/game/gameEngine";
+import { clearBasePoints, clearScore } from "@/lib/game/score";
 import { MemoryGameRepository } from "@/lib/server/repository/memory";
 import { SupabaseGameRepository } from "@/lib/server/repository/supabase";
 
@@ -14,6 +15,7 @@ import type {
   GameRepository,
   GameSession,
   OutcomeRecord,
+  RankingQuery,
   TurnRecord,
 } from "@/lib/server/repository";
 import type { StageId } from "@/types/game";
@@ -30,6 +32,14 @@ import type { StageId } from "@/types/game";
 ======================================== */
 
 const HOUR = 60 * 60 * 1000;
+
+/* 스테이지마다 클리어하면 받는 기본 점수 */
+const BASE_POINTS = Object.fromEntries(
+  ([1, 2, 3, 4, 5, 6, 7] as const).map((stageId) => [
+    stageId,
+    clearBasePoints(bundleOf(stageId).stage.difficulty),
+  ])
+) as Record<StageId, number>;
 
 const dbReady = await isLocalDbReady();
 
@@ -514,30 +524,152 @@ describe.each(implementations)("저장소: $name", (implementation) => {
         await finish(dave, 4, { turnsUsed: 1, durationMs: 1_000 });
       });
 
-      it("사용자마다 가장 좋은 성공 기록 하나를 적은 대화 횟수, 짧은 시간 순으로 준다", async () => {
-        const ranking = await repo.getRanking(STAGE, 10);
+      const rank = (options: Partial<RankingQuery> = {}) =>
+        repo.getRanking({
+          basePoints: BASE_POINTS,
+          stageId: STAGE,
+          limit: 10,
+          userId: null,
+          ...options,
+        });
 
-        expect(
-          ranking.map((row) => [row.userId, row.turnsUsed, row.durationMs])
-        ).toEqual([
-          [carol, 2, 300_000],
-          [bob, 3, 60_000],
-          [alice, 3, 120_000],
+      it("스테이지 랭킹은 사용자마다 가장 좋은 성공 기록 하나로 매긴다", async () => {
+        const { entries, me, totalPlayers } = await rank();
+
+        expect(entries).toEqual([
+          {
+            rank: 1,
+            userId: carol,
+            /* 난이도 5 × 1000 + 7턴 가운데 5턴을 남긴 보너스 714 */
+            score: 5714,
+            clearedCount: 1,
+            turnsUsed: 2,
+            durationMs: 300_000,
+            achievedAt: expect.any(Number),
+            topStageId: STAGE,
+          },
+          expect.objectContaining({
+            rank: 2,
+            userId: bob,
+            score: 5571,
+            turnsUsed: 3,
+            durationMs: 60_000,
+          }),
+          expect.objectContaining({
+            rank: 3,
+            userId: alice,
+            score: 5571,
+            turnsUsed: 3,
+            durationMs: 120_000,
+          }),
         ]);
 
-        expect(ranking[0]).toMatchObject({ finalPersuasion: 100 });
-        expect(Math.abs(ranking[0]!.achievedAt - Date.now())).toBeLessThan(60_000);
+        expect(me).toBeNull();
+        expect(totalPlayers).toBe(3);
+        expect(Math.abs(entries[0]!.achievedAt - Date.now())).toBeLessThan(
+          60_000
+        );
       });
 
-      it("요청한 수만큼만 준다", async () => {
-        const ranking = await repo.getRanking(STAGE, 2);
+      it("요청한 수만큼만 주되 전체 인원과 내 순위는 그대로 알려 준다", async () => {
+        const { entries, me, totalPlayers } = await rank({
+          limit: 2,
+          userId: alice,
+        });
 
-        expect(ranking.map((row) => row.userId)).toEqual([carol, bob]);
+        expect(entries.map((row) => row.userId)).toEqual([carol, bob]);
+        expect(me).toMatchObject({ rank: 3, userId: alice, score: 5571 });
+        expect(totalPlayers).toBe(3);
+      });
+
+      it("성공한 기록이 없는 사용자는 순위가 없다", async () => {
+        expect((await rank({ userId: dave })).me).toBeNull();
+        expect((await rank({ userId: "not-a-uuid" })).me).toBeNull();
       });
 
       it("기록이 없는 스테이지는 빈 목록이다", async () => {
-        expect(await repo.getRanking(7, 10)).toEqual([]);
+        expect(await rank({ stageId: 7, userId: alice })).toEqual({
+          entries: [],
+          me: null,
+          totalPlayers: 0,
+        });
       });
+
+      it("전체 랭킹은 스테이지별 최고 점수를 더한다", async () => {
+        const erin = randomUUID();
+        const frank = randomUUID();
+
+        /* 스테이지 3 에서는 점수가 낮은 기록과 실패한 기록을 쓰지 않는다. */
+        await finish(erin, 3, { turnsUsed: 6, maxTurns: 12, durationMs: 9_000 });
+        await finish(erin, 3, { turnsUsed: 3, maxTurns: 12, durationMs: 50_000 });
+        await finish(erin, 3, {
+          outcome: "failure",
+          endingId: "S03_E02",
+          turnsUsed: 1,
+          maxTurns: 12,
+        });
+        await finish(erin, 5, { turnsUsed: 7, maxTurns: 7, durationMs: 80_000 });
+        await finish(erin, 4, { turnsUsed: 4, maxTurns: 10, durationMs: 20_000 });
+
+        await finish(frank, 1, {
+          turnsUsed: 18,
+          maxTurns: 18,
+          durationMs: 70_000,
+        });
+
+        const { entries, me, totalPlayers } = await rank({
+          stageId: null,
+          limit: 100,
+          userId: erin,
+        });
+
+        expect(me).toEqual({
+          rank: expect.any(Number),
+          userId: erin,
+          /* (3000 + 750) + (4000 + 0) + (4000 + 600) */
+          score: 12_350,
+          clearedCount: 3,
+          turnsUsed: 3 + 7 + 4,
+          durationMs: 50_000 + 80_000 + 20_000,
+          achievedAt: expect.any(Number),
+
+          /* 4 와 5 는 난이도가 같으므로 번호가 큰 쪽 */
+          topStageId: 5,
+        });
+
+        expect(entries.find((row) => row.userId === frank)).toMatchObject({
+          score: 2000,
+          clearedCount: 1,
+          topStageId: 1,
+        });
+
+        /* 목록은 순위대로이고 점수가 내려가기만 한다. */
+        expect(entries.map((row) => row.rank)).toEqual(
+          entries.map((_, index) => index + 1)
+        );
+        expect(entries.map((row) => row.score)).toEqual(
+          entries.map((row) => row.score).sort((a, b) => b - a)
+        );
+        expect(totalPlayers).toBe(entries.length);
+      });
+
+      it("남긴 대화 보너스가 score.ts 의 규칙과 같다", async () => {
+        /* 반올림이 생기는 비율을 모두 확인한다. */
+        for (const maxTurns of [3, 5, 7, 10, 12, 15, 16, 18]) {
+          for (let turnsUsed = 1; turnsUsed <= maxTurns; turnsUsed += 1) {
+            const userId = randomUUID();
+
+            await finish(userId, 2, { turnsUsed, maxTurns });
+
+            const { me } = await rank({ stageId: 2, userId, limit: 1 });
+
+            expect(me?.score).toBe(
+              clearScore({ difficulty: 3, turnsUsed, maxTurns })
+            );
+          }
+        }
+
+      }, 60_000);
 
       it("스테이지별로 끝난 판을 집계한다", async () => {
         const stats = await repo.getStats();
@@ -736,9 +868,14 @@ describe.each(implementations)("저장소: $name", (implementation) => {
           expect.objectContaining({ id: "S01_E01", count: 1, firstSessionId: null }),
         ]);
 
-        expect((await repo.getRanking(1, 10)).map((row) => row.userId)).toContain(
-          userId
-        );
+        const ranking = await repo.getRanking({
+          basePoints: BASE_POINTS,
+          stageId: 1,
+          limit: 10,
+          userId,
+        });
+
+        expect(ranking.me?.userId).toBe(userId);
 
         /* 한 번 더 실행해도 지울 것이 없다. */
         expect(await repo.purge(now - 30 * 24 * HOUR)).toBe(0);
@@ -774,7 +911,7 @@ describe.skipIf(!dbReady)("Supabase 접근 권한", () => {
     ["ntr_take_quota", { p_bucket: "x", p_limit: 1, p_ttl_seconds: 60 }],
     ["ntr_save_session", { p_session: { id: randomUUID() }, p_expected_version: 0 }],
     ["ntr_player_progress", { p_user_id: randomUUID() }],
-    ["ntr_ranking", { p_stage_id: 5 }],
+    ["ntr_score_ranking", { p_base_points: [1, 1, 1, 1, 1, 1, 1], p_stage_id: 5 }],
     ["ntr_stage_stats", {}],
     ["ntr_purge", { p_cutoff: new Date(0).toISOString() }],
     ["ntr_genrank_latest", {}],

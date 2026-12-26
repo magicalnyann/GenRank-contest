@@ -91,6 +91,17 @@ describe("API 응답", () => {
     });
 
     expect(response.detail?.current.answers).toEqual(snapshot.current.answers);
+    expect(response.detail?.evidence).toEqual(snapshot.evidence);
+  });
+
+  it("발췌가 없던 예전 스냅샷은 발췌를 빈 목록으로 싣는다", () => {
+    const response = toStageGenRankResponse(
+      5,
+      STAGE5,
+      stage5Snapshot({ evidence: undefined })
+    );
+
+    expect(response.detail?.evidence).toEqual([]);
   });
 
   it("측정 질문이 없는 스냅샷은 question 이 null 이다", () => {

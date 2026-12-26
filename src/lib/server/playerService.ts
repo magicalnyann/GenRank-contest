@@ -1,6 +1,7 @@
 import "server-only";
 
 import { normalStages } from "@/data/stages";
+import { clearBasePoints, clearScore } from "@/lib/game/score";
 import { getGenRankService } from "@/lib/genrank/service";
 import { toStageGenRankResponse } from "@/lib/genrank/view";
 
@@ -17,11 +18,13 @@ import { GameError } from "./errors";
 import { publicName } from "./identity";
 import { getGameRepository } from "./repository";
 import { isFinished } from "./status";
+import { toGameClues } from "./turnView";
 
 import type {
   EndingCollectionResponse,
   GameResultResponse,
   ProgressResponse,
+  RankingEntry,
   RankingResponse,
   StageGenRankResponse,
   StatsResponse,
@@ -31,6 +34,7 @@ import type {
   CollectionRecord,
   GameRepository,
   PlayerProgress,
+  RankingRow,
 } from "./repository";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { StageId } from "@/types/game";
@@ -62,8 +66,9 @@ export interface PlayerService {
 
   progress(userId: string | null): Promise<ProgressResponse>;
 
+  /* stageId 를 주지 않으면 전체 랭킹 */
   ranking(input: {
-    stageId: number;
+    stageId?: number;
     limit?: number;
     userId: string | null;
   }): Promise<RankingResponse>;
@@ -81,6 +86,14 @@ export interface PlayerService {
 }
 
 const EMPTY_PROGRESS: PlayerProgress = { taboos: [], endings: [], stages: [] };
+
+/* 스테이지마다 클리어하면 받는 기본 점수 */
+const BASE_POINTS = Object.fromEntries(
+  ALL_STAGE_IDS.map((stageId) => [
+    stageId,
+    clearBasePoints(getStageBundle(stageId)!.stage.difficulty),
+  ])
+) as Record<StageId, number>;
 
 function indexById(records: CollectionRecord[]): Map<string, CollectionRecord> {
   return new Map(records.map((record) => [record.id, record]));
@@ -221,30 +234,48 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
   }
 
   async function ranking(input: {
-    stageId: number;
+    stageId?: number;
     limit?: number;
     userId: string | null;
   }): Promise<RankingResponse> {
-    if (!isStageId(input.stageId)) throw new GameError("INVALID_STAGE");
+    const { userId } = input;
+    const stageId = input.stageId ?? null;
+
+    if (stageId !== null && !isStageId(stageId)) {
+      throw new GameError("INVALID_STAGE");
+    }
 
     const limit = Math.min(
       RANKING_MAX_LIMIT,
       Math.max(1, input.limit ?? RANKING_DEFAULT_LIMIT)
     );
 
-    const rows = await repo.getRanking(input.stageId, limit);
+    const page = await repo.getRanking({
+      basePoints: BASE_POINTS,
+      stageId,
+      limit,
+      userId,
+    });
+
+    const toEntry = (row: RankingRow): RankingEntry => ({
+      rank: row.rank,
+      name: publicName(row.userId),
+      title:
+        getStageBundle(row.topStageId)?.character.strategy.endings.success
+          .achievementTitle ?? null,
+      score: row.score,
+      clearedCount: row.clearedCount,
+      turnsUsed: row.turnsUsed,
+      durationMs: row.durationMs,
+      achievedAt: row.achievedAt,
+      isMe: userId !== null && row.userId === userId,
+    });
 
     return {
-      stageId: input.stageId,
-      entries: rows.map((row, index) => ({
-        rank: index + 1,
-        name: publicName(row.userId),
-        turnsUsed: row.turnsUsed,
-        durationMs: row.durationMs,
-        finalPersuasion: row.finalPersuasion,
-        achievedAt: row.achievedAt,
-        isMe: input.userId !== null && row.userId === input.userId,
-      })),
+      stageId,
+      entries: page.entries.map(toEntry),
+      me: page.me ? toEntry(page.me) : null,
+      totalPlayers: page.totalPlayers,
     };
   }
 
@@ -321,6 +352,7 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
 
     const quiz = session.quiz?.result;
     const finishedAt = session.finishedAt ?? session.lastActivityAt;
+    const { maxTurns } = bundle.character.strategy;
 
     return {
       sessionId: session.id,
@@ -341,9 +373,18 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
       emotion: session.npc.emotion,
       narration: session.endingNarration ?? [],
       turnsUsed: state.currentTurn,
-      maxTurns: bundle.character.strategy.maxTurns,
+      maxTurns,
       finalPersuasion: state.persuasion,
+      score:
+        state.endingType === "success"
+          ? clearScore({
+              difficulty: bundle.stage.difficulty,
+              turnsUsed: state.currentTurn,
+              maxTurns,
+            })
+          : null,
       taboos,
+      clues: toGameClues(state, bundle),
       quiz: quiz
         ? {
             category: quiz.category,

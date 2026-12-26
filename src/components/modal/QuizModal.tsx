@@ -13,11 +13,12 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+import { QUIZ_CATEGORY_LABELS } from "@/lib/game/labels";
+
 import type {
   QuizChoice,
   QuizSession,
   QuizResult,
-  QuizCategory,
 } from "@/types/quiz";
 
 /* ========================================
@@ -33,22 +34,6 @@ interface QuizModalProps {
   ) => Promise<void>;
   onContinue: () => void;
 }
-
-/* ========================================
-   퀴즈 분야
-======================================== */
-
-const CATEGORY_NAMES: Record<QuizCategory, string> = {
-  worldHistory: "세계사",
-  americanHistory: "미국 근현대사",
-  driving: "운전면허",
-  economics: "경제학",
-  romance: "연애 및 일상 상식",
-  mathematics: "건축 및 수학",
-  psychology: "심리학 및 철학",
-  politics: "국제정치",
-  commonSense: "일반 상식",
-};
 
 /* ========================================
    퀴즈 모달
@@ -90,18 +75,24 @@ export default function QuizModal({
      문제 전환 초기화
   ======================================== */
 
-  useEffect(() => {
-    submittedRef.current = false;
-    pendingAnswerRef.current = null;
+  const [shownIndex, setShownIndex] =
+    useState(session.currentIndex);
+
+  if (shownIndex !== session.currentIndex) {
+    setShownIndex(session.currentIndex);
 
     setSelected(null);
     setIsSubmitting(false);
     setError(false);
     setRemainingTime(session.timeLimit);
+  }
+
+  useEffect(() => {
+    submittedRef.current = false;
+    pendingAnswerRef.current = null;
   }, [
     session.sessionId,
     session.currentIndex,
-    session.timeLimit,
   ]);
 
   /* ========================================
@@ -413,19 +404,21 @@ export default function QuizModal({
                   {result.reward.persuasionChange}
                 </span>
 
-                <span
-                  className={
-                    result.reward.turnChange >= 0
-                      ? "text-[#00FFD5]"
-                      : "text-[#FF4060]"
-                  }
-                >
-                  턴{" "}
-                  {result.reward.turnChange > 0
-                    ? "+"
-                    : ""}
-                  {result.reward.turnChange}
-                </span>
+                {result.reward.turnChange !== 0 && (
+                  <span
+                    className={
+                      result.reward.turnChange > 0
+                        ? "text-[#00FFD5]"
+                        : "text-[#FF4060]"
+                    }
+                  >
+                    남은 턴{" "}
+                    {result.reward.turnChange > 0
+                      ? "+"
+                      : ""}
+                    {result.reward.turnChange}
+                  </span>
+                )}
               </div>
 
               {/* 정답 및 해설 */}
@@ -569,7 +562,7 @@ export default function QuizModal({
                     text-sm font-black
                   "
                 >
-                  {CATEGORY_NAMES[session.category]}
+                  {QUIZ_CATEGORY_LABELS[session.category]}
                 </span>
 
                 <span className="font-black text-[#FFDF00]">

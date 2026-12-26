@@ -10,60 +10,56 @@ import {
   Bomb,
   Play,
   ExternalLink,
+  ChevronDown,
+  Users,
+  KeyRound,
 } from "lucide-react";
 import { motion } from "motion/react";
-import type { GenRankData, Stage } from "@/types/game";
+
+import GenRankEvidence from "@/components/genrank/GenRankEvidence";
+import { useApi } from "@/lib/client/api";
+import { formatRate } from "@/lib/game/labels";
+
+import type {
+  StageGenRankResponse,
+  StageProgressItem,
+  StageStatsItem,
+} from "@/lib/server/contracts";
+import type { Stage } from "@/types/game";
 
 interface StageBriefingModalProps {
   stage: Stage;
   onClose: () => void;
   onStart: () => void;
-  discoveredTaboos?: number;
-  discoveredEndings?: number;
+
+  /* 내 진행 기록과 전체 이용자의 성공률.
+     불러오기 전이거나 실패하면 없다. */
+  progress?: StageProgressItem;
+  stats?: StageStatsItem;
 }
 
 export default function StageBriefingModal({
   stage,
   onClose,
   onStart,
-  discoveredTaboos = 0,
-  discoveredEndings = 0,
+  progress,
+  stats,
 }: StageBriefingModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [imageError, setImageError] = useState(false);
 
-  /* 서버가 GenRank.com 에서 받아 둔 실제 추천 데이터 */
-  const [liveGenRank, setLiveGenRank] = useState<{
-    stageId: number;
-    data: GenRankData;
-  } | null>(null);
+  /* 서버가 GenRank.com 에서 받아 둔 실제 추천 데이터.
+     받아 오지 못하면 "연동 대기 중" 표시를 그대로 둔다. */
+  const { data: live } = useApi<StageGenRankResponse>(
+    `/api/genrank/${stage.id}`
+  );
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const genRank = live?.genRank ?? stage.genRank;
+  const detail = live?.detail ?? null;
 
-    fetch(`/api/genrank/${stage.id}`, { signal: controller.signal })
-      .then((response) => response.json())
-      .then((body) => {
-        if (body?.success && body.data?.genRank) {
-          setLiveGenRank({
-            stageId: stage.id,
-            data: body.data.genRank,
-          });
-        }
-      })
-      .catch(() => {
-        // 받아 오지 못하면 "연동 대기 중" 표시를 그대로 둔다.
-      });
-
-    return () => {
-      controller.abort();
-    };
-  }, [stage.id]);
-
-  const genRank =
-    liveGenRank?.stageId === stage.id
-      ? liveGenRank.data
-      : stage.genRank;
+  const discoveredTaboos = progress?.discoveredTaboos ?? 0;
+  const discoveredEndings = progress?.unlockedEndings ?? 0;
+  const tabooCount = progress?.totalTaboos ?? stage.tabooCount;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -226,6 +222,19 @@ export default function StageBriefingModal({
           <p>{stage.description}</p>
         </div>
 
+        {/* 게임 방법 */}
+        <ul className="space-y-1 text-sm font-bold text-purple-100">
+          <li className="flex items-center gap-2">
+            <KeyRound size={17} color="#67FFBB" className="shrink-0" />
+            생활과 고민을 물어 속사정을 알아내세요.
+          </li>
+
+          <li className="flex items-center gap-2">
+            <Bomb size={17} color="#C084FC" className="shrink-0" />
+            깔보는 말을 하면 역린이 터집니다.
+          </li>
+        </ul>
+
         {/* 구분선 */}
         <div className="flex w-full items-center gap-3">
           <div className="h-0.5 flex-1 bg-purple-400" />
@@ -293,6 +302,24 @@ export default function StageBriefingModal({
                   </td>
                 </tr>
 
+                {detail && (
+                  <tr className="border-t border-purple-200">
+                    <th className="p-2">지난주</th>
+
+                    <td className="border-l border-purple-200 p-2 text-purple-100">
+                      {detail.current.previousRank !== null
+                        ? `${detail.current.previousRank}위`
+                        : "-"}
+                    </td>
+
+                    <td className="border-l border-purple-200 p-2 text-purple-100">
+                      {detail.target.previousRank !== null
+                        ? `${detail.target.previousRank}위`
+                        : "-"}
+                    </td>
+                  </tr>
+                )}
+
                 <tr className="border-t border-purple-200">
                   <th className="p-2">추천 점수</th>
 
@@ -330,13 +357,42 @@ export default function StageBriefingModal({
               <ExternalLink size={13} />
             </a>
           </div>
+
+          {/* AI별 추천 근거 */}
+          {detail && live && (
+            <details className="group/evidence mt-3 rounded-lg border-2 border-[#67FFBB]/70 bg-black/30">
+              <summary
+                className="
+                  flex cursor-pointer list-none
+                  items-center justify-center gap-1.5
+                  px-3 py-2.5
+                  text-sm font-black text-[#67FFBB]
+                  [&::-webkit-details-marker]:hidden
+                "
+              >
+                AI별 추천 근거 보기
+                <ChevronDown
+                  size={18}
+                  strokeWidth={3}
+                  className="transition-transform group-open/evidence:rotate-180"
+                />
+              </summary>
+
+              <div className="px-1.5 pb-2 pt-1">
+                <GenRankEvidence
+                  detail={detail}
+                  attribution={live.attribution}
+                />
+              </div>
+            </details>
+          )}
         </section>
 
         {/* 역린 및 엔딩 수집 현황 */}
         <section
           className="
             flex w-full flex-wrap items-center
-            justify-center gap-2
+            justify-center gap-x-4 gap-y-2
             rounded-xl border-2 border-purple-400
             bg-black/30 px-2 py-3
           "
@@ -345,30 +401,26 @@ export default function StageBriefingModal({
             <Bomb size={20} color="#C084FC" />
 
             <span className="text-sm font-black">
-              역린 {discoveredTaboos}/{stage.tabooCount}
+              역린 {discoveredTaboos}/{tabooCount}
+            </span>
+
+            <span aria-hidden="true" className="ml-1 flex gap-0.5">
+              {Array.from(
+                { length: tabooCount },
+                (_, index) => (
+                  <Lock
+                    key={index}
+                    size={14}
+                    color={
+                      index < discoveredTaboos
+                        ? "#FFDF00"
+                        : "#D1D5DB"
+                    }
+                  />
+                )
+              )}
             </span>
           </div>
-
-          <span className="text-purple-300">│</span>
-
-          <div className="flex gap-1">
-            {Array.from(
-              { length: stage.tabooCount },
-              (_, index) => (
-                <Lock
-                  key={index}
-                  size={14}
-                  color={
-                    index < discoveredTaboos
-                      ? "#FFDF00"
-                      : "#D1D5DB"
-                  }
-                />
-              )
-            )}
-          </div>
-
-          <span className="text-purple-300">│</span>
 
           <div className="flex items-center gap-1">
             <Trophy size={20} color="#FFDF00" />
@@ -377,35 +429,63 @@ export default function StageBriefingModal({
               엔딩 {discoveredEndings}/{stage.endingCount}
             </span>
           </div>
+
+          {/* 전체 이용자의 성공률 */}
+          {stats && (
+            <p
+              className="
+                flex w-full items-center
+                justify-center gap-1.5
+                border-t border-purple-400/60 pt-2
+                text-sm font-bold text-purple-100
+              "
+            >
+              <Users size={17} />
+
+              {stats.clearRate === null
+                ? "아직 아무도 도전하지 않았습니다"
+                : `전체 성공률 ${formatRate(stats.clearRate)} · 도전 ${stats.plays.toLocaleString()}회`}
+            </p>
+          )}
         </section>
 
-        {/* 설득 시작 버튼 */}
-        <button
-          type="button"
-          onClick={onStart}
+        {/* 설득 시작 버튼. 내용이 길어도 항상 보이게 아래에 붙여 둔다. */}
+        <div
           className="
-            game-button mt-2
-            flex w-[92%] items-center
-            justify-center gap-3
-            rounded-2xl border-4 border-white
-            bg-[#00F5D4] py-3
-            text-2xl font-black text-game-black
-            outline-4 outline-game-black
+            sticky -bottom-3 z-20 -mb-5
+            flex w-[calc(100%+2rem)] justify-center
+            rounded-b-[20px]
+            bg-gradient-to-t from-[#17132F] from-70% to-transparent
+            px-4 pb-5 pt-6
           "
-          style={{
-            boxShadow:
-              "0 6px 0 #100b19, 0 0 20px #00F5D480",
-          }}
         >
-          <Play
-            size={30}
-            fill="#FFFFFF"
-            stroke="#100b19"
-            strokeWidth={3}
-          />
+          <button
+            type="button"
+            onClick={onStart}
+            className="
+              game-button
+              flex w-[92%] items-center
+              justify-center gap-3
+              rounded-2xl border-4 border-white
+              bg-[#00F5D4] py-3
+              text-2xl font-black text-game-black
+              outline-4 outline-game-black
+            "
+            style={{
+              boxShadow:
+                "0 6px 0 #100b19, 0 0 20px #00F5D480",
+            }}
+          >
+            <Play
+              size={30}
+              fill="#FFFFFF"
+              stroke="#100b19"
+              strokeWidth={3}
+            />
 
-          설득 시작
-        </button>
+            설득 시작
+          </button>
+        </div>
       </motion.div>
     </dialog>
   );

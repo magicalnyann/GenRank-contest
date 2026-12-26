@@ -154,6 +154,24 @@ const STAGE5_LATEST: Record<"current" | "target", Record<string, number>> = {
   target: {},
 };
 
+/* 답변 원문(마크다운)과, 거기서 뽑아야 하는 STAGE 05 의 발췌 */
+export function answerText(name: string): string {
+  return [
+    "**1순위는 스위치 2**예요. 가족이 함께 즐기기 좋아요.",
+    "",
+    `- **대안:** 화면이 중요하다면 *${name}*도 괜찮아요. ([example.com](https://example.com/a))`,
+  ].join("\n");
+}
+
+export const STAGE5_QUOTE = "대안: 화면이 중요하다면 PS5도 괜찮아요.";
+
+const CITATIONS = [
+  { url: "https://example.com/a", domain: "example.com", title: "A", type: "other" },
+  { url: "https://example.com/b", domain: "example.com", title: "B", type: "other" },
+  { url: "https://news.example.org/1", domain: "news.example.org", title: null, type: "media" },
+  { url: "javascript:alert(1)", domain: "bad.example", title: "X", type: "other" },
+];
+
 const OTHER_ENTITY = {
   id: "fa3942b9-8c0a-4f5c-b772-af45fc0e1d37",
   slug: "switch-2",
@@ -320,7 +338,7 @@ export function questionBody(stageId: StageId, week: string = WEEK) {
       week_start: week,
       route: "direct",
       search_location: null,
-      response_text: "보관하지 않는 AI 답변 원문",
+      response_text: answerText(source.current.names[0]!),
       entities: [
         { ...OTHER_ENTITY, rank: 1, role: "answer" },
         ...(["current", "target"] as const).flatMap((side) => {
@@ -331,9 +349,7 @@ export function questionBody(stageId: StageId, week: string = WEEK) {
             : [{ ...source[side], name: names[side], rank, role: "answer" }];
         }),
       ],
-      citations: [
-        { url: "https://example.com/a", domain: "example.com", title: "A", type: "other" },
-      ],
+      citations: CITATIONS,
       status: "ok",
     })),
     cells_4w: {
@@ -561,6 +577,26 @@ export function stage5Snapshot(
       previousRank: 42,
       answers: answers("target"),
     },
+    evidence: [...PANEL]
+      .sort((a, b) => b.weight - a.weight)
+      .map((model) => ({
+        modelId: model.model_id,
+        name: model.name,
+        currentQuote:
+          model.model_id in STAGE5_LATEST.current ? STAGE5_QUOTE : null,
+        targetQuote: null,
+
+        /* 같은 사이트는 한 번만, 링크로 쓸 수 없는 주소는 뺀다. */
+        sourceCount: 3,
+        sources: [
+          { title: "A", domain: "example.com", url: "https://example.com/a" },
+          {
+            title: "news.example.org",
+            domain: "news.example.org",
+            url: "https://news.example.org/1",
+          },
+        ],
+      })),
     ...overrides,
   };
 }

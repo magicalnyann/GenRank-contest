@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createGenRankClient, GenRankError } from "@/lib/genrank/client";
 
 import {
+  answerText,
   historyBody,
   questionBody,
   rankingsBody,
@@ -159,22 +160,58 @@ describe("요청", () => {
 });
 
 describe("응답", () => {
-  it("쓰는 값만 남기고 AI 답변 원문과 인용 출처는 버린다", async () => {
+  it("브랜드 순서, 답변 원문, 인용 출처에서 쓰는 값만 남긴다", async () => {
     const { client } = setup(() => json({ results: [questionBody(5)] }));
 
     const [result] = await client.questionResults([
       "electronics-gaming-best-general-2",
     ]);
 
-    expect(JSON.stringify(result)).not.toContain("response_text");
-    expect(JSON.stringify(result)).not.toContain("citations");
     expect(result!.responses[0]).toEqual({
       model_id: "anthropic/claude-haiku-5.5",
       entities: [
         { id: "fa3942b9-8c0a-4f5c-b772-af45fc0e1d37", rank: 1 },
         { id: "b78aa416-7b6c-4e0e-8020-14f049f48ccf", rank: 6 },
       ],
+      response_text: answerText("PS5"),
+      citations: [
+        { url: "https://example.com/a", domain: "example.com", title: "A" },
+        { url: "https://example.com/b", domain: "example.com", title: "B" },
+        {
+          url: "https://news.example.org/1",
+          domain: "news.example.org",
+          title: null,
+        },
+        { url: "javascript:alert(1)", domain: "bad.example", title: "X" },
+      ],
     });
+  });
+
+  it("답변 원문이나 인용 출처가 없는 결과도 받는다", async () => {
+    const body = questionBody(5);
+
+    const { client } = setup(() =>
+      json({
+        results: [
+          {
+            ...body,
+            responses: body.responses.map((item, index) => ({
+              model_id: item.model_id,
+              entities: item.entities,
+              ...(index === 0 ? { response_text: null, citations: null } : {}),
+            })),
+          },
+        ],
+      })
+    );
+
+    const [result] = await client.questionResults([
+      "electronics-gaming-best-general-2",
+    ]);
+
+    expect(result!.responses).toHaveLength(6);
+    expect(result!.responses[0]!.response_text ?? null).toBeNull();
+    expect(result!.responses[1]!.citations ?? null).toBeNull();
   });
 
   it("GenRank 명세에서 비어 있을 수 있는 값은 비어 있어도 받는다", async () => {

@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import StageCard from "./StageCard";
+import type { StageProgressItem } from "@/lib/server/contracts";
 import type { Stage } from "@/types/game";
 
 /* ========================================
@@ -16,6 +17,9 @@ interface StageCarouselProps {
   onIndexChange: (index: number) => void;
   onSelect: (stage: Stage) => void;
   hiddenUnlocked?: boolean;
+
+  /* 내 진행 기록. 불러오기 전에는 없다. */
+  progress?: StageProgressItem[];
 }
 
 export default function StageCarousel({
@@ -24,6 +28,7 @@ export default function StageCarousel({
   onIndexChange,
   onSelect,
   hiddenUnlocked = false,
+  progress,
 }: StageCarouselProps) {
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
@@ -102,6 +107,7 @@ export default function StageCarousel({
         <button
           type="button"
           aria-label="이전 스테이지"
+          data-sound="off"
           disabled={isFirstStage}
           onClick={handlePrev}
           className={`
@@ -130,7 +136,10 @@ export default function StageCarousel({
         <div
           style={{
             width: "68%",
-            maxWidth: "330px",
+
+            /* 메뉴와 카드 제목(약 515px)을 뺀 높이에 그림이 들어가게 한다. */
+            maxWidth:
+              "clamp(190px, calc((100dvh - 515px) * 0.75), 330px)",
             minWidth: 0,
             position: "relative",
             touchAction: "pan-y",
@@ -191,6 +200,9 @@ export default function StageCarousel({
             key={currentStage.id}
             stage={currentStage}
             isLocked={isLocked}
+            progress={progress?.find(
+              (item) => item.stageId === currentStage.id
+            )}
             onSelect={() => {
               if (!isLocked) {
                 onSelect(currentStage);
@@ -210,6 +222,7 @@ export default function StageCarousel({
         <button
           type="button"
           aria-label="다음 스테이지"
+          data-sound="off"
           aria-disabled={isLastStage}
           onClick={handleNext}
           style={{
@@ -263,7 +276,13 @@ export default function StageCarousel({
                 ${
                   currentIndex === index
                     ? "scale-125 bg-game-yellow"
-                    : "bg-white"
+                    : progress?.some(
+                          (item) =>
+                            item.stageId === stage.id &&
+                            item.cleared
+                        )
+                      ? "bg-[#36E589]"
+                      : "bg-white"
                 }
               `}
             />

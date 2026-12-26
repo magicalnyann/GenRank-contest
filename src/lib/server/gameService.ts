@@ -23,7 +23,7 @@ import { startQuiz, submitAnswer } from "@/lib/game/quizEngine";
 import { getGenRankService } from "@/lib/genrank/service";
 import { toAIGenRankData } from "@/lib/genrank/view";
 
-import { getStageBundle } from "./characters";
+import { getStageBundle, pickNeedIds } from "./characters";
 import {
   DAY_MS,
   dayKey,
@@ -36,6 +36,7 @@ import { holdBackFinish } from "./persuasionRules";
 import { preparedReaction, toQuizSession } from "./quizView";
 import { getGameRepository } from "./repository";
 import { isFinished } from "./status";
+import { toGameClues, toTriggeredTaboo } from "./turnView";
 
 import type { StageBundle } from "./characters";
 import type { GameLimits } from "./config";
@@ -81,6 +82,9 @@ export interface GameServiceDeps {
   now: () => number;
 
   newId: () => string;
+
+  /* 0 이상 1 미만의 난수. 이번 판의 속사정을 고르는 데 쓴다. */
+  random: () => number;
 
   quizEnabled: () => boolean;
 
@@ -162,6 +166,18 @@ function requireBundle(stageId: number): StageBundle {
   return bundle;
 }
 
+/* 방금 한 발언이 앞에서 한 주장의 되풀이인지.
+   대사는 부드러운데 점수가 그대로인 까닭을 화면이 알려 줄 수 있게 한다. */
+function repeatsArgument(state: EngineState): boolean {
+  const decision = state.turns.at(-1)?.analysis.decision;
+
+  return (
+    decision?.type === "normal" &&
+    decision.isRepeatedArgument &&
+    decision.persuasionGrade !== "negative"
+  );
+}
+
 function buildResponse(
   session: GameSession,
   bundle: StageBundle,
@@ -201,6 +217,12 @@ function buildResponse(
     ...(session.npc.voice ? { voice: session.npc.voice } : {}),
     conversationHistory: session.conversation,
     triggeredTabooIds: state.history.map((item) => item.tabooId),
+    triggeredTaboo: withTurnResult
+      ? toTriggeredTaboo(state.triggeredTabooId, bundle)
+      : null,
+    clues: toGameClues(state, bundle),
+    newClueId: withTurnResult ? (state.revealedNeedId ?? null) : null,
+    repeatedArgument: withTurnResult && repeatsArgument(state),
 
     /* 엔진은 역린이 발동한 순간 true 로 바꾸지만, 화면은 퀴즈를 시작했는지로
        읽는다. 도전을 기다리는 동안 false 로 알려야 도전하기 버튼이 나온다. */
@@ -417,6 +439,7 @@ export function createGameService(
             gameContext: buildGameContext(
               state,
               character,
+              args.bundle.needs,
               args.fallback.emotion,
               { turnInProgress: false }
             ),
@@ -484,7 +507,11 @@ export function createGameService(
 
     try {
       /* 이전 판에서 이미 발견한 역린은 "새 발견"으로 표시되지 않는다. */
-      state = createGame(character, player.discoveredTabooIds);
+      state = createGame(
+        character,
+        player.discoveredTabooIds,
+        pickNeedIds(bundle.needs, deps.random)
+      );
     } catch (error) {
       throw toGameError(error);
     }
@@ -499,9 +526,12 @@ export function createGameService(
     const opening = await generateOpening(
       ai,
       {
-        character: toAICharacterData(character, bundle.quizTriggers, {
-          quizEnabled: deps.quizEnabled(),
-        }),
+        character: toAICharacterData(
+          character,
+          bundle.quizTriggers,
+          bundle.needs,
+          { quizEnabled: deps.quizEnabled() }
+        ),
         genRankData: genRank ? toAIGenRankData(genRank, stage) : null,
         isRetry: player.previousAttempts > 0,
         attemptCount: player.previousAttempts + 1,
@@ -649,12 +679,19 @@ export function createGameService(
 
     const request: TurnInput = {
       playerMessage: text,
-      character: toAICharacterData(character, bundle.quizTriggers, {
-        quizEnabled: deps.quizEnabled(),
-      }),
-      gameContext: buildGameContext(state, character, session.npc.emotion, {
-        turnInProgress: true,
-      }),
+      character: toAICharacterData(
+        character,
+        bundle.quizTriggers,
+        bundle.needs,
+        { quizEnabled: deps.quizEnabled() }
+      ),
+      gameContext: buildGameContext(
+        state,
+        character,
+        bundle.needs,
+        session.npc.emotion,
+        { turnInProgress: true }
+      ),
       conversationHistory: toAIHistory(session.conversation),
       genRankData: session.genRank
         ? toAIGenRankData(session.genRank, bundle.stage)
@@ -1103,6 +1140,7 @@ export function getGameService(): GameService {
         getAI: getNpcAIProvider,
         now: Date.now,
         newId: randomUUID,
+        random: Math.random,
         quizEnabled: isQuizEnabled,
         limits: getGameLimits,
         genRank: (stageId) => getGenRankService().getStageSnapshot(stageId),

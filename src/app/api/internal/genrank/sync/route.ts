@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+
 import { getGenRankService } from "@/lib/genrank/service";
 import { refuseUnlessCron } from "@/lib/server/cron";
 import { fail, ok } from "@/lib/server/http";
@@ -36,6 +38,11 @@ async function handle(request: Request) {
           .join(" ") +
         (report.error ? `, 오류: ${report.error}` : "")
     );
+
+    /* 공개 스테이지 페이지를 새 데이터로 다시 만들게 한다. */
+    if (report.stages.some((stage) => stage.status === "updated")) {
+      revalidatePath("/stages/[id]", "page");
+    }
 
     return ok(report);
   } catch (error) {

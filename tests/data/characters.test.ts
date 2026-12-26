@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createGame } from "@/lib/game/gameEngine";
 import { ALL_STAGE_IDS, getStageBundle } from "@/lib/server/characters";
 
+import { pointsOf } from "../helpers/stage";
+
 /* ========================================
    캐릭터 데이터 정합성
 
@@ -95,6 +97,27 @@ describe.each(bundles)("STAGE $stageId 캐릭터 데이터", (bundle) => {
       expect(taboo?.quizTriggerIds, trigger.id).toContain(trigger.id);
     }
   });
+});
+
+describe("점수표", () => {
+  it.each(bundles)(
+    "STAGE $stageId 는 대화 횟수 안에 깰 수 있다",
+    ({ stageId, character }) => {
+      const { veryEffective, effective, neutral } = pointsOf(stageId);
+      const { maxTurns } = character.strategy;
+
+      expect(veryEffective).toBeGreaterThan(effective);
+      expect(effective).toBeGreaterThan(neutral);
+
+      expect(maxTurns * veryEffective).toBeGreaterThanOrEqual(100);
+
+      /* 가장 높은 등급 없이도 깰 수 있는 것은 STAGE 04 까지다. */
+      expect(maxTurns * effective >= 100).toBe(stageId <= 4);
+
+      /* 무난한 말만 이어서는 어디서도 깰 수 없다. */
+      expect(maxTurns * neutral).toBeLessThan(100);
+    }
+  );
 });
 
 describe("전체 스테이지", () => {

@@ -161,11 +161,43 @@ export interface PlayerProgress {
 }
 
 export interface RankingRow {
+  rank: number;
   userId: string;
+
+  /* 스테이지별 최고 점수의 합 (src/lib/game/score.ts) */
+  score: number;
+
+  clearedCount: number;
   turnsUsed: number;
   durationMs: number;
-  finalPersuasion: number;
+
+  /* 합산한 기록 가운데 가장 나중 것을 세운 시각 */
   achievedAt: number;
+
+  /* 클리어한 스테이지 가운데 가장 어려운 곳. 난이도가 같으면 번호가 큰 쪽 */
+  topStageId: StageId;
+}
+
+export interface RankingQuery {
+  /* 스테이지마다 클리어하면 받는 기본 점수 */
+  basePoints: Record<StageId, number>;
+
+  /* null 이면 전체 스테이지를 합산한다. */
+  stageId: StageId | null;
+
+  limit: number;
+
+  /* 순위를 따로 알고 싶은 사용자 */
+  userId: string | null;
+}
+
+export interface RankingPage {
+  entries: RankingRow[];
+
+  /* userId 의 순위. 목록 밖이어도 채워진다. 기록이 없으면 null */
+  me: RankingRow | null;
+
+  totalPlayers: number;
 }
 
 export interface StageStatsRow {
@@ -207,9 +239,9 @@ export interface GameRepository {
 
   getProgress(userId: string): Promise<PlayerProgress>;
 
-  /* 스테이지별 성공 기록. 사용자마다 가장 좋은 기록 하나만,
-     적은 대화 횟수 → 짧은 시간 순으로 정렬한다. */
-  getRanking(stageId: StageId, limit: number): Promise<RankingRow[]>;
+  /* 사용자마다 스테이지별 최고 점수 하나씩을 더해 순위를 매긴다.
+     점수가 같으면 적은 대화 횟수 → 짧은 시간 → 먼저 달성한 순이다. */
+  getRanking(query: RankingQuery): Promise<RankingPage>;
 
   getStats(): Promise<StageStatsRow[]>;
 

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { turnBonus } from "@/lib/game/score";
+
 import type {
   CollectionRecord,
   GameRepository,
@@ -7,6 +9,8 @@ import type {
   OutcomeRecord,
   PlayerContext,
   PlayerProgress,
+  RankingPage,
+  RankingQuery,
   RankingRow,
   SaveEffects,
   StageRecord,
@@ -38,8 +42,17 @@ interface StoredTurn extends TurnRecord {
   sessionId: string;
 }
 
-function compareRanking(a: RankingRow, b: RankingRow): number {
+interface Achievement {
+  score: number;
+  turnsUsed: number;
+  durationMs: number;
+  achievedAt: number;
+}
+
+/* 높은 점수 → 적은 대화 횟수 → 짧은 시간 → 먼저 달성한 순 */
+function compareAchievement(a: Achievement, b: Achievement): number {
   return (
+    b.score - a.score ||
     a.turnsUsed - b.turnsUsed ||
     a.durationMs - b.durationMs ||
     a.achievedAt - b.achievedAt
@@ -211,28 +224,65 @@ export class MemoryGameRepository implements GameRepository {
     });
   }
 
-  async getRanking(stageId: StageId, limit: number): Promise<RankingRow[]> {
-    const best = new Map<string, RankingRow>();
+  async getRanking(query: RankingQuery): Promise<RankingPage> {
+    /* 사용자 → 스테이지 → 가장 좋은 기록 */
+    const best = new Map<string, Map<StageId, Achievement>>();
 
     for (const result of this.results) {
-      if (result.stageId !== stageId || result.outcome !== "success") continue;
+      if (result.outcome !== "success") continue;
+      if (query.stageId !== null && result.stageId !== query.stageId) continue;
 
-      const row: RankingRow = {
-        userId: result.userId,
+      const record: Achievement = {
+        score:
+          query.basePoints[result.stageId] +
+          turnBonus(result.turnsUsed, result.maxTurns),
         turnsUsed: result.turnsUsed,
         durationMs: result.durationMs,
-        finalPersuasion: result.finalPersuasion,
         achievedAt: result.createdAt,
       };
 
-      const current = best.get(result.userId);
+      const stages = best.get(result.userId) ?? new Map();
+      const current = stages.get(result.stageId);
 
-      if (!current || compareRanking(row, current) < 0) {
-        best.set(result.userId, row);
+      if (!current || compareAchievement(record, current) < 0) {
+        stages.set(result.stageId, record);
       }
+
+      best.set(result.userId, stages);
     }
 
-    return [...best.values()].sort(compareRanking).slice(0, limit);
+    const players = [...best].map(([userId, stages]) => {
+      const records = [...stages.values()];
+      const sum = (pick: (record: Achievement) => number) =>
+        records.reduce((total, record) => total + pick(record), 0);
+
+      const [topStageId] = [...stages.keys()].sort(
+        (a, b) => query.basePoints[b] - query.basePoints[a] || b - a
+      ) as [StageId];
+
+      return {
+        userId,
+        score: sum((record) => record.score),
+        clearedCount: records.length,
+        turnsUsed: sum((record) => record.turnsUsed),
+        durationMs: sum((record) => record.durationMs),
+        achievedAt: Math.max(...records.map((record) => record.achievedAt)),
+        topStageId,
+      };
+    });
+
+    const ranked: RankingRow[] = players
+      .sort(
+        (a, b) =>
+          compareAchievement(a, b) || (a.userId < b.userId ? -1 : 1)
+      )
+      .map((player, index) => ({ rank: index + 1, ...player }));
+
+    return {
+      entries: ranked.slice(0, query.limit),
+      me: ranked.find((row) => row.userId === query.userId) ?? null,
+      totalPlayers: ranked.length,
+    };
   }
 
   async getStats(): Promise<StageStatsRow[]> {

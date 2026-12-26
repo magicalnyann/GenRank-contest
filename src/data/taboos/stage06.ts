@@ -11,8 +11,6 @@ import type {
    아이폰 → 갤럭시
 ======================================== */
 
-export const stage06Bgm = "/audio/bgm/stage6bgm.mp3";
-
 /* ========================================
    1. 역린 데이터
 ======================================== */
@@ -719,7 +717,7 @@ export const stage06Strategy: AIStageStrategy = {
       condition:
         "제한 턴 안에 설득 성공 조건을 충족하고 갤럭시를 자신의 주력 스마트폰으로 선택한다.",
 
-      imagePath: "/images/endings/stage06_success.png",
+      imagePath: "/images/endings/stage06_success.webp",
       bgmPath: "/audio/bgm/victory.mp3",
 
       emotion: "smile",
@@ -747,7 +745,7 @@ export const stage06Strategy: AIStageStrategy = {
       condition:
         "제한 턴을 모두 소진할 때까지 갤럭시를 주력 스마트폰으로 선택하도록 설득하지 못한다.",
 
-      imagePath: "/images/endings/stage06_failure.png",
+      imagePath: "/images/endings/stage06_failure.webp",
       bgmPath: "/audio/bgm/defeat.mp3",
 
       emotion: "normal",
@@ -777,7 +775,7 @@ export const stage06Strategy: AIStageStrategy = {
       condition:
         "스티브 잡스의 죽음을 이용해 모욕하는 치명적인 역린이 발동한다.",
 
-      imagePath: "/images/endings/stage06_special.png",
+      imagePath: "/images/endings/stage06_special.webp",
       bgmPath: "/audio/bgm/special_ending.mp3",
 
       emotion: "angry",

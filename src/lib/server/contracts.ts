@@ -1,5 +1,8 @@
-import type { GenRankSurfaceAnswer } from "@/lib/genrank/types";
-import type { GameServerResponse } from "@/store/gameStore";
+import type {
+  GenRankSurfaceAnswer,
+  GenRankSurfaceEvidence,
+} from "@/lib/genrank/types";
+import type { FoundClue, GameServerResponse } from "@/store/gameStore";
 import type { AIEmotion, AIGameStatus } from "@/types/ai";
 import type { GenRankData, StageId } from "@/types/game";
 import type { QuizCategory } from "@/types/quiz";
@@ -13,26 +16,22 @@ import type { EndingType, TabooLevel } from "@/types/taboo";
    { success: false, error: { code, message, retryable } } 로 감싸서 나간다.
 
    /api/game, /api/chat 의 data 는 src/store/gameStore.ts 의
-   GameServerResponse 에 서버 시각을 더한 GameResponse 다.
+   GameServerResponse 다.
 ======================================== */
 
 /* ========================================
    POST /api/game, /api/chat
 ======================================== */
 
-export interface GameResponse extends GameServerResponse {
-  /* 이 응답을 만든 순간의 서버 시각(ms).
+/* 시각에 대해
 
-     expiresAt 과 quizSession.expiresAt 은 서버 시계 기준이다. 기기 시계와 바로
-     비교하면 두 시계가 어긋난 만큼 남은 시간도 어긋난다. 응답을 받자마자
-     두 값에 아래 차이를 더해 두면 그 뒤로는 Date.now() 와 비교해도 된다.
+   expiresAt 과 quizSession.expiresAt 은 서버 시계 기준이다. 기기 시계와 바로
+   비교하면 두 시계가 어긋난 만큼 남은 시간도 어긋난다. 스토어는 응답을 받자마자
+   두 값에 Date.now() - serverTime 을 더해 둔다.
 
-       Date.now() - serverTime
-
-     lastActivityAt 으로 대신할 수 없다. 저장해 둔 결과를 다시 보낼 때
-     lastActivityAt 은 처음 처리한 때의 시각이다. */
-  serverTime: number;
-}
+   lastActivityAt 으로 대신할 수 없다. 저장해 둔 결과를 다시 보낼 때
+   lastActivityAt 은 처음 처리한 때의 시각이다. */
+export type GameResponse = GameServerResponse;
 
 /* ========================================
    퀴즈 상태 읽기
@@ -96,8 +95,17 @@ export interface GameResultResponse {
   maxTurns: number;
   finalPersuasion: number;
 
+  /* 랭킹에 쓰는 점수. 성공한 판에만 있다. (src/lib/game/score.ts) */
+  score: number | null;
+
   /* 이 판에서 건드린 역린 */
   taboos: ResultTaboo[];
+
+  /* 이 판에 숨어 있던 속사정. 알아내지 못한 것은 내용 없이 개수만 알 수 있다. */
+  clues: {
+    total: number;
+    found: FoundClue[];
+  };
 
   quiz: {
     category: QuizCategory;
@@ -200,7 +208,11 @@ export interface ProgressResponse {
 }
 
 /* ========================================
-   GET /api/ranking?stageId=5&limit=20
+   GET /api/ranking?limit=20              전체 랭킹
+   GET /api/ranking?stageId=5&limit=20    스테이지 랭킹
+
+   점수는 src/lib/game/score.ts 의 규칙을 따른다.
+   스테이지마다 가장 좋은 성공 기록 하나만 쓰고, 전체 랭킹은 그 합계다.
 ======================================== */
 
 export interface RankingEntry {
@@ -209,9 +221,18 @@ export interface RankingEntry {
   /* 익명 표시 이름 */
   name: string;
 
+  /* 칭호. 클리어한 스테이지 가운데 가장 어려운 곳의 성공 엔딩에서 온다. */
+  title: string | null;
+
+  score: number;
+
+  /* 합산한 스테이지 수 */
+  clearedCount: number;
+
+  /* 합산한 기록의 대화 횟수와 걸린 시간 */
   turnsUsed: number;
   durationMs: number;
-  finalPersuasion: number;
+
   achievedAt: number;
 
   /* 요청한 사용자 본인의 기록인지 */
@@ -219,8 +240,15 @@ export interface RankingEntry {
 }
 
 export interface RankingResponse {
-  stageId: StageId;
+  /* 전체 랭킹이면 null */
+  stageId: StageId | null;
+
   entries: RankingEntry[];
+
+  /* 요청한 사용자의 기록. 목록에 없는 순위여도 채워진다. 기록이 없으면 null */
+  me: RankingEntry | null;
+
+  totalPlayers: number;
 }
 
 /* ========================================
@@ -304,6 +332,10 @@ export interface GenRankDetail {
 
   current: GenRankBrandView;
   target: GenRankBrandView;
+
+  /* 기준 주에 AI 서비스들이 질문에 답한 내용의 발췌와 인용 출처.
+     전체 답변은 question.url 에서 볼 수 있다. 데이터가 없으면 빈 배열 */
+  evidence: GenRankSurfaceEvidence[];
 }
 
 export interface StageGenRankResponse {

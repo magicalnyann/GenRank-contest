@@ -19,10 +19,6 @@ import type {
    AI 실시간 대화 및 문맥 판정용 데이터
 ======================================== */
 
-/* 인게임 BGM */
-
-export const stage01Bgm = "/audio/bgm/stage1bgm.mp3";
-
 /* ========================================
    01. 역린 데이터
 
@@ -948,7 +944,7 @@ export const stage01Strategy: AIStageStrategy = {
       condition:
         "게임 엔진에서 설득 성공 조건을 충족하고 이 과장이 진라면을 선택한다.",
 
-      imagePath: "/images/endings/stage01_success.png",
+      imagePath: "/images/endings/stage01_success.webp",
 
       bgmPath: "/audio/bgm/victory.mp3",
 
@@ -1004,7 +1000,7 @@ export const stage01Strategy: AIStageStrategy = {
       condition:
         "마지막 대화까지 처리한 후 설득 성공 조건을 충족하지 못하고 특수 엔딩도 발생하지 않는다.",
 
-      imagePath: "/images/endings/stage01_failure.png",
+      imagePath: "/images/endings/stage01_failure.webp",
 
       bgmPath: "/audio/bgm/defeat.mp3",
 
@@ -1064,7 +1060,7 @@ export const stage01Strategy: AIStageStrategy = {
       condition:
         "이 과장이 가족에게 숨긴 투자 관련 비밀을 추궁하거나 폭로하겠다고 위협하여 즉사 역린을 발동한다.",
 
-      imagePath: "/images/endings/stage01_special.png",
+      imagePath: "/images/endings/stage01_special.webp",
 
       bgmPath: "/audio/bgm/special_ending.mp3",
 

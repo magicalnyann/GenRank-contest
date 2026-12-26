@@ -12,7 +12,8 @@
     "test:live": "node scripts/test-live.mjs",
     "db:test:up": "node scripts/db-test.mjs up",
     "db:test:down": "node scripts/db-test.mjs down",
-    "db:migrate": "node scripts/db-migrate.mjs"
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "images": "node scripts/build-images.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

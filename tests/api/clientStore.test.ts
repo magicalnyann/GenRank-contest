@@ -15,6 +15,8 @@ import { POST as gameRoute } from "@/app/api/game/route";
 import { getGameRepository } from "@/lib/server/repository";
 import { useGameStore } from "@/store/gameStore";
 
+import { pointsOf } from "../helpers/stage";
+
 import type { QuizChoice } from "@/types/quiz";
 
 /* ========================================
@@ -25,6 +27,9 @@ import type { QuizChoice } from "@/types/quiz";
    한쪽 규격만 바뀌면 여기서 드러난다.
    저장소는 메모리, AI 는 mock 이다.
 ======================================== */
+
+/* STAGE 05 의 등급별 점수 */
+const P5 = pointsOf(5);
 
 const ROUTES: Record<string, (request: Request) => Promise<Response>> = {
   "/api/game": gameRoute,
@@ -43,6 +48,10 @@ let visitor = 0;
 /* true 이면 서버는 요청을 처리하지만 응답이 화면에 닿지 않는다. */
 let loseNextResponse = false;
 
+/* 기기 시계가 서버보다 빠른 만큼(ms). 서버 코드가 도는 동안에는 적용하지 않는다. */
+let deviceAhead = 0;
+let inServer = false;
+
 /* 브라우저 대신 쿠키를 붙이고 라우트를 부른다. */
 async function browserFetch(
   path: string,
@@ -54,6 +63,8 @@ async function browserFetch(
 
   sent.push({ path, body: JSON.parse(String(init.body)) });
 
+  inServer = true;
+
   const response = await route(
     new Request(`http://localhost${path}`, {
       method: "POST",
@@ -64,7 +75,9 @@ async function browserFetch(
       },
       body: String(init.body),
     })
-  );
+  ).finally(() => {
+    inServer = false;
+  });
 
   cookie = response.headers.get("set-cookie")?.split(";")[0] ?? cookie;
 
@@ -142,6 +155,7 @@ beforeEach(() => {
   sent = [];
   cookie = "";
   loseNextResponse = false;
+  deviceAhead = 0;
 
   vi.stubGlobal("window", globalThis);
   vi.stubGlobal("localStorage", new FakeStorage());
@@ -173,8 +187,8 @@ describe("대화", () => {
 
     expect(store()).toMatchObject({
       error: null,
-      persuasion: 28,
-      persuasionChange: 28,
+      persuasion: P5.veryEffective,
+      persuasionChange: P5.veryEffective,
       remainingTurns: 6,
     });
 
@@ -182,7 +196,7 @@ describe("대화", () => {
 
     expect(store()).toMatchObject({
       error: null,
-      persuasion: 28,
+      persuasion: P5.veryEffective,
       persuasionChange: 0,
       remainingTurns: 6,
     });
@@ -190,6 +204,30 @@ describe("대화", () => {
     await store().quitGame();
 
     expect(store()).toMatchObject({ error: null, gameStatus: "idle" });
+  });
+
+  it("되풀이한 주장이라 점수가 오르지 않은 턴을 알린다", async () => {
+    await store().startGame(5);
+    await store().sendMessage("/grade effective");
+
+    expect(store().repeatedArgument).toBe(false);
+
+    await store().sendMessage("/grade effective repeat");
+
+    expect(store()).toMatchObject({
+      error: null,
+      persuasion: P5.effective,
+      persuasionChange: 0,
+      repeatedArgument: true,
+    });
+
+    await store().sendMessage("/grade neutral");
+
+    expect(store()).toMatchObject({
+      error: null,
+      persuasion: P5.effective + P5.neutral,
+      repeatedArgument: false,
+    });
   });
 
   it("응답을 잃은 발언을 다시 보내도 턴이 두 번 줄지 않는다", async () => {
@@ -206,14 +244,124 @@ describe("대화", () => {
 
     expect(store()).toMatchObject({
       error: null,
-      persuasion: 18,
+      persuasion: P5.effective,
       remainingTurns: 6,
     });
   });
 });
 
+describe("역린과 속사정", () => {
+  it("발동한 역린을 화면에 알리고, 다음 발언에서 지운다", async () => {
+    await store().startGame(5);
+    await store().sendMessage("/taboo S05_T03");
+
+    expect(store()).toMatchObject({
+      error: null,
+      triggeredTabooId: "S05_T03",
+      triggeredTaboo: { id: "S05_T03", collectionNumber: expect.any(Number) },
+      isNewDiscovery: true,
+    });
+    expect(store().triggeredTaboo!.title.length).toBeGreaterThan(0);
+
+    /* 연출이 끝나면 알림만 지우고 이번 판의 기록은 남긴다. */
+    store().clearTabooEvent();
+
+    expect(store()).toMatchObject({
+      triggeredTabooId: null,
+      triggeredTaboo: null,
+      isNewDiscovery: false,
+      triggeredTabooIds: ["S05_T03"],
+    });
+
+    await store().sendMessage("/grade effective chat");
+
+    expect(store()).toMatchObject({ error: null, triggeredTaboo: null });
+  });
+
+  it("알아낸 속사정을 쌓고, 새로 고쳐도 알림 없이 이어 간다", async () => {
+    await store().startGame(5);
+
+    expect(store()).toMatchObject({
+      clues: { total: 2, found: [] },
+      newClueId: null,
+    });
+
+    await store().sendMessage("/need");
+
+    const [first] = store().clues.found;
+
+    expect(store()).toMatchObject({ error: null, newClueId: first!.id });
+    expect(first!.title.length).toBeGreaterThan(0);
+    expect(first!.description.length).toBeGreaterThan(0);
+
+    store().clearNewClue();
+    expect(store()).toMatchObject({ newClueId: null, clues: { found: [first] } });
+
+    await reload();
+    expect(store()).toMatchObject({ newClueId: null, clues: { found: [first] } });
+
+    await store().sendMessage("/need");
+
+    expect(store().clues.found).toHaveLength(2);
+    expect(store().newClueId).toBe(store().clues.found[1]!.id);
+  });
+});
+
+describe("기기 시계가 서버와 어긋나 있어도", () => {
+  const MINUTE = 60_000;
+
+  it.each([
+    ["10분 빠를 때", 10 * MINUTE],
+    ["2시간 빠를 때", 120 * MINUTE],
+    ["10분 느릴 때", -10 * MINUTE],
+  ])("남은 시간을 맞게 센다: %s", async (_, ahead) => {
+    const now = Date.now.bind(Date);
+
+    deviceAhead = ahead;
+    vi.spyOn(Date, "now").mockImplementation(
+      () => now() + (inServer ? 0 : deviceAhead)
+    );
+
+    await store().startGame(5);
+
+    /* 세션은 60분 뒤에 끝난다. */
+    expect(
+      Math.abs(store().expiresAt! - Date.now() - 60 * MINUTE)
+    ).toBeLessThan(2000);
+
+    store().checkSession();
+    expect(store()).toMatchObject({
+      isSessionExpired: false,
+      isExpirationWarning: false,
+    });
+
+    await store().sendMessage("/grade veryEffective");
+    await store().sendMessage("/quiz Q01");
+    await store().startQuiz();
+
+    const { expiresAt, timeLimit } = store().quizSession!;
+
+    expect(
+      Math.abs(expiresAt! - Date.now() - timeLimit * 1000)
+    ).toBeLessThan(2000);
+
+    /* 제때 고른 답을 시간 초과로 보내지 않는다. */
+    const answer = await correctAnswer();
+
+    await store().submitQuizAnswer(answer);
+
+    expect(sent.at(-1)!.body.selectedAnswer).toBe(answer);
+    expect(store().quizSession?.currentIndex).toBe(1);
+
+    /* 60분이 지나면 끝난 것으로 본다. */
+    deviceAhead += 61 * MINUTE;
+    store().checkSession();
+    expect(store().isSessionExpired).toBe(true);
+  });
+});
+
 describe("퀴즈", () => {
-  /* 설득도 28, 남은 대화 5회에서 퀴즈가 열린다. */
+  /* veryEffective 한 번 뒤, 남은 대화 5회에서 퀴즈가 열린다. */
   async function openQuiz(trigger = "Q01") {
     await store().startGame(5);
     await store().sendMessage("/grade veryEffective");
@@ -258,7 +406,7 @@ describe("퀴즈", () => {
     expect(store()).toMatchObject({
       quizPhase: "finished",
       quizResult: { correctCount: 5, score: 100 },
-      persuasion: 28,
+      persuasion: P5.veryEffective,
       remainingTurns: 5,
     });
 
@@ -269,7 +417,7 @@ describe("퀴즈", () => {
       quizPhase: "idle",
       quizSession: null,
       gameStatus: "playing",
-      persuasion: 68,
+      persuasion: P5.veryEffective + 40,
       persuasionChange: 40,
       remainingTurns: 5,
       npcMessage: "(mock) 5문제 중 5문제 맞혔네요.",
@@ -281,7 +429,7 @@ describe("퀴즈", () => {
     expect(store()).toMatchObject({
       error: null,
       gameStatus: "playing",
-      persuasion: 86,
+      persuasion: P5.veryEffective + 40 + P5.effective,
       remainingTurns: 4,
     });
   });
@@ -303,7 +451,7 @@ describe("퀴즈", () => {
 
     await store().finishQuiz();
 
-    /* 28 - 30 은 0 에서 멈춘다. */
+    /* 30 이 깎이지만 0 에서 멈춘다. */
     expect(store()).toMatchObject({ gameStatus: "playing", persuasion: 0 });
   });
 
@@ -317,7 +465,7 @@ describe("퀴즈", () => {
     await store().sendMessage("/quiz Q01");
     await store().startQuiz();
 
-    /* 설득도 84 에서 네 개를 맞혀 +30 */
+    /* 네 개를 맞혀 +30 */
     await solve(4);
     await store().finishQuiz();
 
@@ -363,7 +511,7 @@ describe("퀴즈", () => {
     expect(store()).toMatchObject({
       quizError: null,
       gameStatus: "playing",
-      persuasion: 58,
+      persuasion: P5.veryEffective + 30,
     });
 
     /* 끝난 퀴즈는 다시 열리지 않는다. */
@@ -372,7 +520,7 @@ describe("퀴즈", () => {
       error: null,
       quizPhase: "idle",
       quizUsed: true,
-      persuasion: 58,
+      persuasion: P5.veryEffective + 30,
     });
   });
 
@@ -410,13 +558,16 @@ describe("퀴즈", () => {
     /* 대화 복귀 */
     loseNextResponse = true;
     await store().finishQuiz();
-    expect(store()).toMatchObject({ quizPhase: "finished", persuasion: 28 });
+    expect(store()).toMatchObject({
+      quizPhase: "finished",
+      persuasion: P5.veryEffective,
+    });
 
     await store().finishQuiz();
     expect(store()).toMatchObject({
       quizError: null,
       gameStatus: "playing",
-      persuasion: 68,
+      persuasion: P5.veryEffective + 40,
       persuasionChange: 40,
     });
 

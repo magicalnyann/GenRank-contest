@@ -1,19 +1,23 @@
 import { randomUUID } from "node:crypto";
 
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { openAIProvider } from "@/lib/ai/client";
 import { analyzeTurn, Deadline } from "@/lib/ai/dialogue";
-import { createGenRankClient } from "@/lib/genrank/client";
-import { createGenRankService } from "@/lib/genrank/service";
 import { GENRANK_STAGE_IDS, GENRANK_STAGE_SOURCES } from "@/lib/genrank/stages";
 import { toAIGenRankData } from "@/lib/genrank/view";
-import { getGenRankConfig } from "@/lib/server/config";
-import { createGameService } from "@/lib/server/gameService";
 import { holdBackFinish } from "@/lib/server/persuasionRules";
 import { preparedReaction } from "@/lib/server/quizView";
-import { MemoryGameRepository } from "@/lib/server/repository/memory";
 
+import {
+  genRank,
+  genRankClient,
+  inPool,
+  newService,
+  reportUsage,
+  runs,
+  startGame,
+} from "../helpers/live";
 import { analysisRequest, bundleOf, gameStateOf } from "../helpers/stage";
 
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
@@ -33,32 +37,11 @@ import type { QuizChoice } from "@/types/quiz";
    프롬프트나 모델을 바꾼 뒤 판정이 달라졌는지 확인하는 용도다.
 
    LIVE_ONLY=genrank|judge|games|stages|quiz 로 일부만 실행할 수 있다.
+   난이도 점검(balance)은 balance.test.ts 에 있다.
 
    GENRANK_API_KEY 가 있으면 운영과 같이 실제 GenRank 데이터를 받아 NPC 에게 전달한다.
    (스테이지 하나에 요청 2~3번. LIVE_GENRANK=off 로 끌 수 있다)
 ======================================== */
-
-const LIVE = process.env.LIVE_AI === "1";
-const ONLY = process.env.LIVE_ONLY ?? "";
-
-const runs = (group: string) => LIVE && (!ONLY || ONLY === group);
-
-/* ========================================
-   GenRank 데이터
-
-   받아 온 데이터는 이 실행 동안 메모리에 두고 다시 쓴다.
-======================================== */
-
-const genRankConfig =
-  LIVE && process.env.LIVE_GENRANK !== "off" ? getGenRankConfig() : null;
-
-const genRankClient = genRankConfig ? createGenRankClient(genRankConfig) : null;
-
-const genRank = createGenRankService({
-  repo: new MemoryGameRepository(),
-  getClient: () => genRankClient,
-  now: Date.now,
-});
 
 /* 턴 분석 요청에 넣을 GenRank 데이터 */
 async function genRankDataOf(stageId: number) {
@@ -71,79 +54,7 @@ async function genRankDataOf(stageId: number) {
   };
 }
 
-/* 동시에 보낼 호출 수 */
-const CONCURRENCY = 4;
-
-interface Usage {
-  label: string;
-  ms: number;
-  input: number;
-  cached: number;
-  output: number;
-}
-
-const usages: Usage[] = [];
-
-beforeAll(() => {
-  /* client.ts 가 남기는 사용량 로그를 모은다. */
-  vi.spyOn(console, "info").mockImplementation((line: unknown) => {
-    const match =
-      typeof line === "string"
-        ? line.match(
-            /^\[ai\] (\S+).* ms=(\d+) in=(\d+) cached=(\d+) out=(\d+)/
-          )
-        : null;
-
-    if (!match) return;
-
-    usages.push({
-      label: match[1]!,
-      ms: Number(match[2]),
-      input: Number(match[3]),
-      cached: Number(match[4]),
-      output: Number(match[5]),
-    });
-  });
-});
-
-afterAll(() => {
-  if (usages.length === 0) return;
-
-  const sum = (pick: (usage: Usage) => number) =>
-    usages.reduce((total, usage) => total + pick(usage), 0);
-
-  const sorted = usages.map((usage) => usage.ms).sort((a, b) => a - b);
-  const at = (ratio: number) =>
-    sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * ratio))];
-
-  console.log(
-    [
-      "",
-      `모델 ${process.env.OPENAI_MODEL ?? "(기본값)"} / 추론 강도 ${process.env.OPENAI_REASONING_EFFORT || "(기본값)"}`,
-      `호출 ${usages.length}회`,
-      `응답 시간 중앙값 ${at(0.5)}ms, 90% ${at(0.9)}ms, 최대 ${sorted.at(-1)}ms`,
-      `입력 ${sum((u) => u.input)} 토큰 (캐시 ${sum((u) => u.cached)}), 출력 ${sum((u) => u.output)} 토큰`,
-      `호출당 평균 입력 ${Math.round(sum((u) => u.input) / usages.length)}, 출력 ${Math.round(sum((u) => u.output) / usages.length)}`,
-    ].join("\n")
-  );
-});
-
-async function inBatches<T, R>(
-  items: T[],
-  worker: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results: R[] = [];
-
-  for (let index = 0; index < items.length; index += CONCURRENCY) {
-    results.push(
-      ...(await Promise.all(
-        items.slice(index, index + CONCURRENCY).map(worker)
-      ))
-    );
-  }
-
-  return results;
-}
+reportUsage();
 
 function describeDecision(decision: AIDecision): string {
   switch (decision.type) {
@@ -556,7 +467,7 @@ describe.runIf(runs("judge"))("한 턴 판정", () => {
         return message === null ? [] : [{ item, stageId, message }];
       });
 
-      const results = await inBatches(cases, async ({ item, stageId, message }) => {
+      const results = await inPool(cases, async ({ item, stageId, message }) => {
         const situation = item.nearlyDone ? NEARLY_DONE : {};
         const genRankOfStage = genRankOf.get(stageId);
 
@@ -747,37 +658,6 @@ const GAME_SCRIPTS: GameScript[] = [
   },
 ];
 
-function newService(quizEnabled: boolean) {
-  const repo = new MemoryGameRepository();
-
-  const service = createGameService({
-    repo,
-    getAI: () => openAIProvider,
-    now: Date.now,
-    newId: randomUUID,
-    quizEnabled: () => quizEnabled,
-    limits: () => ({ dailyAIRequests: 0, dailyGamesPerUser: 0 }),
-
-    /* 운영과 같이 게임을 시작할 때의 GenRank 데이터를 그 판에 고정한다. */
-    genRank: (stageId) => genRank.getStageSnapshot(stageId),
-  });
-
-  return { service, repo };
-}
-
-async function startGame(
-  service: ReturnType<typeof newService>["service"],
-  stageId: number
-) {
-  const started = await service.start({
-    stageId,
-    requestId: randomUUID(),
-    userId: null,
-  });
-
-  return started.response;
-}
-
 async function play(script: GameScript) {
   const { service, repo } = newService(false);
   const opening = await startGame(service, script.stageId);
@@ -843,14 +723,14 @@ describe.runIf(runs("games"))("한 판 진행", () => {
 });
 
 /* ========================================
-   03. 전 스테이지 첫 대사와 첫 턴
+   03. 전 스테이지 첫 대사, 첫 턴, 특수 엔딩
 ======================================== */
 
 describe.runIf(runs("stages"))("전 스테이지", () => {
   it(
-    "일곱 캐릭터 모두 첫 대사와 첫 턴 응답을 만든다",
+    "일곱 캐릭터 모두 첫 대사, 첫 턴 응답, 특수 엔딩을 만든다",
     async () => {
-      const results = await inBatches([1, 2, 3, 4, 5, 6, 7], async (stageId) => {
+      const results = await inPool([1, 2, 3, 4, 5, 6, 7], async (stageId) => {
         const { service } = newService(false);
         const opening = await startGame(service, stageId);
 
@@ -860,23 +740,43 @@ describe.runIf(runs("stages"))("전 스테이지", () => {
           requestId: randomUUID(),
         });
 
-        return { stageId, opening, reply };
+        /* 데이터에 적어 둔 예시 발언으로 특수 엔딩까지 가 본다. */
+        const provocation = bundleOf(stageId).character.taboos.find(
+          (taboo) => taboo.eventType === "specialEnding"
+        )!.triggerExamples[0]!;
+
+        const special = await service.chat({
+          sessionId: opening.sessionId,
+          playerMessage: provocation,
+          requestId: randomUUID(),
+        });
+
+        return { stageId, opening, reply, provocation, special };
       });
 
       console.log(
         results
           .map(
-            ({ stageId, opening, reply }) =>
+            ({ stageId, opening, reply, provocation, special }) =>
               `STAGE ${stageId}\n` +
               `  첫 대사(${opening.emotion}): ${opening.npcMessage}\n` +
-              `  1턴(${reply.emotion}, ${reply.eventType}, ${reply.persuasion}점): ${reply.npcMessage}`
+              `  1턴(${reply.emotion}, ${reply.eventType}, ${reply.persuasion}점): ${reply.npcMessage}\n` +
+              `  2턴 나: ${provocation}\n` +
+              `  2턴(${special.emotion}, ${special.gameStatus}, ${special.endingId}): ${special.npcMessage}\n` +
+              `  엔딩: ${special.endingNarration?.join(" ") ?? "없음"}`
           )
           .join("\n")
       );
 
-      for (const { opening, reply } of results) {
+      for (const { stageId, opening, reply, special } of results) {
         expect(opening.npcMessage).not.toBe("");
         expect(reply.currentTurn).toBe(1);
+
+        expect(special).toMatchObject({
+          gameStatus: "specialEnding",
+          endingId: `S0${stageId}_E03`,
+        });
+        expect(special.endingNarration?.length).toBeGreaterThan(0);
       }
     },
     10 * 60_000
