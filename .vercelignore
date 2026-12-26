@@ -2,3 +2,8 @@
 /assets
 /tests
 /*.pdf
+
+# 실제 키가 든 파일. Vercel CLI 의 기본 제외 목록에는 .env.local 만 있고 .env 가 없어서 직접 적는다.
+# 키는 Vercel 프로젝트의 환경변수로 따로 넣는다.
+.env
+.env.*
