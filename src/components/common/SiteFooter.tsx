@@ -105,13 +105,33 @@ export default function SiteFooter() {
           </li>
         </Group>
 
-        <p className="border-t-2 border-white/20 pt-4 text-[13px] font-bold leading-relaxed text-white/80">
-          순위와 AI 답변 출처{" "}
-          <Outside href={GENRANK_SITE_URL}>GenRank.com</Outside>. 설득력 점수와
-          AI 지원군 점수는 이 게임의 규칙이며 GenRank.com의 평가가 아닙니다.
-          등장인물과 대화는 지어낸 것이고, 이 게임은 특정 브랜드를 추천하지
-          않으며 등장하는 회사와 관계가 없습니다.
-        </p>
+        <div className="space-y-2 border-t-2 border-white/20 pt-4 text-[13px] font-bold leading-relaxed text-white/80">
+          <p>
+            순위와 AI 답변 출처{" "}
+            <Outside href={GENRANK_SITE_URL}>GenRank.com</Outside>. 설득력
+            점수와 AI 지원군 점수는 이 게임의 규칙이며 GenRank.com의 평가가
+            아닙니다. 등장인물과 대화는 지어낸 것이고, 이 게임은 특정 브랜드를
+            추천하지 않으며 등장하는 회사와 관계가 없습니다.
+          </p>
+
+          {/* Amitaro(あみたろの声素材工房)의 목소리는 이름과 주소를 잘 보이는 곳에
+              적어야 쓸 수 있다. https://amitaro.net/voice/voice_rule/
+              일본어 글꼴이 없는 기기에서도 읽히도록 규약에 있는 영어 표기를 쓴다. */}
+          <p>
+            캐릭터 목소리 소재{" "}
+            <Outside href="https://amitaro.net/">
+              Amitaro&apos;s Voice Material Studio (https://amitaro.net/)
+            </Outside>
+            ,{" "}
+            <Outside href="https://youfulca.com/">
+              YouFulca (https://youfulca.com/)
+            </Outside>
+            . 효과음{" "}
+            <Outside href="https://pixabay.com/sound-effects/">Pixabay</Outside>
+            , <Outside href="https://mixkit.co/free-sound-effects/">Mixkit</Outside>
+            .
+          </p>
+        </div>
       </div>
     </footer>
   );

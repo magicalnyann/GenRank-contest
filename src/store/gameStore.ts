@@ -1180,17 +1180,16 @@ export const useGameStore = create<GameStore>(
 
         npcMessage: response.npcMessage,
 
+        /* 설득에 성공한 순간에는 언제나 함락 그림과 항복 목소리를 쓴다. */
         emotion:
-            response.gameStatus === "success"
-                ? "defeat"
-                : response.emotion,
+          response.gameStatus === "success"
+            ? "defeat"
+            : response.emotion,
 
         voice:
-        response.gameStatus === "success"
+          response.gameStatus === "success"
             ? "항복"
             : selectedVoice,
-
-
 
         /* 퀴즈를 푸는 동안에는 새 대사가 없으므로
            보이스를 다시 재생하지 않는다. */

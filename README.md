@@ -221,8 +221,10 @@ npm run dev                  # http://localhost:3000
 
 - 코드, 테스트, 문서: Claude Code (Claude Opus 5.6, Claude Fable 5.2)
 - 게임 속 대사와 판정: OpenAI `gpt-6-luna`
-- 캐릭터와 배경 그림: ChatGPT 이미지 생성
+- 캐릭터, 배경, 엔딩, 역린 그림: ChatGPT 이미지 생성
 - 배경 음악: Google 생성형 AI
+
+캐릭터 목소리는 AI로 만들지 않았습니다. 사람이 녹음해 나눠 주는 소재를 썼고, 아래 [출처](#출처)에 적었습니다.
 
 ## 개발 문서
 
@@ -394,5 +396,9 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 ## 출처
 
 - AI 추천 순위와 답변: [GenRank.com](https://www.genrank.com) (Source: GenRank.com)
+- 여자 캐릭터 목소리: あみたろの声素材工房 (Amitaro's Voice Material Studio, https://amitaro.net/), [이용 규약](https://amitaro.net/voice/voice_rule/)
+- 남자 캐릭터 목소리: ユーフルカ (YouFulca, https://youfulca.com/), [이용 규약](https://youfulca.com/kiyaku_jp/)
+- 효과음: [Pixabay](https://pixabay.com/sound-effects/), [Mixkit](https://mixkit.co/free-sound-effects/)
+- 목소리와 효과음 파일은 이 게임에서 떼어 내 쓰거나 다시 나눠 줄 수 없습니다. 필요하면 위의 원래 사이트에서 받아 주세요.
 - 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), [SIL Open Font License 1.1](src/app/fonts/LICENSE)
 - 게임에 나오는 상표와 제품 이름의 권리는 각 회사에 있습니다. 등장인물과 대화는 지어낸 것이고, 이 게임은 특정 브랜드를 추천하지 않으며 등장하는 회사와 관계가 없습니다.
