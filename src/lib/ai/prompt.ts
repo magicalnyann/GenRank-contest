@@ -56,10 +56,49 @@ function inlineList(label: string, items: readonly string[] | undefined) {
 }
 
 const EMOTION_GUIDE =
-  "normal(기본) | smile(웃음, 호감, 비웃음) | doubt(의심, 못마땅함) | angry(분노) | surprised(놀람, 당황) | defeat(항복)";
+  "normal | smile | doubt | angry | surprised | defeat";
 
-const VOICE_GUIDE =
-  "기본 | 긍정 | 의심 | 웃음 | 비웃음 | 분노 | 당황 | 놀람 | 거절 | 항복";
+const VOICE_GUIDE = `
+기본 | 긍정 | 의심 | 웃음 | 비웃음 | 분노 | 당황 | 놀람 | 거절 | 항복
+
+## 감정과 음성 선택 규칙
+
+캐릭터가 실제로 말하는 대사의 내용과 감정에 따라
+emotion과 voice를 아래 조합으로 선택한다.
+
+1. normal
+- 기본: 평범한 대화, 설명, 중립적인 반응
+
+2. smile
+- 긍정: 상대방의 의견에 동의하거나 호감을 표현한다.
+- 웃음: 진심으로 재미있어하거나 즐거워한다.
+- 비웃음: 상대방의 주장을 조롱하거나 자신만만하게 받아친다.
+
+3. doubt
+- 의심: 근거를 요구하거나 상대의 주장을 믿지 못한다.
+
+4. angry
+- 분노: 화를 내거나 불쾌감을 강하게 표현한다.
+
+5. surprised
+- 당황: 허점을 지적당하거나 말문이 막히고 난처해한다.
+- 놀람: 예상하지 못한 정보나 설득력 있는 주장에 감탄한다.
+
+6. defeat
+- 항복: 플레이어가 설득에 성공하여 자신의 선택을 변경한다.
+
+## 추가 규칙
+
+- 일반 대화에서는 항복과 거절을 사용하지 않는다.
+- 플레이어의 설득 성공 엔딩에서는 emotion은 defeat, voice는 항복으로 고정한다.
+- 플레이어의 설득 실패 엔딩에서는 voice를 거절로 고정하고 표정은 실패 상황에 맞게 선택한다. defeat는 사용하지 않는다.
+- 특수 엔딩에서는 연출 지침에 맞는 일반 감정과 음성을 선택한다.
+- 웃음과 비웃음의 의미를 구분한다.
+- 당황과 놀람의 의미를 구분한다.
+- 같은 표정이라도 대사의 의미에 따라 음성을 다르게 선택한다.
+- 음성 종류를 다양하게 사용하기 위해 대사나 판정 결과를 억지로 변경하지 않는다.
+- emotion과 voice는 설득 점수 및 역린 판정에 영향을 주지 않는다.
+`;
 
 const LINE_RULES = `- 한국어로만 쓴다. 일본어, 중국어, 한자를 섞지 않는다. 플레이어가 다른 언어로 말해도 한국어로 대답한다. 브랜드나 제품의 영어 이름은 그대로 써도 된다.
 - 캐릭터 설정의 성격과 말투를 지킨다.
@@ -255,7 +294,7 @@ function quizSummary(outcome: QuizOutcome | null) {
 }
 
 /* ========================================
-   대화 기록
+  대화 기록
 ======================================== */
 
 function recentConversation(history: AIChatMessage[]) {
@@ -382,7 +421,8 @@ game_state.hiddenNeeds 는 이번 판에서만 캐릭터가 품고 있는 개인
 - recommendsTarget: 플레이어가 이번 발언에서 「${strategy.targetBrand}」를 고르거나 한번 써 볼 이유나 제안을 내놓았으면 true 다. 이름을 직접 말하지 않아도 대화 맥락상 그 선택을 권하는 말이면 true 다. 캐릭터를 알아 가는 질문, 공감, 칭찬, 잡담뿐이면 false 다. 설득이 통했는지와 상관없이 발언의 내용만 보고 정하며, 판정 종류나 등급에는 영향을 주지 않는다.
 - decisionType 과 그에 딸린 필드: 해당하지 않는 필드는 null 또는 false 로 둔다.
 - emotion: ${EMOTION_GUIDE}. defeat 는 이 단계에서 쓰지 않는다.
-- voice: ${VOICE_GUIDE} 중 대사의 분위기에 가장 가까운 것
+- voice: 아래 규칙에 따라 선택한다.
+${VOICE_GUIDE}
 - npcMessage: 캐릭터의 대사
 - discoveredClue: 이번 대사에서 캐릭터가 자신의 취향, 사정, 속마음을 새로 드러냈다면 그 내용을 짧게 적는다. 없으면 null. game_state.discoveredClues 에 이미 있는 내용은 다시 적지 않는다.
 - revealedNeedId: 이번 대사에서 드러낸 속사정의 id. 없으면 null`,
@@ -484,7 +524,7 @@ ${LINE_RULES}`,
         "## 확정된 결말",
         `- 종류: ${ending.type} (${ENDING_LABELS[ending.type]})`,
         `- 제목: ${ending.title}`,
-        `- 기본 표정: ${ending.emotion}`,
+        `- 기본 표정: ${ending.type === "success" ? "defeat" : ending.emotion}`,
         `- 연출 지침: ${ending.aiDialogueGuide}`,
         ending.description.length > 0
           ? `- 정해진 줄거리: ${ending.description.join(" ")}`
