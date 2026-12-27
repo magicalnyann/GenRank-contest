@@ -266,7 +266,6 @@ const CARD_THEMES: Record<number, CardTheme> = {
 
 /* ========================================
    픽셀 반짝임 위치
-
    랜덤 렌더링 없이 고정 배치
 ======================================== */
 
@@ -277,30 +276,35 @@ const SPARKLES = [
     size: 19,
     delay: "0s",
   },
+
   {
     top: "25%",
     left: "10%",
     size: 12,
     delay: "0.7s",
   },
+
   {
     top: "37%",
     left: "87%",
     size: 16,
     delay: "1.4s",
   },
+
   {
     top: "55%",
     left: "6%",
     size: 19,
     delay: "0.3s",
   },
+
   {
     top: "71%",
     left: "84%",
     size: 12,
     delay: "1.8s",
   },
+
   {
     top: "87%",
     left: "15%",
@@ -741,56 +745,6 @@ export default function StageCard({
               }}
             />
           )}
-
-          {/* ==================================
-              09. 스테이지 번호
-          ================================== */}
-
-          <span
-            className="
-              absolute top-3 left-3 z-10
-              flex flex-col items-center
-              rounded-xl border-[3px]
-              border-yellow-300
-              bg-game-black px-3 py-1
-              font-black italic
-              shadow-[0_4px_0_#100b19]
-            "
-          >
-            <span className="text-xs text-white">
-              {isHiddenStage ? "HIDDEN" : "STAGE"}
-            </span>
-
-            <span
-              className="
-                text-3xl leading-none
-                text-game-yellow
-              "
-            >
-              {isLocked
-                ? "??"
-                : String(stage.id).padStart(2, "0")}
-            </span>
-          </span>
-
-          {/* 히든 스테이지 SSR 등급 */}
-
-          {isHiddenStage && !isLocked && (
-            <span
-              className="
-                absolute top-3 right-3 z-10
-                rounded-lg
-                border-[3px] border-black
-                bg-yellow-300
-                px-2 py-1
-                text-lg font-black italic
-                text-black
-                shadow-[0_3px_0_#100b19]
-              "
-            >
-              SSR
-            </span>
-          )}
         </span>
 
         {/* ==================================
@@ -832,6 +786,63 @@ export default function StageCard({
               backgroundSize: "6px 6px",
             }}
           />
+
+          {/* ==================================
+              09. 스테이지 번호
+          ================================== */}
+
+          <span
+            className="
+              relative z-10 flex
+              items-center justify-center gap-2
+            "
+          >
+            <span
+              className="
+                relative
+                flex items-center gap-2
+                rounded-xl border-[3px]
+                border-yellow-300
+                bg-game-black px-3 py-1
+                font-black italic
+                shadow-[0_4px_0_#100b19]
+              "
+            >
+              <span className="text-xs text-white">
+                {isHiddenStage ? "HIDDEN" : "STAGE"}
+              </span>
+
+              <span
+                className="
+                  text-xl leading-none
+                  text-game-yellow
+                "
+              >
+                {isLocked
+                  ? "??"
+                  : String(stage.id).padStart(2, "0")}
+              </span>
+            </span>
+
+            {/* 히든 스테이지 SSR 등급 */}
+
+            {isHiddenStage && !isLocked && (
+              <span
+                className="
+                  relative
+                  rounded-lg
+                  border-[3px] border-black
+                  bg-yellow-300
+                  px-2 py-1
+                  text-sm font-black italic
+                  text-black
+                  shadow-[0_3px_0_#100b19]
+                "
+              >
+                SSR
+              </span>
+            )}
+          </span>
 
           {/* 미션 이름 */}
 

@@ -1752,3 +1752,144 @@ async function runQuiz(
     }
   }
 }
+/* ========================================
+   22. 엔딩 도감 영구 저장
+======================================== */
+
+export const ENDING_BOOK_KEY =
+  "ntr_ending_collection_v1";
+
+export type EndingBook = Record<
+  string,
+  {
+    count: number;
+    firstUnlockedAt: string;
+    lastSessionId: string;
+  }
+>;
+
+/* ========================================
+   엔딩 획득 기록 추가
+======================================== */
+
+export function addEndingWin(
+  book: EndingBook,
+  id: string,
+  session: string
+): EndingBook {
+  const old = book[id];
+
+  // 동일 세션 중복 저장 방지
+  if (old?.lastSessionId === session) {
+    return book;
+  }
+
+  return {
+    ...book,
+
+    [id]: {
+      count: (old?.count ?? 0) + 1,
+
+      firstUnlockedAt:
+        old?.firstUnlockedAt ??
+        new Date().toISOString(),
+
+      lastSessionId: session,
+    },
+  };
+}
+
+/* ========================================
+   엔딩 도감 기록 불러오기
+======================================== */
+
+export function loadEndingBook(): EndingBook {
+  const raw = localStorage.getItem(
+    ENDING_BOOK_KEY
+  );
+
+  if (raw === null) return {};
+
+  const book: EndingBook = JSON.parse(raw);
+
+  if (
+    !book ||
+    typeof book !== "object" ||
+    Array.isArray(book) ||
+    Object.values(book).some(
+      (v) =>
+        !v ||
+        !Number.isInteger(v.count) ||
+        v.count < 1 ||
+        !Number.isFinite(
+          Date.parse(v.firstUnlockedAt)
+        )
+    )
+  ) {
+    throw new Error("엔딩 기록 형식 오류");
+  }
+
+  return book;
+}
+
+/* ========================================
+   게임 엔딩 발생 자동 감지
+======================================== */
+
+if (typeof window !== "undefined") {
+  useGameStore.subscribe((state, prev) => {
+    const {
+      stageId,
+      sessionId,
+      gameStatus,
+    } = state;
+
+    if (
+      !stageId ||
+      !sessionId ||
+      (
+        prev.sessionId === sessionId &&
+        prev.gameStatus === gameStatus
+      )
+    ) {
+      return;
+    }
+
+    const slot =
+      gameStatus === "success"
+        ? 1
+        : gameStatus === "failure"
+        ? 2
+        : gameStatus === "specialEnding"
+        ? 3
+        : 0;
+
+    if (!slot) return;
+
+    try {
+      const book = loadEndingBook();
+
+      const next = addEndingWin(
+        book,
+        "S0" + stageId + "_E0" + slot,
+        sessionId
+      );
+
+      if (next === book) return;
+
+      localStorage.setItem(
+        ENDING_BOOK_KEY,
+        JSON.stringify(next)
+      );
+
+      window.dispatchEvent(
+        new Event("ntr:endings-changed")
+      );
+    } catch (error) {
+      console.error(
+        "엔딩 기록 저장 실패",
+        error
+      );
+    }
+  });
+}
