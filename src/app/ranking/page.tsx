@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -46,6 +46,25 @@ export default function RankingPage() {
 
   const [isMuted, setIsMuted] =
     useState(false);
+      useEffect(() => {
+    const audio = document.getElementById(
+      "menu-bgm"
+    ) as HTMLAudioElement | null;
+
+    if (!audio) return;
+
+    const syncMute = () => {
+      setIsMuted(audio.muted);
+    };
+
+    syncMute();
+
+    audio.addEventListener("volumechange", syncMute);
+
+    return () => {
+      audio.removeEventListener("volumechange", syncMute);
+    };
+  }, []);
 
   const rankings = rankingData[selectedStage] ?? [];
 
@@ -159,31 +178,46 @@ export default function RankingPage() {
         </h1>
 
         <button
-          type="button"
-          aria-label={isMuted ? "소리 켜기" : "음소거"}
-          onClick={() => setIsMuted(!isMuted)}
-          className="
-            game-button flex h-12 w-12
-            items-center justify-center
-            rounded-xl border-4 border-black
-            bg-[#00E5FF]
-            shadow-[0_4px_0_#100b19]
-          "
-        >
-          {isMuted ? (
-            <VolumeX
-              size={25}
-              color="#100B19"
-              strokeWidth={3}
-            />
-          ) : (
-            <Volume2
-              size={25}
-              color="#100B19"
-              strokeWidth={3}
-            />
-          )}
-        </button>
+         type="button"
+        aria-label={isMuted ? "소리 켜기" : "음소거"}
+        aria-pressed={isMuted}
+        onClick={() => {
+            const audio = document.getElementById(
+            "menu-bgm"
+         ) as HTMLAudioElement | null;
+
+    if (!audio) return;
+
+    audio.muted = !audio.muted;
+
+    setIsMuted(audio.muted);
+
+    if (!audio.muted && audio.paused) {
+      void audio.play().catch(() => {});
+    }
+  }}
+  className="
+    game-button flex h-12 w-12
+    items-center justify-center
+    rounded-xl border-4 border-black
+    bg-[#00E5FF]
+    shadow-[0_4px_0_#100b19]
+  "
+>
+  {isMuted ? (
+    <VolumeX
+      size={25}
+      color="#100B19"
+      strokeWidth={3}
+    />
+  ) : (
+    <Volume2
+      size={25}
+      color="#100B19"
+      strokeWidth={3}
+    />
+  )}
+</button>
       </header>
 
       {/* ====================================

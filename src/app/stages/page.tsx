@@ -35,7 +35,49 @@ const SECRET_COUNT_KEY = "ntr_secret_click_count";
 export default function StagesPage() {
   const router = useRouter();
 
+    /* 마지막 선택 스테이지 저장 및 복구 */
+
   const [currentIndex, setCurrentIndex] = useState(0);
+
+  const [isIndexRestored, setIsIndexRestored] =
+    useState(false);
+
+  useEffect(() => {
+    try {
+      const savedIndex = sessionStorage.getItem(
+        "ntr_last_stage_index"
+      );
+
+      if (savedIndex !== null) {
+        const index = Number(savedIndex);
+
+        if (
+          Number.isInteger(index) &&
+          index >= 0 &&
+          index < stages.length
+        ) {
+          setCurrentIndex(index);
+        }
+      }
+    } catch {
+      // 브라우저 저장소 사용 불가
+    }
+
+    setIsIndexRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isIndexRestored) return;
+
+    try {
+      sessionStorage.setItem(
+        "ntr_last_stage_index",
+        String(currentIndex)
+      );
+    } catch {
+      // 저장 실패 시에도 게임 진행 유지
+    }
+  }, [currentIndex, isIndexRestored]);
 
   const [selectedStage, setSelectedStage] =
     useState<Stage | null>(null);
