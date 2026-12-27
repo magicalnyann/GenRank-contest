@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
@@ -31,10 +35,32 @@ const SECURITY_HEADERS = [
   },
 ];
 
+/* 그림이나 소리 파일이 하나라도 바뀌면 달라지는 값. 주소 뒤에 붙여
+   바꾼 파일이 곧바로 보이게 한다. (src/lib/assetUrl.ts) */
+function readAssetVersion(): string {
+  const hash = createHash("sha256");
+
+  for (const folder of ["public/audio", "public/images"]) {
+    const files = readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name))
+      .sort();
+
+    for (const file of files) hash.update(file).update(readFileSync(file));
+  }
+
+  return hash.digest("hex").slice(0, 8);
+}
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["172.30.1.4"],
 
   poweredByHeader: false,
+
+  /* 화면과 서버 코드에 빌드할 때의 값이 그대로 들어간다. */
+  env: {
+    ASSET_VERSION: readAssetVersion(),
+  },
 
   /* 이미지는 미리 줄여 둔 WebP 다. (scripts/build-images.mjs)
      서버에서 다시 변환하지 않고 파일을 그대로 보낸다. */
@@ -44,12 +70,14 @@ const nextConfig: NextConfig = {
 
   async headers() {
     /* public 폴더의 파일은 기본값이 "매번 다시 확인"이다.
-       그림과 소리는 하루 동안 그대로 쓰고, 그 뒤 일주일은 쓰면서 새로 받는다. */
+       그림과 소리는 하루 동안 그대로 쓰고, 그 뒤 일주일은 쓰면서 새로 받는다.
+       개발할 때는 파일을 바꾸면 바로 보이도록 기본값을 그대로 둔다. */
     const cacheControl = "public, max-age=86400, stale-while-revalidate=604800";
+    const cachedFolders = isDev ? [] : ["/images/:path*", "/audio/:path*"];
 
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
-      ...["/images/:path*", "/audio/:path*"].map((source) => ({
+      ...cachedFolders.map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: cacheControl }],
       })),

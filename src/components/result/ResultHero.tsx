@@ -6,6 +6,7 @@ import { Award } from "lucide-react";
 import { EndingTypeTag, NewTag } from "@/components/common/Tags";
 import RankPlates from "@/components/duel/RankPlates";
 import { RankSource } from "@/components/duel/SourceLine";
+import { assetUrl } from "@/lib/assetUrl";
 import {
   cardNumber,
   CHARACTER_NAMES,
@@ -66,7 +67,7 @@ export default function ResultHero({
           {/* 휴대폰에서는 얼굴과 손에 든 것이 보이는 위쪽 넷 중 셋만 보여 준다. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={ending.imagePath}
+            src={assetUrl(ending.imagePath)}
             alt={`${CHARACTER_NAMES[stage.id]}의 ${ENDING_TYPE_LABELS[endingType]} 그림`}
             width={1024}
             height={1536}

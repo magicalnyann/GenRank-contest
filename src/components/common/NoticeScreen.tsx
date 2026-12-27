@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import SpeechBubble from "@/components/duel/SpeechBubble";
+import { assetUrl } from "@/lib/assetUrl";
 import { CHARACTER_NAMES } from "@/lib/game/labels";
 
 import { buttonStyle } from "./buttonStyle";
@@ -45,7 +46,7 @@ export default function NoticeScreen({
         {/* 없는 주소 화면은 모든 페이지에 딸려 가므로, 실제로 보일 때만 그림을 받는다. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`/images/characters/stage0${stageId}_sd.webp`}
+          src={assetUrl(`/images/characters/stage0${stageId}_sd.webp`)}
           alt=""
           width={384}
           height={384}

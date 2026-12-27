@@ -5,6 +5,7 @@ import { LockKeyhole } from "lucide-react";
 import { buttonStyle } from "@/components/common/buttonStyle";
 import GameDialog from "@/components/common/GameDialog";
 import { getStageById } from "@/data/stages";
+import { assetUrl } from "@/lib/assetUrl";
 import { cardImagePath } from "@/lib/game/collectionArt";
 import { CHARACTER_NAMES } from "@/lib/game/labels";
 
@@ -108,7 +109,7 @@ export function FoundCard({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={cardImagePath(imagePath)}
+        src={assetUrl(cardImagePath(imagePath))}
         alt=""
         loading="lazy"
         className="absolute inset-0 h-full w-full object-cover"
@@ -167,7 +168,7 @@ export function CardDialog({
     <GameDialog title={title} onClose={onClose}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={imagePath}
+        src={assetUrl(imagePath)}
         alt={alt}
         width={1024}
         height={1536}

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { assetUrl } from "@/lib/assetUrl";
+
 import { isMuted, useMuted } from "./sound";
 
 /* ========================================
@@ -21,7 +23,7 @@ export function useVoice(src: string | null, lineKey: string) {
   useEffect(() => {
     if (!src) return;
 
-    const audio = new Audio(src);
+    const audio = new Audio(assetUrl(src));
 
     audio.volume = 0.8;
     audio.preload = "auto";

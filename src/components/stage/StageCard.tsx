@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Lock, UserRound } from "lucide-react";
 
+import { assetUrl } from "@/lib/assetUrl";
 import { CHARACTER_NAMES, stageLabel } from "@/lib/game/labels";
 
 import type { StageProgressItem } from "@/lib/server/contracts";
@@ -76,7 +77,7 @@ export default function StageCard({
       ) : (
         <Image
           key={stage.id}
-          src={stage.characterImage}
+          src={assetUrl(stage.characterImage)}
           alt=""
           fill
           loading="eager"

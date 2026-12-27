@@ -21,6 +21,7 @@ import { ClueToast, ClueTracker } from "@/components/game/ClueTracker";
 import TabooAlert from "@/components/game/TabooAlert";
 import TypedText from "@/components/game/TypedText";
 import QuizModal from "@/components/modal/QuizModal";
+import { assetUrl } from "@/lib/assetUrl";
 import { playSound, preloadSounds, useBgm } from "@/lib/client/sound";
 import { useVoice } from "@/lib/client/voice";
 import {
@@ -260,7 +261,7 @@ export default function PlayScreen({
     const images = getCharacterImagePaths(stageId).map((path) => {
       const image = new window.Image();
 
-      image.src = path;
+      image.src = assetUrl(path);
 
       return image;
     });
@@ -549,13 +550,13 @@ export default function PlayScreen({
 
       <div
         className="relative col-start-1 row-span-2 row-start-2 min-h-0 overflow-hidden bg-cover bg-center"
-        style={{ backgroundImage: `url("${stage.backgroundImage}")` }}
+        style={{ backgroundImage: `url("${assetUrl(stage.backgroundImage)}")` }}
       >
         {failedImage !== image && (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             key={image}
-            src={image}
+            src={assetUrl(image)}
             alt={npcName}
             draggable={false}
             fetchPriority="high"

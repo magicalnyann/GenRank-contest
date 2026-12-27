@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { assetUrl } from "@/lib/assetUrl";
+
 import type { StageId } from "@/types/game";
 
 /* ========================================
@@ -34,7 +36,7 @@ export default function CharacterHead({
 
   return (
     <Image
-      src={`/images/characters/stage0${stageId}_head.webp`}
+      src={assetUrl(`/images/characters/stage0${stageId}_head.webp`)}
       alt={alt}
       width={440}
       height={400}

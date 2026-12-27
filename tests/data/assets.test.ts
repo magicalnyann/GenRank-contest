@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stages } from "@/data/stages";
+import { assetUrl } from "@/lib/assetUrl";
 import { SOUND_PATHS } from "@/lib/client/sound";
 import {
   getCharacterImagePath,
@@ -109,5 +110,26 @@ describe("그림과 소리 파일", () => {
         ).toMatch(/^[\x20-\x7e]+$/);
       }
     }
+  });
+});
+
+describe("그림과 소리 파일의 주소", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("파일 내용으로 만든 값을 뒤에 붙인다", () => {
+    vi.stubEnv("ASSET_VERSION", "0a1b2c3d");
+
+    expect(assetUrl("/images/ui/main_title.webp")).toBe(
+      "/images/ui/main_title.webp?v=0a1b2c3d"
+    );
+    expect(lockedTabooArt("S01_T01", 1).backgroundImage).toBe(
+      'url("/images/taboos/locked.webp?v=0a1b2c3d")'
+    );
+  });
+
+  it("값이 없으면 파일의 위치를 그대로 쓴다", () => {
+    vi.stubEnv("ASSET_VERSION", "");
+
+    expect(assetUrl("/audio/bgm/quiz.mp3")).toBe("/audio/bgm/quiz.mp3");
   });
 });

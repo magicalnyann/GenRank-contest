@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
+import { assetUrl } from "@/lib/assetUrl";
+
 /* ========================================
    최애뺏기! - 소리
 
@@ -75,7 +77,7 @@ export function useBgm(
   useEffect(() => {
     if (!src) return;
 
-    const audio = new Audio(src);
+    const audio = new Audio(assetUrl(src));
 
     audio.volume = volume;
     audio.loop = loop;
@@ -211,7 +213,7 @@ function loadRecording(file: string): Promise<AudioBuffer> {
 
   if (loaded) return loaded;
 
-  const loading = fetch(getSoundPath(file))
+  const loading = fetch(assetUrl(getSoundPath(file)))
     .then((response) => {
       if (!response.ok) throw new Error(`소리를 받지 못했습니다: ${file}`);
 

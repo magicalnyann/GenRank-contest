@@ -1,4 +1,5 @@
 import { getStageById } from "@/data/stages";
+import { assetUrl } from "@/lib/assetUrl";
 import {
   CHARACTER_NAMES,
   ENDING_TYPE_LABELS,
@@ -92,7 +93,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(`그림을 불러오지 못했습니다: ${src}`));
-    image.src = src;
+    image.src = assetUrl(src);
   });
 }
 

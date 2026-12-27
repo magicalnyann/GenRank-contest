@@ -13,6 +13,7 @@ import SpeechBubble from "@/components/duel/SpeechBubble";
 import DuelStrip from "@/components/home/DuelStrip";
 import TryPanel from "@/components/home/TryPanel";
 import { STAGE_STARTERS } from "@/data/starters";
+import { assetUrl } from "@/lib/assetUrl";
 import { PROOF_LIMIT } from "@/lib/game/allies";
 import { moveText, startBonusReasons } from "@/lib/game/weekStory";
 import { nextWeekDay, weekLabel } from "@/lib/genrank/format";
@@ -215,13 +216,13 @@ export default async function Home() {
                 lg:h-[330px] lg:rounded-2xl lg:border-4
               "
               style={{
-                backgroundImage: 'url("/images/backgrounds/crowd.webp")',
+                backgroundImage: `url("${assetUrl("/images/backgrounds/crowd.webp")}")`,
               }}
             />
 
             <h1 className="px-4 text-center lg:px-0">
               <Image
-                src="/images/ui/main_title.webp"
+                src={assetUrl("/images/ui/main_title.webp")}
                 alt={SITE_NAME}
                 width={1100}
                 height={367}

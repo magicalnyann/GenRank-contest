@@ -9,6 +9,7 @@ import Caption from "@/components/duel/Caption";
 import { Section } from "@/components/duel/PageParts";
 import { QuestionSource, RuleNote } from "@/components/duel/SourceLine";
 import SpeechBubble from "@/components/duel/SpeechBubble";
+import { assetUrl } from "@/lib/assetUrl";
 import { useApi } from "@/lib/client/api";
 import { cardImagePath, tabooImagePath } from "@/lib/game/collectionArt";
 import {
@@ -388,7 +389,7 @@ export function Findings({ result }: Pick<Props, "result">) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={cardImagePath(tabooImagePath(taboo.id))}
+              src={assetUrl(cardImagePath(tabooImagePath(taboo.id)))}
               alt=""
               width={400}
               height={600}

@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { assetUrl } from "@/lib/assetUrl";
+
 import { buttonStyle } from "./buttonStyle";
 import { SoundButton } from "./IconButtons";
 
@@ -32,7 +34,7 @@ export default function SiteNav({
       {logo && (
         <Link href="/" className="game-button shrink-0">
           <Image
-            src="/images/ui/main_title.webp"
+            src={assetUrl("/images/ui/main_title.webp")}
             alt="최애뺏기! 첫 화면으로"
             width={1100}
             height={367}

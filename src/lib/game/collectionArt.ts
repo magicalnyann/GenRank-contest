@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react";
+import { assetUrl } from "@/lib/assetUrl";
 
+import type { CSSProperties } from "react";
 import type { StageId } from "@/types/game";
 import type { EndingType } from "@/types/taboo";
 
@@ -34,7 +35,7 @@ function mosaic(
   column: number
 ): CSSProperties {
   return {
-    backgroundImage: `url("/images/${book}/locked.webp")`,
+    backgroundImage: `url("${assetUrl(`/images/${book}/locked.webp`)}")`,
     backgroundSize: `${columns * 100}% ${ROWS * 100}%`,
     backgroundPosition: `${(column / (columns - 1)) * 100}% ${((stageId - 1) / (ROWS - 1)) * 100}%`,
     imageRendering: "pixelated",

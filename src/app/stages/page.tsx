@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import SiteFooter from "@/components/common/SiteFooter";
 import SiteNav from "@/components/common/SiteNav";
 import StageSelect, { type StagePreview } from "@/components/stage/StageSelect";
+import { assetUrl } from "@/lib/assetUrl";
 import { CHARACTER_NAMES, stageLabel } from "@/lib/game/labels";
 import { rankLabel, weekLabel } from "@/lib/genrank/format";
 import { loadWeek } from "@/lib/genrank/weekly";
@@ -80,7 +81,7 @@ export default async function StagesPage() {
                   className="flex items-center gap-3 px-1 py-2.5"
                 >
                   <Image
-                    src={stage.chibiImage}
+                    src={assetUrl(stage.chibiImage)}
                     alt=""
                     width={384}
                     height={384}

@@ -2,6 +2,7 @@ import RankPlates from "@/components/duel/RankPlates";
 import { RankSource } from "@/components/duel/SourceLine";
 import SpeechBubble from "@/components/duel/SpeechBubble";
 import { STAGE_STARTERS } from "@/data/starters";
+import { assetUrl } from "@/lib/assetUrl";
 import { getCharacterImagePath } from "@/lib/game/characterFiles";
 import { CHARACTER_NAMES } from "@/lib/game/labels";
 import { withJosa } from "@/lib/korean";
@@ -44,11 +45,11 @@ export default function TryPanel({
 
       <div
         className="relative h-[120px] overflow-hidden border-t-4 border-game-black bg-cover bg-[center_30%] lg:h-44"
-        style={{ backgroundImage: `url("${stage.backgroundImage}")` }}
+        style={{ backgroundImage: `url("${assetUrl(stage.backgroundImage)}")` }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getCharacterImagePath(stage.id, opening.emotion)}
+          src={assetUrl(getCharacterImagePath(stage.id, opening.emotion))}
           alt={name}
           fetchPriority="high"
           className="absolute left-1/2 top-2 w-[300px] max-w-none -translate-x-1/2"

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Zap } from "lucide-react";
 
 import { TabooLevelTag } from "@/components/common/Tags";
+import { assetUrl } from "@/lib/assetUrl";
 import { playSound } from "@/lib/client/sound";
 import { cardImagePath, tabooImagePath } from "@/lib/game/collectionArt";
 import { cardNumber } from "@/lib/game/labels";
@@ -56,7 +57,7 @@ export default function TabooAlert({
           {/* 도감에 남는 그림. 받지 못하면 띠만 보인다. */}
 
           <motion.img
-            src={cardImagePath(tabooImagePath(taboo.id))}
+            src={assetUrl(cardImagePath(tabooImagePath(taboo.id)))}
             alt=""
             onError={(event) => {
               event.currentTarget.hidden = true;
