@@ -96,18 +96,18 @@ npm run dev                  # http://localhost:3000
   </tr>
   <tr>
     <td valign="top"><b>속사정을 알아냅니다</b><br>상대마다 먼저 꺼내지 않는 사정이 두 가지 있습니다. 생활이나 고민을 물으면 털어놓고, 그 사정을 풀어 주는 제안이 가장 크게 통합니다.</td>
-    <td valign="top"><b>역린을 피합니다</b><br>깔보는 말을 하면 설득력이 10~30 깎입니다. '즉사' 역린을 밟으면 그 자리에서 특수 엔딩입니다.</td>
+    <td valign="top"><b>역린을 피합니다</b><br>깔보는 말을 하면 설득력이 10~30 깎입니다. '즉사' 역린을 밟으면 그 자리에서 대화가 끝납니다.</td>
     <td valign="top"><b>퀴즈로 맞서기도 합니다</b><br>콘솔 게이머의 지식을 얕보면 다섯 문제 대결이 열립니다. 성적에 따라 설득력이 30 깎이거나 40까지 오릅니다.</td>
   </tr>
   <tr>
     <td><img src="assets/readme/result.webp" alt="설득 성공 결과 화면. 이 과장이 진라면 발주서를 들고 있다"></td>
     <td><img src="assets/readme/endings.webp" alt="엔딩 도감. 21개 가운데 8개를 봤고, 못 본 엔딩은 모자이크로 가려져 있다"></td>
-    <td><img src="assets/readme/taboos.webp" alt="역린 도감. 36개 가운데 10개를 밟았고, 못 찾은 역린은 모자이크로 가려져 있다"></td>
+    <td><img src="assets/readme/taboos.webp" alt="역린 도감. 37개 가운데 10개를 밟았고, 못 찾은 역린은 모자이크로 가려져 있다"></td>
   </tr>
   <tr>
     <td valign="top"><b>결과</b><br>성공, 실패, 특수 엔딩을 합쳐 21가지입니다. 다음 상대로 넘어가거나, 다시 하거나, 그림으로 저장해 보낼 수 있습니다.</td>
     <td valign="top"><b>엔딩 도감</b><br>본 엔딩이 그림 카드로 모입니다. 못 본 것은 모자이크만 보입니다.</td>
-    <td valign="top"><b>역린 도감</b><br>밟은 역린 36종이 모입니다. 어려운 상대를 적은 대화로 이기면 <a href="https://choeae-ppaetgi.vercel.app/ranking">랭킹</a>에 오릅니다.</td>
+    <td valign="top"><b>역린 도감</b><br>밟은 역린 37종이 모입니다. 어려운 상대를 적은 대화로 이기면 <a href="https://choeae-ppaetgi.vercel.app/ranking">랭킹</a>에 오릅니다.</td>
   </tr>
 </table>
 
@@ -126,9 +126,9 @@ npm run dev                  # http://localhost:3000
 
 **역린.** 단어가 들어 있는지가 아니라 말의 뜻으로 판정합니다. ([taboos](src/data/taboos))
 
-| 등급 | 주의 (14종) | 위험 (7종) | 치명 (7종) | 즉사 (7종) | 특수 (1종) |
+| 등급 | 주의 (14종) | 위험 (7종) | 치명 (7종) | 즉사 (8종) | 특수 (1종) |
 | --- | --- | --- | --- | --- | --- |
-| 벌점 | 설득력 -10 | 설득력 -20 | 설득력 -30, 대화 1번 추가 차감 | 특수 엔딩 | 퀴즈 대결 |
+| 벌점 | 설득력 -10 | 설득력 -20 | 설득력 -30, 대화 1번 추가 차감 | 그 자리에서 끝남 (특수 엔딩 7종, 실패 엔딩 1종) | 퀴즈 대결 |
 
 **퀴즈 대결.** 한 판에 한 번, 말의 주제에 맞는 분야에서 다섯 문제가 나옵니다. 문제는 9개 분야 220개입니다. 제한 시간은 서버 시계로 재고, 넘기면 오답입니다. ([quizEngine.ts](src/lib/game/quizEngine.ts))
 
@@ -356,7 +356,7 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 1. Vercel 프로젝트의 Environment Variables에 다음을 넣습니다.
    - `OPENAI_API_KEY`, `GENRANK_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
    - `CRON_SECRET`: 임의의 긴 문자열. 정기 작업(`/api/internal/*`)을 부를 때 Vercel이 이 값을 붙여 보냅니다.
-   - `GAME_QUIZ_ENABLED=true`: STAGE 05 퀴즈 대결을 켭니다. 끄면 역린은 35종입니다.
+   - `GAME_QUIZ_ENABLED=true`: STAGE 05 퀴즈 대결을 켭니다. 끄면 역린은 36종입니다.
    - `SITE_URL`: 직접 연결한 도메인이 있을 때만 넣습니다. 비워 두면 Vercel이 알려 주는 운영 주소를 링크 미리보기와 사이트맵에 씁니다.
    - 필요하면 `AI_DAILY_REQUEST_LIMIT`, `IP_DAILY_REQUEST_LIMIT`, `IP_DAILY_GAME_LIMIT`, `USER_DAILY_GAME_LIMIT`, `DATA_RETENTION_DAYS`
 2. [vercel.json](vercel.json)이 함수 리전과 정기 작업 일정을 정합니다. 한 번의 요청이 DB를 여러 번 읽으므로 함수는 DB와 같은 지역에 둡니다. 지금은 DB가 아일랜드에 있어 더블린(`dub1`)입니다. GenRank 갱신은 매일 03:00 KST 무렵, 기록 정리는 04:00 KST 무렵입니다.

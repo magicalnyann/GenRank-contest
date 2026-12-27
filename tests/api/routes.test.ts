@@ -16,6 +16,7 @@ import { GET as progressRoute } from "@/app/api/progress/route";
 import { GET as rankingRoute } from "@/app/api/ranking/route";
 import { GET as statsRoute } from "@/app/api/stats/route";
 import { GENRANK_STAGE_IDS, GENRANK_STAGE_SOURCES } from "@/lib/genrank/stages";
+import { ALL_TABOOS, isQuizTaboo } from "@/lib/server/characters";
 import { getGameRepository } from "@/lib/server/repository";
 
 import {
@@ -41,6 +42,9 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 /* STAGE 05 의 등급별 점수 */
 const P5 = pointsOf(5);
+
+/* 이 테스트는 퀴즈를 끈 채 돌아서, 퀴즈로 이어지는 역린은 도감에 나오지 않는다. */
+const SHOWN_TABOOS = ALL_TABOOS.filter((taboo) => !isQuizTaboo(taboo));
 
 type ApiResult =
   | { success: true; data: Record<string, unknown> }
@@ -517,7 +521,7 @@ describe("GET /api/progress", () => {
       clearedStageIds: [],
       normalClearedCount: 0,
       hiddenUnlocked: false,
-      taboos: { discovered: 0, total: 35 },
+      taboos: { discovered: 0, total: SHOWN_TABOOS.length },
       endings: { unlocked: 0, total: 21 },
     });
 
@@ -528,7 +532,7 @@ describe("GET /api/progress", () => {
       cleared: false,
       bestTurns: null,
       discoveredTaboos: 0,
-      totalTaboos: 5,
+      totalTaboos: SHOWN_TABOOS.filter(({ stageId }) => stageId === 5).length,
       unlockedEndings: 0,
       totalEndings: 3,
     });
@@ -556,7 +560,7 @@ describe("GET /api/progress", () => {
       clearedStageIds: [5],
       normalClearedCount: 1,
       hiddenUnlocked: false,
-      taboos: { discovered: 2, total: 35 },
+      taboos: { discovered: 2, total: SHOWN_TABOOS.length },
       endings: { unlocked: 2, total: 21 },
     });
 
@@ -566,7 +570,7 @@ describe("GET /api/progress", () => {
       cleared: true,
       bestTurns: 5,
       discoveredTaboos: 2,
-      totalTaboos: 5,
+      totalTaboos: SHOWN_TABOOS.filter(({ stageId }) => stageId === 5).length,
       unlockedEndings: 2,
       totalEndings: 3,
     });
@@ -630,9 +634,9 @@ describe("GET /api/collection", () => {
     const data = dataOf(result);
     const items = data.items as Array<Record<string, unknown>>;
 
-    expect(data).toMatchObject({ total: 35, discoveredCount: 1 });
+    expect(data).toMatchObject({ total: SHOWN_TABOOS.length, discoveredCount: 1 });
     expect(items.map((item) => item.collectionNumber)).toEqual(
-      Array.from({ length: 35 }, (_, index) => index + 1)
+      SHOWN_TABOOS.map((taboo) => taboo.collectionNumber)
     );
 
     expect(items.find((item) => item.id === "S05_T03")).toMatchObject({
@@ -715,7 +719,7 @@ describe("GET /api/collection", () => {
       (await get(endingsRoute, "/api/collection/endings")).result
     );
 
-    expect(taboos).toMatchObject({ total: 35, discoveredCount: 0 });
+    expect(taboos).toMatchObject({ total: SHOWN_TABOOS.length, discoveredCount: 0 });
     expect(endings).toMatchObject({ total: 21, unlockedCount: 0 });
   });
 });

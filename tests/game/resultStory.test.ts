@@ -34,24 +34,41 @@ const withRanks = (current: number | null, target: number | null) => ({
   target: { ...matchup.target, rank: target },
 });
 
+const stepped = (title: string, level: string) =>
+  [{ title, level }] as unknown as GameResultResponse["taboos"];
+
 describe("승패를 적은 문장", () => {
   it.each(stages)("조사를 맞춘다: $currentBrand, $targetBrand", (stage) => {
     for (const endingType of ["success", "failure", "special"] as const) {
-      expect(outcomeText({ endingType, stageId: stage.id }, stage)).not.toMatch(
-        /undefined|null|\(|\//
-      );
+      expect(
+        outcomeText({ endingType, stageId: stage.id, taboos: [] }, stage)
+      ).not.toMatch(/undefined|null|\(|\//);
     }
   });
 
   it("바뀐 브랜드와 지킨 브랜드를 말한다", () => {
     const [first] = stages;
 
-    expect(outcomeText({ endingType: "success", stageId: 1 }, first!)).toBe(
-      "이 과장의 최애가 진라면으로 바뀌었습니다"
-    );
-    expect(outcomeText({ endingType: "failure", stageId: 1 }, first!)).toBe(
-      "이 과장의 최애는 그대로 신라면입니다"
-    );
+    expect(
+      outcomeText({ endingType: "success", stageId: 1, taboos: [] }, first!)
+    ).toBe("이 과장의 최애가 진라면으로 바뀌었습니다");
+    expect(
+      outcomeText({ endingType: "failure", stageId: 1, taboos: [] }, first!)
+    ).toBe("이 과장의 최애는 그대로 신라면입니다");
+  });
+
+  it("역린 때문에 진 판은 그렇게 말한다", () => {
+    const { stage } = bundleOf(5);
+    const ended = (level: string) =>
+      outcomeText(
+        { endingType: "failure", stageId: 5, taboos: stepped("역린", level) },
+        stage
+      );
+
+    expect(ended("instant")).toBe("콘솔 게이머의 역린을 밟아 대화가 끝났습니다");
+
+    /* 점수만 깎인 역린은 진 까닭이 아니다. */
+    expect(ended("critical")).toBe("콘솔 게이머의 최애는 그대로 PS5입니다");
   });
 
   it.each([
@@ -166,7 +183,7 @@ describe("다음 판에 해 볼 것", () => {
       lost({
         usedAllies: [used(CLAUDE)],
         clues: { total: 2, found: [{}, {}] } as never,
-        taboos: [{ title: "방구석 석학" }] as never,
+        taboos: stepped("방구석 석학", "special"),
       })
     );
 
@@ -174,6 +191,17 @@ describe("다음 판에 해 볼 것", () => {
       "지원군을 한 곳 더 부를 수 있었습니다. 네이버 AI 브리핑의 답변은 설득력을 2 올립니다.",
       "이번에 밟은 역린 「방구석 석학」에 걸리는 말은 피하세요.",
     ]);
+  });
+
+  it("역린 때문에 끝난 판에는 그 말부터 한다", () => {
+    const tips = retryTips(
+      lost({ taboos: stepped("내 사랑 뚱냥이", "instant") })
+    );
+
+    expect(tips).toHaveLength(3);
+    expect(tips[0]).toBe(
+      "이번에 밟은 역린 「내 사랑 뚱냥이」에 걸리는 말은 피하세요."
+    );
   });
 
   it("할 것을 다 한 판과 순위를 받지 못한 판에는 없는 지원군을 말하지 않는다", () => {

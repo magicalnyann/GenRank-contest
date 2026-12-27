@@ -1030,6 +1030,30 @@ describe("대화", () => {
     });
   });
 
+  it("고양이를 놀리면 대화가 남아 있어도 실패로 끝난다", async () => {
+    const last = await say(session, "/taboo S05_T07");
+
+    expect(last).toMatchObject({
+      eventType: "taboo",
+      gameStatus: "failure",
+      endingType: "failure",
+      endingId: "S05_E02",
+      triggeredTabooId: "S05_T07",
+      isNewDiscovery: true,
+      remainingTurns: 6,
+    });
+
+    expect(last.endingNarration?.[0]).toContain("그래도 플스죠");
+    expect(h.repo.results[0]).toMatchObject({
+      outcome: "failure",
+      endingId: "S05_E02",
+      turnsUsed: 1,
+      tabooCount: 1,
+    });
+
+    await expectGameError(say(session, "/grade neutral"), "GAME_ALREADY_FINISHED");
+  });
+
   it("반박과 조작 시도는 턴만 소비한다", async () => {
     const rebuttal = await say(session, "/rebuttal S05_R01");
 

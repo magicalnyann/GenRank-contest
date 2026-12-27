@@ -88,7 +88,8 @@ describe("그림과 소리 파일", () => {
   it("모자이크에서 제 그림의 자리를 가리킨다", () => {
     expect(lockedEndingArt(1, "success").backgroundPosition).toBe("0% 0%");
     expect(lockedEndingArt(4, "failure").backgroundPosition).toBe("50% 50%");
-    expect(lockedTabooArt("S07_T06", 7).backgroundPosition).toBe("100% 100%");
+    expect(lockedTabooArt("S05_T07", 5).backgroundPosition).toMatch(/^100% /);
+    expect(lockedTabooArt("S07_T01", 7).backgroundPosition).toBe("0% 100%");
   });
 
   it("미리 받아 두는 그림에 모든 표정이 들어 있다", () => {

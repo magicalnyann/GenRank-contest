@@ -36,7 +36,7 @@ import type { EndingType } from "@/types/taboo";
 const HOW_TO_OPEN: Record<EndingType, string> = {
   success: "설득하면 열림",
   failure: "설득에 실패하면 열림",
-  special: "즉사 역린을 밟으면 열림",
+  special: "정해진 즉사 역린을 밟으면 열림",
 };
 
 function EndingDialog({

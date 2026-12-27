@@ -78,6 +78,20 @@ describe.each(bundles)("STAGE $stageId 캐릭터 데이터", (bundle) => {
     }
   });
 
+  it("그 자리에서 지는 역린은 실패 엔딩을 가리킨다", () => {
+    for (const taboo of taboos) {
+      const { instantGameOver, endingId } = taboo.penalty;
+
+      expect(instantGameOver, taboo.id).toBe(
+        taboo.eventType === "gameOver" || taboo.eventType === "specialEnding"
+      );
+
+      if (taboo.eventType === "gameOver") {
+        expect(endingId, taboo.id).toBe(strategy.endings.failure.id);
+      }
+    }
+  });
+
   it("퀴즈 역린과 퀴즈 트리거가 서로를 가리킨다", () => {
     const quizTaboos = taboos.filter((taboo) => taboo.eventType === "quiz");
 

@@ -4,6 +4,7 @@ import {
   ENDING_TYPE_LABELS,
   stageLabel,
 } from "@/lib/game/labels";
+import { endedByTaboo } from "@/lib/game/resultStory";
 import { dayLabel, rankLabel } from "@/lib/genrank/format";
 import { withJosa } from "@/lib/korean";
 
@@ -52,7 +53,7 @@ function rankText({
 export function shareText(
   result: Pick<
     GameResultResponse,
-    "stageId" | "endingType" | "turnsUsed" | "matchup"
+    "stageId" | "endingType" | "turnsUsed" | "matchup" | "taboos"
   >
 ): string {
   const stage = getStageById(result.stageId)!;
@@ -70,10 +71,14 @@ export function shareText(
 
   const who = CHARACTER_NAMES[result.stageId];
 
+  const stepped = `${who}의 역린을 밟고 말았습니다. 대신 설득해 주세요.`;
+
   const outcome: Record<EndingType, string> = {
     success: `대화 ${result.turnsUsed}번 만에 ${who}의 최애를 ${withJosa(stage.targetBrand, "으로/로")} 바꿨습니다.`,
-    failure: `${withJosa(who, "은/는")} 끝까지 ${stage.currentBrand} 편이었습니다. 대신 설득해 주세요.`,
-    special: `${who}의 역린을 밟고 말았습니다. 대신 설득해 주세요.`,
+    failure: endedByTaboo(result)
+      ? stepped
+      : `${withJosa(who, "은/는")} 끝까지 ${stage.currentBrand} 편이었습니다. 대신 설득해 주세요.`,
+    special: stepped,
   };
 
   return ["[최애뺏기!]", outcome[result.endingType], rankText(result)]

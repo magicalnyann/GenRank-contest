@@ -43,6 +43,9 @@ function mosaic(
 
 const ENDING_COLUMNS: EndingType[] = ["success", "failure", "special"];
 
+/* 역린이 가장 많은 스테이지의 역린 수. build-images.mjs 의 BOOKS.taboos 와 같다. */
+const TABOO_COLUMNS = 7;
+
 export function lockedEndingArt(
   stageId: StageId,
   type: EndingType
@@ -56,5 +59,10 @@ export function lockedEndingArt(
 }
 
 export function lockedTabooArt(tabooId: string, stageId: StageId): CSSProperties {
-  return mosaic("taboos", 6, stageId, Number(tabooId.slice(-2)) - 1);
+  return mosaic(
+    "taboos",
+    TABOO_COLUMNS,
+    stageId,
+    Number(tabooId.slice(-2)) - 1
+  );
 }

@@ -61,7 +61,13 @@ describe("결과 공유", () => {
     endingType: GameResultResponse["endingType"],
     matchup: GameResultResponse["matchup"] = null
   ) =>
-    ({ stageId, endingType, turnsUsed: 4, matchup }) as GameResultResponse;
+    ({
+      stageId,
+      endingType,
+      turnsUsed: 4,
+      matchup,
+      taboos: [],
+    }) as unknown as GameResultResponse;
 
   it("결과마다 문구가 다르다", () => {
     expect(shareText(result(5, "success"))).toBe(
@@ -72,6 +78,16 @@ describe("결과 공유", () => {
     );
     expect(shareText(result(6, "special"))).toBe(
       "[최애뺏기!] 박 차장의 역린을 밟고 말았습니다. 대신 설득해 주세요."
+    );
+
+    /* 역린 때문에 진 판 */
+    expect(
+      shareText({
+        ...result(5, "failure"),
+        taboos: [{ level: "instant" }] as GameResultResponse["taboos"],
+      })
+    ).toBe(
+      "[최애뺏기!] 콘솔 게이머의 역린을 밟고 말았습니다. 대신 설득해 주세요."
     );
   });
 

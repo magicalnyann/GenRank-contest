@@ -18,23 +18,30 @@ import type { Stage, StageId } from "@/types/game";
 /* 견주어 보여 줄 AI 답변의 수 */
 const MAX_ANSWERS = 3;
 
-type Outcome = Pick<GameResultResponse, "endingType" | "stageId">;
+type Outcome = Pick<GameResultResponse, "endingType" | "stageId" | "taboos">;
+
+/* 즉사 역린을 밟으면 대화가 남아 있어도 그 자리에서 끝난다.
+   특수 엔딩이 아니라 실패 엔딩으로 이어지는 것도 있다. */
+export function endedByTaboo({
+  taboos,
+}: Pick<GameResultResponse, "taboos">): boolean {
+  return taboos.some((taboo) => taboo.level === "instant");
+}
 
 /* "이 과장의 최애가 진라면으로 바뀌었습니다" */
 export function outcomeText(
-  { endingType, stageId }: Outcome,
+  { endingType, stageId, taboos }: Outcome,
   stage: Pick<Stage, "currentBrand" | "targetBrand">
 ): string {
   const name = CHARACTER_NAMES[stageId];
 
-  switch (endingType) {
-    case "success":
-      return `${name}의 최애가 ${withJosa(stage.targetBrand, "으로/로")} 바뀌었습니다`;
-    case "failure":
-      return `${name}의 최애는 그대로 ${stage.currentBrand}입니다`;
-    case "special":
-      return `${name}의 역린을 밟아 대화가 끝났습니다`;
+  if (endingType === "success") {
+    return `${name}의 최애가 ${withJosa(stage.targetBrand, "으로/로")} 바뀌었습니다`;
   }
+
+  return endingType === "special" || endedByTaboo({ taboos })
+    ? `${name}의 역린을 밟아 대화가 끝났습니다`
+    : `${name}의 최애는 그대로 ${stage.currentBrand}입니다`;
 }
 
 /* 이번 주 순위와 비교한 결과. "AI 추천 순위 25위 진라면이 1위 신라면을 이겼습니다." */
@@ -152,13 +159,12 @@ export function retryTips(
     );
   }
 
-  if (taboos.length > 0) {
-    tips.push(
-      `이번에 밟은 역린 「${taboos.map((taboo) => taboo.title).join("」, 「")}」에 걸리는 말은 피하세요.`
-    );
-  }
+  if (taboos.length === 0) return tips;
 
-  return tips;
+  const avoid = `이번에 밟은 역린 「${taboos.map((taboo) => taboo.title).join("」, 「")}」에 걸리는 말은 피하세요.`;
+
+  /* 역린 때문에 끝난 판에는 그 말부터 한다. */
+  return endedByTaboo(result) ? [avoid, ...tips] : [...tips, avoid];
 }
 
 /* 아직 이기지 못한 다음 상대. 모두 이겼으면 null */

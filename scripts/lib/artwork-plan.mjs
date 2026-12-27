@@ -205,13 +205,13 @@ export const OG_CARDS = [
 
    캐릭터 표정 그림으로 대신 만들어 둔다. file 과 같은 이름의 PNG 를
    assets/images 에 넣으면 그 그림을 쓰므로, 그때 이 목록에서 지운다.
+   지금은 모든 그림이 있어 비어 있다.
+
+     {
+       file: "taboos/stage05_taboo01",
+       color: stageOf(5).color,
+       art: art("5_째려보기", 490, 10, 590, 600, { right: 765 }),
+     }
 ======================================== */
 
-export const STAND_INS = [
-  {
-    /* 게임 수집 시뮬레이터 */
-    file: "taboos/stage05_taboo01",
-    color: stageOf(5).color,
-    art: art("5_째려보기", 490, 10, 590, 600, { right: 765 }),
-  },
-];
+export const STAND_INS = [];

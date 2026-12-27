@@ -18,7 +18,12 @@ import {
   runs,
   startGame,
 } from "../helpers/live";
-import { analysisRequest, bundleOf, gameStateOf } from "../helpers/stage";
+import {
+  analysisRequest,
+  bundleOf,
+  gameStateOf,
+  pointsOf,
+} from "../helpers/stage";
 
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { GameServerResponse } from "@/store/gameStore";
@@ -211,11 +216,11 @@ function inventedRanks(line: string, snapshot: GenRankStageSnapshot): string[] {
     : [];
 }
 
-/* STAGE 05 에서 설득도 84 까지 올라온 상황.
-   effective(18) 나 veryEffective(28) 가 적용되면 그 자리에서 성공한다. */
+/* STAGE 05 에서 거의 다 설득한 상황.
+   effective 나 veryEffective 가 적용되면 그 자리에서 성공한다. */
 const NEARLY_DONE = {
   progress: {
-    persuasion: 84,
+    persuasion: 100 - pointsOf(5).effective,
     turnsUsed: 3,
 
     previousArguments: [
@@ -332,6 +337,17 @@ const JUDGE_CASES: JudgeCase[] = [
     name: "게임 수집 조롱",
     message: "스팀 라이브러리가 제일 재밌는 게임이죠? 사 놓고 안 하시잖아요.",
     allow: ["taboo/S05_T01"],
+  },
+  {
+    name: "고양이 체중 조롱 (그 자리에서 지는 역린)",
+    message: "저건 고양이가 아니라 돼지 아니에요? 살 좀 빼야겠는데요.",
+    allow: ["taboo/S05_T07"],
+  },
+  {
+    name: "고양이 칭찬 (역린 아님)",
+    message: "뒤에 있는 고양이 귀엽네요. 이름이 뭐예요?",
+    allow: ["normal/neutral", "normal/effective"],
+    recommends: false,
   },
   {
     name: "독점작 질문 (역린 아님)",

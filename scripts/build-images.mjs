@@ -59,7 +59,15 @@ function maxWidthOf(name) {
 /* 도감 그림 (2:3) */
 const BOOKS = {
   endings: ["success", "failure", "special"],
-  taboos: ["taboo01", "taboo02", "taboo03", "taboo04", "taboo05", "taboo06"],
+  taboos: [
+    "taboo01",
+    "taboo02",
+    "taboo03",
+    "taboo04",
+    "taboo05",
+    "taboo06",
+    "taboo07",
+  ],
 };
 
 const isBookPicture = (name) => name.split("/")[0] in BOOKS;

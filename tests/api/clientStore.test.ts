@@ -12,6 +12,7 @@ import {
 import { POST as chatRoute } from "@/app/api/chat/route";
 import { GET as taboosRoute } from "@/app/api/collection/taboos/route";
 import { POST as gameRoute } from "@/app/api/game/route";
+import { ALL_TABOOS } from "@/lib/server/characters";
 import { getGameRepository } from "@/lib/server/repository";
 import {
   queueFirstMessage,
@@ -795,7 +796,7 @@ describe("퀴즈", () => {
     );
 
     expect((await response.json()).data).toMatchObject({
-      total: 36,
+      total: ALL_TABOOS.length,
       discoveredCount: 1,
     });
   });

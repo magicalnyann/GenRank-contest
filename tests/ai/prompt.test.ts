@@ -271,6 +271,31 @@ describe("buildEndingPrompt", () => {
     expect(JSON.parse(user).game_state.quiz).toBeNull();
   });
 
+  it("실패로 이어지는 역린도 넘기고, 장면에서는 캐릭터를 이름으로 부르게 한다", () => {
+    const { character } = bundleOf(5);
+    const request = analysisRequest({});
+    const taboo = character.taboos.find((item) => item.id === "S05_T07");
+
+    if (!taboo) throw new Error("S05_T07 이 없습니다.");
+
+    const { system } = buildEndingPrompt({
+      character: toAICharacterStrategy(character),
+      ending: toAIEndingContext(character.strategy.endings.failure),
+      gameContext: request.gameContext,
+      conversationHistory: [],
+      lastPlayerMessage: "고양이가 아니라 돼지인데요?",
+      triggeredTabooId: taboo.id,
+      triggeredTaboo: toAITabooContext(taboo),
+      quizOutcome: null,
+      aiAnswers: [],
+      bestLine: null,
+    });
+
+    expect(system).toContain("종류: failure");
+    expect(system).toContain("결말을 부른 역린: 「내 사랑 뚱냥이」");
+    expect(system).toContain('캐릭터를 가리키는 말은 "콘솔 게이머"만 쓴다');
+  });
+
   it("퀴즈를 치른 판이면 그 결과를 함께 넘긴다", () => {
     const { character } = bundleOf(5);
     const request = analysisRequest({});
