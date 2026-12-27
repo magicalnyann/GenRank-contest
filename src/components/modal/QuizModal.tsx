@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
+import { playSound } from "@/lib/client/sound";
 import { QUIZ_CATEGORY_LABELS } from "@/lib/game/labels";
 import { countOf } from "@/lib/korean";
 
@@ -396,6 +397,11 @@ function Result({
   onContinue: () => void;
 }) {
   const { reward } = result;
+  const isWon = reward.persuasionChange > 0;
+
+  useEffect(() => {
+    playSound(isWon ? "quizWon" : "quizLost");
+  }, [isWon]);
 
   return (
     <>

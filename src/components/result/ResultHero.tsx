@@ -21,7 +21,7 @@ import type { EndingType } from "@/types/taboo";
 /* ========================================
    최애뺏기! - 승패와 엔딩 그림
 
-   바탕은 엔딩 그림의 색을 그대로 잇는다.
+   이긴 판의 바탕은 상대의 색이다.
 ======================================== */
 
 const HEADLINES: Record<EndingType, string> = {
@@ -62,28 +62,29 @@ export default function ResultHero({
       }}
     >
       <div className="mx-auto max-w-5xl lg:grid lg:grid-cols-[400px_minmax(0,1fr)] lg:items-center lg:gap-10 lg:px-6 lg:py-10">
-        <div className="relative">
+        <div className="relative mx-auto max-w-[520px] lg:max-w-none">
+          {/* 휴대폰에서는 얼굴과 손에 든 것이 보이는 위쪽 넷 중 셋만 보여 준다. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={ending.imagePath}
             alt={`${CHARACTER_NAMES[stage.id]}의 ${ENDING_TYPE_LABELS[endingType]} 그림`}
-            width={800}
-            height={1200}
-            className="mx-auto aspect-square w-full max-w-[520px] object-cover object-[50%_46%] lg:aspect-[4/5] lg:rounded-2xl lg:border-4 lg:border-game-black"
+            width={1024}
+            height={1536}
+            className="aspect-[9/10] w-full border-b-4 border-game-black object-cover object-[50%_15%] min-[520px]:border-x-4 lg:aspect-[2/3] lg:rounded-2xl lg:border-4"
           />
 
           <motion.h1
             initial={{ scale: 1.5, opacity: 0, rotate: -6 }}
             animate={{ scale: 1, opacity: 1, rotate: -3 }}
             transition={{ type: "spring", stiffness: 340, damping: 22 }}
-            className="absolute inset-x-0 -bottom-12 text-center text-[60px] font-black leading-none text-white lg:-bottom-9 lg:text-[80px]"
+            className="absolute inset-x-0 -bottom-7 text-center text-[60px] font-black leading-none text-white lg:-bottom-9 lg:text-[80px]"
             style={{ WebkitTextStroke: "14px #100B19" }}
           >
             {HEADLINES[endingType]}
           </motion.h1>
         </div>
 
-        <div className="px-4 pb-7 pt-[68px] lg:p-0">
+        <div className="px-4 pb-7 pt-12 lg:p-0">
           <p className="text-[15px] font-black">
             {stage.isHidden ? "HIDDEN STAGE" : stageLabel(stage.id)} ·{" "}
             {stage.title}

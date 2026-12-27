@@ -1,12 +1,21 @@
 "use client";
 
-import { LockKeyhole } from "lucide-react";
+import { useState } from "react";
 
 import { TabooLevelTag } from "@/components/common/Tags";
 import { useApi } from "@/lib/client/api";
-import { cardNumber } from "@/lib/game/labels";
+import { lockedTabooArt, tabooImagePath } from "@/lib/game/collectionArt";
+import { cardNumber, CHARACTER_NAMES } from "@/lib/game/labels";
 
-import { formatDate, groupByStage, Progress } from "./CollectionParts";
+import {
+  CardDialog,
+  formatDate,
+  FoundCard,
+  groupByStage,
+  GroupTitle,
+  LockedCard,
+  Progress,
+} from "./CollectionParts";
 
 import type {
   TabooCollectionItem,
@@ -17,26 +26,35 @@ import type {
    최애뺏기! - 역린 도감
 ======================================== */
 
-function FoundTaboo({ item }: { item: TabooCollectionItem }) {
+function TabooDialog({
+  item,
+  onClose,
+}: {
+  item: TabooCollectionItem;
+  onClose: () => void;
+}) {
   return (
-    <li className="border-b-[3px] border-game-black py-3">
-      <p className="flex items-center gap-1.5 text-[13px] font-black">
+    <CardDialog
+      title={item.title ?? ""}
+      imagePath={tabooImagePath(item.id)}
+      alt={`${CHARACTER_NAMES[item.stageId]}의 역린 그림`}
+      onClose={onClose}
+    >
+      <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-black">
         {item.level && <TabooLevelTag level={item.level} />}
-        {cardNumber(item.collectionNumber)}
+        {cardNumber(item.collectionNumber)} · {CHARACTER_NAMES[item.stageId]}
       </p>
 
-      <p className="mt-1 text-lg font-black leading-snug">{item.title}</p>
-
-      <p className="mt-0.5 text-[15px] font-bold leading-relaxed">
+      <p className="mt-2 text-base font-bold leading-relaxed">
         {item.description}
       </p>
 
-      <p className="mt-1 text-[13px] font-bold text-game-black/75">
+      <p className="mt-4 border-t-2 border-white/20 pt-3 text-sm font-bold text-white/85">
         {item.discoveredAt !== null &&
           `${formatDate(item.discoveredAt)} 처음 밟음, `}
         모두 {item.triggerCount}번 밟음
       </p>
-    </li>
+    </CardDialog>
   );
 }
 
@@ -49,6 +67,8 @@ export default function TabooCollection({
   const { data, error, isLoading, reload } = useApi<TabooCollectionResponse>(
     "/api/collection/taboos"
   );
+
+  const [opened, setOpened] = useState<TabooCollectionItem | null>(null);
 
   const { items, total, discoveredCount } = data ?? initial;
 
@@ -63,46 +83,32 @@ export default function TabooCollection({
         onRetry={reload}
       />
 
-      {groupByStage(items, (item) => item.discovered).map((group) => {
-        const found = group.items.filter((item) => item.discovered);
-        const hidden = group.items.filter((item) => !item.discovered);
+      {groupByStage(items, (item) => item.discovered).map((group) => (
+        <section key={group.stageId} className="mt-8">
+          <GroupTitle group={group} />
 
-        return (
-          <section key={group.stageId} className="mt-8 px-1">
-            <h2 className="flex items-baseline justify-between gap-3 border-b-4 border-game-black pb-2 text-xl font-black">
-              {group.title}
-              <span className="shrink-0 text-base tabular-nums">
-                {group.foundCount}/{group.items.length}
-              </span>
-            </h2>
-
-            {found.length > 0 && (
-              <ul>
-                {found.map((item) => (
-                  <FoundTaboo key={item.id} item={item} />
-                ))}
-              </ul>
-            )}
-
-            {hidden.length > 0 && (
-              <ul
-                aria-label="아직 밟지 않은 역린"
-                className="flex flex-wrap gap-2 pt-3"
-              >
-                {hidden.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-1 rounded-lg border-[3px] border-game-black bg-game-navy px-2 py-1 text-[13px] font-black tabular-nums text-white"
-                  >
-                    <LockKeyhole aria-hidden="true" size={14} strokeWidth={3} />
+          <ul className="mt-2 grid grid-cols-3 gap-2 md:grid-cols-6">
+            {group.items.map((item) => (
+              <li key={item.id}>
+                {item.discovered ? (
+                  <FoundCard
+                    imagePath={tabooImagePath(item.id)}
+                    title={item.title ?? ""}
+                    tag={item.level && <TabooLevelTag level={item.level} />}
+                    onOpen={() => setOpened(item)}
+                  />
+                ) : (
+                  <LockedCard mosaic={lockedTabooArt(item.id, item.stageId)}>
                     {cardNumber(item.collectionNumber)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
+                  </LockedCard>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {opened && <TabooDialog item={opened} onClose={() => setOpened(null)} />}
     </div>
   );
 }

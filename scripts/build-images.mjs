@@ -6,15 +6,15 @@ import { dirname, join, relative } from "node:path";
 import { ROOT } from "./lib/env.mjs";
 import {
   composeBadge,
-  composeEnding,
   composeHead,
   composeOg,
+  composeStandIn,
 } from "./lib/artwork.mjs";
 import {
-  ENDINGS,
   OG_CARDS,
   OG_DEFAULT,
   STAGES,
+  STAND_INS,
 } from "./lib/artwork-plan.mjs";
 import { composeAppleIcon, composeFavicon, composeIcon } from "./lib/icons.mjs";
 
@@ -28,11 +28,14 @@ import { composeAppleIcon, composeFavicon, composeIcon } from "./lib/icons.mjs";
    public/images   이 스크립트가 만드는 WebP. 손으로 고치지 않는다.
    src/app         브라우저 탭과 홈 화면 아이콘 (favicon.ico, icon.png, apple-icon.png)
 
-   엔딩 일러스트와 SD 캐릭터는 원본이 없으면 캐릭터 표정 그림을 합성해 만든다.
-   직접 그린 그림을 아래 이름으로 넣으면 합성 대신 그 그림을 쓴다.
+   도감 그림은 이름이 정해져 있다. 한 장마다 크게 보는 그림과
+   목록에 늘어놓는 작은 그림(_card)을 만든다.
 
      assets/images/endings/stage01_success.png  (failure, special 도 같다)
-     assets/images/characters/stage01_sd.png
+     assets/images/taboos/stage01_taboo01.png   (역린 ID 가 S01_T01 인 그림)
+
+   원본이 없는 SD 캐릭터(assets/images/characters/stage01_sd.png)와
+   lib/artwork-plan.mjs 의 STAND_INS 에 적은 그림은 캐릭터 표정 그림으로 합성한다.
 ======================================== */
 
 const SOURCE = join(ROOT, "assets", "images");
@@ -49,10 +52,17 @@ function maxWidthOf(name) {
   if (/^ui\//.test(name)) return 1100;
   if (/_sd\.png$/.test(name)) return 384;
   if (/^characters\/stage\dcard/.test(name)) return 1024;
-  if (/^endings\//.test(name)) return 1024;
 
   return null;
 }
+
+/* 도감 그림 (2:3) */
+const BOOKS = {
+  endings: ["success", "failure", "special"],
+  taboos: ["taboo01", "taboo02", "taboo03", "taboo04", "taboo05", "taboo06"],
+};
+
+const isBookPicture = (name) => name.split("/")[0] in BOOKS;
 
 function listPng(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -115,35 +125,124 @@ const PLAN_FILES = ["build-images.mjs", "lib/artwork.mjs", "lib/artwork-plan.mjs
   (name) => join(ROOT, "scripts", name)
 );
 
-const tasks = originals.map((path) => () => {
-  const name = relative(SOURCE, path);
-  const width = maxWidthOf(name);
-
-  return build(join(OUTPUT, name.replace(/\.png$/, ".webp")), [path], (output) =>
-    webp(
-      width
-        ? sharp(path).resize({ width, withoutEnlargement: true })
-        : sharp(path),
-      86
-    ).toFile(output)
-  );
-});
-
 const load = (name) => join(SOURCE, name);
 
-for (const ending of ENDINGS) {
-  const name = `endings/stage0${ending.stageId}_${ending.type}`;
+const tasks = [];
 
-  if (has(`${name}.png`)) continue;
+/* ========================================
+   원본을 줄이기만 하는 그림
+======================================== */
+
+for (const path of originals) {
+  const name = relative(SOURCE, path);
+
+  if (isBookPicture(name)) continue;
+
+  const width = maxWidthOf(name);
 
   tasks.push(() =>
-    build(
-      join(OUTPUT, `${name}.webp`),
-      [load(ending.art.file), ...PLAN_FILES],
-      async (output) => webp(await composeEnding(sharp, ending, load), 84).toFile(output)
+    build(join(OUTPUT, name.replace(/\.png$/, ".webp")), [path], (output) =>
+      webp(
+        width
+          ? sharp(path).resize({ width, withoutEnlargement: true })
+          : sharp(path),
+        86
+      ).toFile(output)
     )
   );
 }
+
+/* ========================================
+   도감 그림
+======================================== */
+
+function bookPictureOf(name) {
+  if (has(`${name}.png`)) {
+    const path = load(`${name}.png`);
+
+    return { inputs: [path], open: async () => sharp(path) };
+  }
+
+  const standIn = STAND_INS.find((item) => item.file === name);
+
+  /* 스테이지마다 역린의 수가 달라 빈자리가 있을 수 있다.
+     꼭 있어야 할 그림이 빠졌는지는 tests/data/assets.test.ts 에서 확인한다. */
+  if (!standIn) return null;
+
+  return {
+    inputs: [load(standIn.art.file), ...PLAN_FILES],
+    open: async () =>
+      sharp(await (await composeStandIn(sharp, standIn, load)).png().toBuffer()),
+  };
+}
+
+/* 모자이크 한 칸 */
+const MOSAIC = { width: 6, height: 9 };
+
+for (const [book, kinds] of Object.entries(BOOKS)) {
+  const pictures = STAGES.flatMap((stage, row) =>
+    kinds.flatMap((kind, column) => {
+      const name = `${book}/stage0${stage.id}_${kind}`;
+      const picture = bookPictureOf(name);
+
+      return picture ? [{ ...picture, name, row, column }] : [];
+    })
+  );
+
+  for (const { name, inputs, open } of pictures) {
+    for (const [suffix, width, quality] of [
+      ["", 1024, 80],
+      ["_card", 400, 78],
+    ]) {
+      tasks.push(() =>
+        build(join(OUTPUT, `${name}${suffix}.webp`), inputs, async (output) =>
+          webp(
+            (await open()).resize({ width, withoutEnlargement: true }),
+            quality
+          ).toFile(output)
+        )
+      );
+    }
+  }
+
+  /* 아직 열지 못한 칸에 까는 모자이크. 색만 보이고 무슨 그림인지는 알 수 없다.
+     한 장에 모아 두고 스테이지는 줄, 그림의 차례는 칸으로 찾는다. */
+  tasks.push(() =>
+    build(
+      join(OUTPUT, book, "locked.webp"),
+      [...pictures.flatMap(({ inputs }) => inputs), PLAN_FILES[0]],
+      async (output) => {
+        const cells = await Promise.all(
+          pictures.map(async ({ open, row, column }) => ({
+            input: await (await open())
+              .resize({ ...MOSAIC, fit: "fill" })
+              .modulate({ saturation: 1.3 })
+              .png()
+              .toBuffer(),
+            left: column * MOSAIC.width,
+            top: row * MOSAIC.height,
+          }))
+        );
+
+        await sharp({
+          create: {
+            width: kinds.length * MOSAIC.width,
+            height: STAGES.length * MOSAIC.height,
+            channels: 3,
+            background: "#17132E",
+          },
+        })
+          .composite(cells)
+          .webp({ lossless: true })
+          .toFile(output);
+      }
+    )
+  );
+}
+
+/* ========================================
+   캐릭터 표정 그림으로 만드는 그림
+======================================== */
 
 for (const stage of STAGES) {
   const name = `characters/stage0${stage.id}_sd`;

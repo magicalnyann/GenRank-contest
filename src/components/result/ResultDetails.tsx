@@ -10,6 +10,7 @@ import { Section } from "@/components/duel/PageParts";
 import { QuestionSource, RuleNote } from "@/components/duel/SourceLine";
 import SpeechBubble from "@/components/duel/SpeechBubble";
 import { useApi } from "@/lib/client/api";
+import { cardImagePath, tabooImagePath } from "@/lib/game/collectionArt";
 import {
   CHARACTER_NAMES,
   formatDuration,
@@ -381,19 +382,34 @@ export function Findings({ result }: Pick<Props, "result">) {
         ))}
 
         {taboos.map((taboo) => (
-          <li key={taboo.id} className="border-b-[3px] border-game-black py-3">
-            <p className="flex items-center gap-1.5 text-[13px] font-black">
-              역린 <TabooLevelTag level={taboo.level} />
-              {taboo.isNew && <NewTag>처음 발견</NewTag>}
-            </p>
+          <li
+            key={taboo.id}
+            className="flex gap-3 border-b-[3px] border-game-black py-3"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={cardImagePath(tabooImagePath(taboo.id))}
+              alt=""
+              width={400}
+              height={600}
+              loading="lazy"
+              className="aspect-[2/3] w-24 shrink-0 self-start rounded-lg border-[3px] border-game-black object-cover"
+            />
 
-            <p className="mt-1 text-lg font-black leading-snug">
-              {taboo.title}
-            </p>
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-black">
+                역린 <TabooLevelTag level={taboo.level} />
+                {taboo.isNew && <NewTag>처음 발견</NewTag>}
+              </p>
 
-            <p className="mt-0.5 text-[15px] font-bold leading-relaxed">
-              {taboo.description}
-            </p>
+              <p className="mt-1 text-lg font-black leading-snug">
+                {taboo.title}
+              </p>
+
+              <p className="mt-0.5 text-[15px] font-bold leading-relaxed">
+                {taboo.description}
+              </p>
+            </div>
           </li>
         ))}
 

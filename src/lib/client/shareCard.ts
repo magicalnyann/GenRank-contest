@@ -170,16 +170,13 @@ export async function drawShareCard(result: GameResultResponse): Promise<Blob> {
   /* 웹 글꼴을 아직 받지 않았다면 받은 다음에 그린다. 받지 못하면 기기의 글꼴로 그린다. */
   await document.fonts.load(font(72), "최애뺏기").catch(() => []);
 
-  /* 엔딩 일러스트. 폭을 채우고 위아래를 자른다. */
-  const scale = SHARE_WIDTH / art.naturalWidth;
-  const artHeight = art.naturalHeight * scale;
-
+  /* 엔딩 일러스트. 얼굴이 위쪽에 있으므로 위에서부터 채우고 아래를 자른다. */
   context.drawImage(
     art,
     0,
-    Math.min(0, -(artHeight - SHARE_HEIGHT) * 0.5),
+    0,
     SHARE_WIDTH,
-    artHeight
+    (art.naturalHeight / art.naturalWidth) * SHARE_WIDTH
   );
 
   /* 로고 */

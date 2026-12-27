@@ -21,7 +21,6 @@ export const STAGES = [
     title: "라면 하나만큼은",
     versus: ["신라면", "진라면"],
     color: "#FF8126",
-    icon: "soup",
     face: art("1_메인", 474, 0, 480, 425),
     portrait: art("1_메인", 480, 0, 860, 420),
   },
@@ -31,7 +30,6 @@ export const STAGES = [
     title: "바이럴 검거반",
     versus: ["BBQ", "페리카나"],
     color: "#FFC21A",
-    icon: "drumstick",
     face: art("2_메인", 545, 0, 500, 500, { left: 322 }),
     portrait: art("2_메인", 480, 0, 760, 500),
   },
@@ -41,7 +39,6 @@ export const STAGES = [
     title: "매운맛이 필요해",
     versus: ["엽기떡볶이", "감탄떡볶이"],
     color: "#FF4B5C",
-    icon: "flame",
     face: art("3_메인", 435, 0, 480, 440),
     portrait: art("3_메인", 440, 0, 540, 420),
   },
@@ -51,7 +48,6 @@ export const STAGES = [
     title: "가방의 품격",
     versus: ["샤넬", "롱샴"],
     color: "#FF8AC4",
-    icon: "handbag",
     face: art("4_메인", 520, 0, 470, 460),
     portrait: art("4_메인", 560, 0, 540, 460),
   },
@@ -61,7 +57,6 @@ export const STAGES = [
     title: "방구석 콘솔 전쟁",
     versus: ["PS5", "Xbox Series X"],
     color: "#2ED47A",
-    icon: "gamepad-2",
     face: art("5_비웃음", 480, 10, 530, 590),
     portrait: art("5_비웃음", 520, 10, 570, 600),
   },
@@ -71,7 +66,6 @@ export const STAGES = [
     title: "사과교 탈퇴 프로젝트",
     versus: ["아이폰", "갤럭시"],
     color: "#4DA6FF",
-    icon: "smartphone",
     face: art("6_메인", 480, 0, 500, 430),
     portrait: art("6_메인", 480, 0, 780, 460),
   },
@@ -80,7 +74,6 @@ export const STAGES = [
     id: 7,
     og: false,
     color: "#E8B100",
-    icon: "baseball",
     face: art("7_의심", 392, 100, 520, 540, { right: 612 }),
   },
 ];
@@ -97,6 +90,7 @@ export const OG_DEFAULT = { file: "default", color: "#FFDF00" };
      kicker  왼쪽 위 이름표
      title   큰 글자. 한 줄에 하나씩
      labels  제목 아래의 설명
+     fan     인물 대신 펼쳐 놓는 도감 그림 세 장
 ======================================== */
 
 const stageOf = (id) => STAGES[id - 1];
@@ -186,7 +180,7 @@ const MENU_CARDS = [
     title: ["엔딩 도감"],
     labels: ["설득이 끝나면 한 장씩 모입니다"],
     color: "#FF8AC4",
-    portrait: art("1_함락", 500, 0, 960, 420),
+    fan: ["endings/stage01_failure", "endings/stage06_success", "endings/stage02_success"],
   },
   {
     file: "taboos",
@@ -194,7 +188,7 @@ const MENU_CARDS = [
     title: ["역린 도감"],
     labels: ["밟아 본 역린만 기록됩니다"],
     color: "#FF4B5C",
-    portrait: art("1_분노", 480, 0, 790, 460),
+    fan: ["taboos/stage04_taboo02", "taboos/stage06_taboo03", "taboos/stage01_taboo01"],
   },
 ];
 
@@ -206,39 +200,18 @@ export const OG_CARDS = [
   ...MENU_CARDS,
 ];
 
-/* 엔딩마다 쓰는 표정과 배경에 뿌리는 그림 */
-export const ENDINGS = [
-  [1, "success", art("1_함락", 500, 0, 960, 420), "soup"],
-  [1, "failure", art("1_미소", 480, 0, 860, 420), "soup"],
-  [1, "special", art("1_분노", 480, 0, 790, 460), "megaphone"],
+/* ========================================
+   아직 그림을 받지 못한 자리
 
-  [2, "success", art("2_함락", 500, 0, 750, 560), "drumstick"],
-  [2, "failure", art("2_의심", 480, 0, 720, 570), "drumstick"],
-  [2, "special", art("2_당황", 500, 0, 740, 590), "user-x"],
+   캐릭터 표정 그림으로 대신 만들어 둔다. file 과 같은 이름의 PNG 를
+   assets/images 에 넣으면 그 그림을 쓰므로, 그때 이 목록에서 지운다.
+======================================== */
 
-  [3, "success", art("3_함락", 440, 0, 540, 430), "flame"],
-  [3, "failure", art("3_의심", 430, 0, 540, 420), "flame"],
-  [3, "special", art("3_분노", 420, 90, 560, 480), "phone-call"],
-
-  [4, "success", art("4_함락", 540, 0, 540, 420), "handbag"],
-  [4, "failure", art("4_의심", 540, 0, 540, 420), "handbag"],
-  [4, "special", art("4_분노", 560, 0, 620, 620), "gavel"],
-
-  [5, "success", art("5_함락", 480, 10, 690, 600), "gamepad-2"],
-  [5, "failure", art("5_비웃음", 500, 10, 570, 600), "gamepad-2"],
-  [5, "special", art("5_분노", 510, 10, 560, 600), "swords"],
-
-  [6, "success", art("6_함락", 500, 0, 700, 420), "smartphone"],
-  [6, "failure", art("6_미소", 470, 0, 780, 460), "smartphone"],
-  [6, "special", art("6_분노", 440, 0, 880, 620), "presentation"],
-
-  [7, "success", art("7_함락", 480, 0, 720, 760), "baseball"],
-  [7, "failure", art("7_의심", 480, 0, 640, 760), "baseball"],
-  [7, "special", art("7_분노", 480, 0, 640, 760), "rotate-ccw-clock"],
-].map(([stageId, type, picture, icon]) => ({
-  stageId,
-  type,
-  icon,
-  art: picture,
-  color: STAGES[stageId - 1].color,
-}));
+export const STAND_INS = [
+  {
+    /* 게임 수집 시뮬레이터 */
+    file: "taboos/stage05_taboo01",
+    color: stageOf(5).color,
+    art: art("5_째려보기", 490, 10, 590, 600, { right: 765 }),
+  },
+];

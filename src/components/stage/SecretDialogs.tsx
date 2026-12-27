@@ -5,6 +5,7 @@ import { LockOpen, Star } from "lucide-react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
 import GameDialog from "@/components/common/GameDialog";
+import { playSound } from "@/lib/client/sound";
 
 /* ========================================
    최애뺏기! - 히든 스테이지를 여는 두 팝업
@@ -93,6 +94,10 @@ export function SecretCodeDialog({
 
 /* 히든 스테이지가 열렸을 때 */
 export function UnlockedDialog({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    playSound("unlock");
+  }, []);
+
   return (
     <GameDialog title="히든 스테이지가 열렸습니다" onClose={onClose}>
       <div className="mt-3 rounded-2xl border-4 border-game-black bg-[#E8B100] px-4 py-5 text-center text-game-black">

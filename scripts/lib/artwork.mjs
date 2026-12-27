@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { ROOT } from "./env.mjs";
 
 /* ========================================
-   캐릭터 표정 그림으로 엔딩 일러스트, SD 캐릭터, 링크 미리보기 합성하기
+   캐릭터 표정 그림으로 SD 캐릭터, 링크 미리보기, 임시 그림 합성하기
 
    배경과 장식은 SVG 로 그리고, 캐릭터는 틀 위로 튀어나오게 얹는다.
 ======================================== */
@@ -51,35 +51,11 @@ function seeded(seed) {
 const require = createRequire(join(ROOT, "package.json"));
 
 const ICONS = {
-  soup: { accent: [0, 1, 4, 2, 5], body: [3] },
-  drumstick: { body: [1, 0] },
-  flame: { body: [0] },
-  handbag: { accent: [1], body: [0] },
   "gamepad-2": { body: [4], detail: [0, 1, 2, 3] },
-  smartphone: { body: [0], detail: [1] },
-  megaphone: { body: [1, 0], detail: [2] },
-  "user-x": { body: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2z", 1], accent: [2, 3] },
-  "phone-call": { accent: [0, 1], body: [2] },
-  gavel: { body: [0, "M8.5 7.5l5-5 8 8-5 5z"], accent: [1, 3] },
-  swords: { body: [1, 2], accent: [0, 3, 4, 5, 6, 7] },
-  presentation: { accent: [2, 0], body: ["M3 3h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"] },
-  "rotate-ccw-clock": {
-    body: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z"],
-    detail: [2],
-    accent: [1],
-  },
-  heart: { body: [0] },
-  "heart-crack": { body: [1], detail: [0] },
   zap: { body: [0] },
-  baseball: {
-    body: ["M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0z"],
-    detail: ["M5.6 5.2a10 10 0 0 1 0 13.6", "M18.4 5.2a10 10 0 0 0 0 13.6"],
-  },
 };
 
 async function iconNodes(name) {
-  if (name === "baseball") return [];
-
   const dir = join(require.resolve("lucide-react/package.json"), "..");
   const file = join(dir, "dist", "esm", "icons", `${name}.mjs`);
   const { __iconData } = await import(pathToFileURL(file).href);
@@ -157,26 +133,6 @@ function focusLines({ width, height, x, y, inner, color, count, random }) {
 
 const dots = (id, size, radius, color) =>
   `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="${size / 2}" cy="${size / 2}" r="${radius}" fill="${color}"/></pattern>`;
-
-function confetti({ width, height, count, random, colors }) {
-  return Array.from({ length: count }, () => {
-    const x = Math.round(random() * width);
-    const y = Math.round(random() * height);
-    const size = 12 + random() * 18;
-    const color = colors[Math.floor(random() * colors.length)];
-    const turn = Math.round(random() * 360);
-    const kind = random();
-
-    const shape =
-      kind < 0.5
-        ? `<rect x="${-size / 2}" y="${-size / 3.4}" width="${size}" height="${size / 1.7}"/>`
-        : kind < 0.8
-          ? `<circle r="${size / 2.6}"/>`
-          : `<polygon points="0,${-size / 1.7} ${size / 1.9},${size / 2.4} ${-size / 1.9},${size / 2.4}"/>`;
-
-    return `<g transform="translate(${x} ${y}) rotate(${turn})" fill="${color}" stroke="${INK}" stroke-width="3" stroke-linejoin="round">${shape}</g>`;
-  }).join("");
-}
 
 /* ========================================
    캐릭터 얹기
@@ -309,14 +265,8 @@ async function popOut(sharp, path, options) {
 }
 
 /* ========================================
-   엔딩 일러스트 (800 × 1200)
+   아직 받지 못한 그림을 대신하는 임시 그림 (800 × 1200)
 ======================================== */
-
-const EMBLEMS = {
-  success: { icon: "heart", fill: "#FF2E6E", back: "#FFFFFF" },
-  failure: { icon: "heart-crack", fill: "#7C8DB5", back: "#1D2440" },
-  special: { icon: "zap", fill: "#FFDF00", back: INK },
-};
 
 /* 배경에 뿌리는 아이콘 자리. 가운데 캐릭터를 가리지 않는다. */
 const ICON_SPOTS = [
@@ -329,93 +279,11 @@ const ICON_SPOTS = [
   [400, 66, 70, 8],
 ];
 
-async function endingBackground(sharp, ending, { W, H, random, load }) {
-  const { type, color, icon } = ending;
-
-  const icons = (options) =>
-    Promise.all(
-      ICON_SPOTS.map(([x, y, size, rotate]) =>
-        sticker(icon, { x, y, size, rotate, ...options })
-      )
-    ).then((list) => list.join(""));
-
-  if (type === "success") {
-    return [
-      {
-        input: svg(
-          W,
-          H,
-          `<rect width="${W}" height="${H}" fill="${color}"/>
-           ${rays({ x: 400, y: 560, count: 22, radius: 1100, color: "#FFFFFF", opacity: 0.3 })}
-           <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.35"/>
-           ${confetti({ width: W, height: H, count: 46, random, colors: ["#FFFFFF", "#FFDF00", "#00E5FF", "#FF2E88", "#67FFBB"] })}
-           ${await icons({ fill: "#FFFFFF" })}`,
-          dots("dot", 26, 7, "#FFFFFF")
-        ),
-      },
-    ];
-  }
-
-  if (type === "failure") {
-    /* 스테이지 배경을 흐리고 어둡게. 벽의 그림이나 간판이 알아보이지 않는다. */
-    const photo = await sharp(load(`backgrounds/stage0${ending.stageId}.png`))
-      .extract({ left: 0, top: 520, width: 760, height: 1140 })
-      .resize(W, H)
-      .blur(26)
-      .modulate({ saturation: 0.35, brightness: 0.62 })
-      .toBuffer();
-
-    const rain = Array.from({ length: 70 }, () => {
-      const x = random() * (W + 300) - 100;
-      const y = random() * H;
-      const length = 60 + random() * 130;
-
-      return `<line x1="${x}" y1="${y}" x2="${x - length * 0.32}" y2="${y + length}" stroke="#CFE0FF" stroke-width="${2 + random() * 3}" stroke-linecap="round" opacity="${0.16 + random() * 0.24}"/>`;
-    }).join("");
-
-    return [
-      { input: photo },
-      {
-        input: svg(
-          W,
-          H,
-          `<rect width="${W}" height="${H}" fill="#161C38" opacity="0.8"/>
-           <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.16"/>
-           ${await icons({ fill: "#5B6688", opacity: 0.55 })}
-           ${rain}`,
-          dots("dot", 22, 5, "#9FB4E8")
-        ),
-      },
-    ];
-  }
-
-  return [
-    {
-      input: svg(
-        W,
-        H,
-        `<rect width="${W}" height="${H}" fill="#DC004C"/>
-         <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.3"/>
-         ${focusLines({ width: W, height: H, x: 400, y: 540, inner: 330, color: "#FFDF00", count: 64, random })}
-         ${focusLines({ width: W, height: H, x: 400, y: 540, inner: 420, color: INK, count: 58, random })}
-         ${await icons({ fill: color })}`,
-        dots("dot", 24, 7, "#FF7AB8")
-      ),
-    },
-  ];
-}
-
-const PANEL_FILL = {
-  success: { fill: "#FFF6C2", dot: "#FFC400", border: "#FFFFFF" },
-  failure: { fill: "#5D6C9A", dot: "#24305A", border: "#C9D4F2" },
-  special: { fill: "#FFB21A", dot: "#E02A00", border: "#FFDF00" },
-};
-
-export async function composeEnding(sharp, ending, load) {
+export async function composeStandIn(sharp, { color, art }, load) {
   const W = 800;
   const H = 1200;
-  const random = seeded(ending.stageId * 10 + ending.type.length);
-  const { view } = ending.art;
+  const random = seeded(57);
+  const { view } = art;
 
   /* 살짝 기울어진 틀 */
   const panel = [
@@ -425,27 +293,37 @@ export async function composeEnding(sharp, ending, load) {
     [44, 928],
   ];
 
-  const bottomY = 935;
-  const headRoom = 750;
-  const scale = Math.min(
-    headRoom / (view.bottom - view.top),
-    640 / view.head
+  const icons = await Promise.all(
+    ICON_SPOTS.map(([x, y, size, rotate]) =>
+      sticker("gamepad-2", { x, y, size, rotate, fill: color })
+    )
   );
 
-  const style = PANEL_FILL[ending.type];
-  const emblem = EMBLEMS[ending.type];
+  const lines = (options) =>
+    focusLines({ width: W, height: H, x: 400, y: 540, random, ...options });
+
+  const background = svg(
+    W,
+    H,
+    `<rect width="${W}" height="${H}" fill="#DC004C"/>
+     <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.3"/>
+     ${lines({ inner: 330, color: "#FFDF00", count: 64 })}
+     ${lines({ inner: 420, color: INK, count: 58 })}
+     ${icons.join("")}`,
+    dots("dot", 24, 7, "#FF7AB8")
+  );
 
   const frame = svg(
     W,
     H,
     `<polygon points="${points(panel.map(([x, y]) => [x + 14, y + 16]))}" fill="${INK}"/>
-     <polygon points="${points(panel)}" fill="${style.fill}"/>
+     <polygon points="${points(panel)}" fill="#FFB21A"/>
      <polygon points="${points(panel)}" fill="url(#dot)" opacity="0.4"/>
      <clipPath id="in"><polygon points="${points(panel)}"/></clipPath>
-     <g clip-path="url(#in)">${rays({ x: 400, y: 640, count: 18, radius: 700, color: "#FFFFFF", opacity: ending.type === "failure" ? 0.08 : 0.38 })}</g>
+     <g clip-path="url(#in)">${rays({ x: 400, y: 640, count: 18, radius: 700, color: "#FFFFFF", opacity: 0.38 })}</g>
      <polygon points="${points(panel)}" fill="none" stroke="${INK}" stroke-width="30" stroke-linejoin="round"/>
-     <polygon points="${points(panel)}" fill="none" stroke="${style.border}" stroke-width="16" stroke-linejoin="round"/>`,
-    dots("dot", 20, 5, style.dot)
+     <polygon points="${points(panel)}" fill="none" stroke="#FFDF00" stroke-width="16" stroke-linejoin="round"/>`,
+    dots("dot", 20, 5, "#E02A00")
   );
 
   /* 캐릭터 위로 다시 그리는 틀의 양옆과 아래. 위쪽 테두리 바로 아래에서 시작한다. */
@@ -459,11 +337,11 @@ export async function composeEnding(sharp, ending, load) {
     W,
     H,
     `<polyline points="${points(edge)}" fill="none" stroke="${INK}" stroke-width="30" stroke-linejoin="round"/>
-     <polyline points="${points(edge)}" fill="none" stroke="${style.border}" stroke-width="16" stroke-linejoin="round"/>
+     <polyline points="${points(edge)}" fill="none" stroke="#FFDF00" stroke-width="16" stroke-linejoin="round"/>
      <circle cx="406" cy="926" r="82" fill="${INK}"/>
-     <circle cx="400" cy="918" r="78" fill="${emblem.back}" stroke="${INK}" stroke-width="10"/>
-     <circle cx="400" cy="918" r="64" fill="none" stroke="${emblem.fill}" stroke-width="6"/>
-     ${await sticker(emblem.icon, { x: 400, y: 922, size: 84, fill: emblem.fill })}`
+     <circle cx="400" cy="918" r="78" fill="${INK}" stroke="${INK}" stroke-width="10"/>
+     <circle cx="400" cy="918" r="64" fill="none" stroke="#FFDF00" stroke-width="6"/>
+     ${await sticker("zap", { x: 400, y: 922, size: 84, fill: "#FFDF00" })}`
   );
 
   const mask = `<polygon points="${points(panel)}" fill="#fff"/><polygon points="${points(
@@ -471,17 +349,17 @@ export async function composeEnding(sharp, ending, load) {
   )}" fill="#fff"/>`;
 
   return sharp({ create: { width: W, height: H, channels: 3, background: INK } }).composite([
-    ...(await endingBackground(sharp, ending, { W, H, random, load })),
+    { input: background },
     { input: frame },
-    ...(await popOut(sharp, load(ending.art.file), {
+    ...(await popOut(sharp, load(art.file), {
       view,
       width: W,
       height: H,
-      bottomY,
-      scale,
+      bottomY: 935,
+      scale: Math.min(750 / (view.bottom - view.top), 640 / view.head),
       centerX: 400,
       mask,
-      glitch: ending.type === "special",
+      glitch: true,
     })),
     { input: border },
   ]);
@@ -622,6 +500,44 @@ const posterOf = (sharp, load, { height }) =>
     .resize({ height })
     .toBuffer();
 
+/* 도감 그림 한 장을 카드처럼 테두리를 두르고 기울인다. 가운데가 (x, y) */
+async function tiltedCard(sharp, path, { x, y, width, rotate }) {
+  const height = width * 1.5;
+
+  const card = await sharp(path)
+    .resize(width, height)
+    .composite([
+      {
+        input: svg(width, height, `<rect width="${width}" height="${height}" rx="20" fill="#fff"/>`),
+        blend: "dest-in",
+      },
+    ])
+    .extend({ top: 16, bottom: 16, left: 16, right: 16, background: "#00000000" })
+    .composite([
+      {
+        input: svg(
+          width + 32,
+          height + 32,
+          `<rect x="13" y="13" width="${width + 6}" height="${height + 6}" rx="24" fill="none" stroke="${INK}" stroke-width="26"/>
+           <rect x="13" y="13" width="${width + 6}" height="${height + 6}" rx="24" fill="none" stroke="#FFFFFF" stroke-width="12"/>`
+        ),
+      },
+    ])
+    .png()
+    .toBuffer();
+
+  const { data, info } = await sharp(card)
+    .rotate(rotate, { background: "#00000000" })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+
+  return {
+    input: data,
+    left: Math.round(x - info.width / 2),
+    top: Math.round(y - info.height / 2),
+  };
+}
+
 const logoOf = (sharp, load, width) =>
   sharp(load("ui/main_title.png"))
     .trim()
@@ -686,6 +602,21 @@ export async function composeOg(sharp, card, load) {
   ]);
 
   const picture = async () => {
+    /* 도감은 모인 그림 세 장을 틀 없이 펼친다. 가운데 장이 맨 위에 온다. */
+    if (card.fan) {
+      const spots = [
+        { x: 768, y: 338, width: 250, rotate: -11 },
+        { x: 1070, y: 338, width: 250, rotate: 11 },
+        { x: 920, y: 318, width: 312, rotate: -1 },
+      ];
+
+      return Promise.all(
+        spots.map((spot, index) =>
+          tiltedCard(sharp, load(`${card.fan[index]}.png`), spot)
+        )
+      );
+    }
+
     /* 인물이 정해지지 않은 화면은 포스터를 틀 안에 넣는다. */
     if (!card.portrait) {
       const poster = await sharp(load("backgrounds/main.png"))
@@ -752,28 +683,35 @@ export async function composeOg(sharp, card, load) {
         )
         .join("");
 
+  /* 그림을 담는 틀. 앞쪽 테두리는 그림 위에 다시 그린다. */
+  const frameBack = svg(
+    W,
+    H,
+    `<polygon points="${points(panel.map(([x, y]) => [x + 12, y + 14]))}" fill="${INK}"/>
+     <polygon points="${points(panel)}" fill="#FFF6C2"/>
+     <polygon points="${points(panel)}" fill="url(#dot)" opacity="0.5"/>
+     <polygon points="${points(panel)}" fill="none" stroke="${INK}" stroke-width="26" stroke-linejoin="round"/>
+     <polygon points="${points(panel)}" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="round"/>`,
+    dots("dot", 20, 5, "#FFC400")
+  );
+
+  const frameFront = svg(
+    W,
+    H,
+    `<polyline points="${edge}" fill="none" stroke="${INK}" stroke-width="26" stroke-linejoin="round"/>
+     <polyline points="${edge}" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="round"/>`
+  );
+
   return paper().composite([
     { input: base },
-    {
-      input: svg(
-        W,
-        H,
-        `<polygon points="${points(panel.map(([x, y]) => [x + 12, y + 14]))}" fill="${INK}"/>
-         <polygon points="${points(panel)}" fill="#FFF6C2"/>
-         <polygon points="${points(panel)}" fill="url(#dot)" opacity="0.5"/>
-         <polygon points="${points(panel)}" fill="none" stroke="${INK}" stroke-width="26" stroke-linejoin="round"/>
-         <polygon points="${points(panel)}" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="round"/>`,
-        dots("dot", 20, 5, "#FFC400")
-      ),
-    },
+    ...(card.fan ? [] : [{ input: frameBack }]),
     ...(await picture()),
+    ...(card.fan ? [] : [{ input: frameFront }]),
     {
       input: svg(
         W,
         H,
-        `<polyline points="${edge}" fill="none" stroke="${INK}" stroke-width="26" stroke-linejoin="round"/>
-         <polyline points="${edge}" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="round"/>
-         ${label(card.kicker, { x: 56, y: 58, size: 34, fill: "#FFDF00" })}
+        `${label(card.kicker, { x: 56, y: 58, size: 34, fill: "#FFDF00" })}
          ${lines.map((line, index) => title(line, { x: 58, y: firstY + lineHeight * index, size })).join("")}
          ${details}
          ${title("최애뺏기!", { x: 58, y: 588, size: 46, fill: "#FFDF00" })}

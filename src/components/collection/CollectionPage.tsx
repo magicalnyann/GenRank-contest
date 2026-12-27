@@ -37,10 +37,10 @@ export default function CollectionPage({
       <SiteNav />
 
       <header
-        className="comic-rays border-b-4 border-game-black px-4 py-7"
+        className="comic-rays border-b-4 border-game-black py-7"
         style={{ backgroundColor: color }}
       >
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-3xl px-4">
           <h1 className="text-[32px] font-black leading-tight lg:text-5xl">
             {title}
           </h1>

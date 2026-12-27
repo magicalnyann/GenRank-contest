@@ -4,11 +4,18 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { stages } from "@/data/stages";
+import { SOUND_PATHS } from "@/lib/client/sound";
 import {
   getCharacterImagePath,
   getCharacterImagePaths,
   getVoicePath,
 } from "@/lib/game/characterFiles";
+import {
+  cardImagePath,
+  lockedEndingArt,
+  lockedTabooArt,
+  tabooImagePath,
+} from "@/lib/game/collectionArt";
 import { getStageBundle } from "@/lib/server/characters";
 import { DEFAULT_VOICE_MAP, type GameEmotion } from "@/store/gameStore";
 
@@ -31,6 +38,13 @@ describe("그림과 소리 파일", () => {
     (stageId, stage) => {
       const bundle = getStageBundle(stageId)!;
 
+      const endings = Object.values(bundle.character.strategy.endings);
+
+      const pictures = [
+        ...endings.map((ending) => ending.imagePath),
+        ...bundle.character.taboos.map((taboo) => tabooImagePath(taboo.id)),
+      ];
+
       expect(
         missing([
           stage.characterImage,
@@ -41,13 +55,41 @@ describe("그림과 소리 파일", () => {
           ...EMOTIONS.map((emotion) =>
             getVoicePath(stageId, DEFAULT_VOICE_MAP[emotion])
           ),
-          ...Object.values(bundle.character.strategy.endings).flatMap(
-            (ending) => [ending.imagePath, ending.bgmPath]
-          ),
+          ...pictures,
+          ...pictures.map(cardImagePath),
+          ...endings.map((ending) => ending.bgmPath),
         ])
       ).toEqual([]);
     }
   );
+
+  it("도감의 모자이크와 효과음, 퀴즈 음악이 있다", () => {
+    expect(SOUND_PATHS.length).toBeGreaterThan(0);
+
+    expect(
+      missing([
+        "/images/endings/locked.webp",
+        "/images/taboos/locked.webp",
+        "/audio/bgm/quiz.mp3",
+        ...SOUND_PATHS,
+      ])
+    ).toEqual([]);
+  });
+
+  it("역린 ID 로 그림 파일을 찾는다", () => {
+    expect(tabooImagePath("S05_T06")).toBe(
+      "/images/taboos/stage05_taboo06.webp"
+    );
+    expect(cardImagePath(tabooImagePath("S01_T02"))).toBe(
+      "/images/taboos/stage01_taboo02_card.webp"
+    );
+  });
+
+  it("모자이크에서 제 그림의 자리를 가리킨다", () => {
+    expect(lockedEndingArt(1, "success").backgroundPosition).toBe("0% 0%");
+    expect(lockedEndingArt(4, "failure").backgroundPosition).toBe("50% 50%");
+    expect(lockedTabooArt("S07_T06", 7).backgroundPosition).toBe("100% 100%");
+  });
 
   it("미리 받아 두는 그림에 모든 표정이 들어 있다", () => {
     for (const stage of stages) {

@@ -21,7 +21,7 @@ import { ClueToast, ClueTracker } from "@/components/game/ClueTracker";
 import TabooAlert from "@/components/game/TabooAlert";
 import TypedText from "@/components/game/TypedText";
 import QuizModal from "@/components/modal/QuizModal";
-import { playSound, useBgm } from "@/lib/client/sound";
+import { playSound, preloadSounds, useBgm } from "@/lib/client/sound";
 import { useVoice } from "@/lib/client/voice";
 import {
   getCharacterImagePath,
@@ -73,6 +73,17 @@ const PROOF_HINT_FROM = 75;
 
 const EXPIRED_NOTICE =
   "지난 판은 60분이 지나 끝났습니다. 새 판으로 시작합니다.";
+
+/* 방금 한 말로 설득력이 오르내린 소리.
+   역린, 퀴즈, 승패는 저마다 소리가 따로 있다. */
+function playChange() {
+  const { error, gameStatus, triggeredTaboo, persuasionChange } =
+    useGameStore.getState();
+
+  if (error || gameStatus !== "playing" || triggeredTaboo) return;
+
+  if (persuasionChange !== 0) playSound(persuasionChange > 0 ? "up" : "down");
+}
 
 export default function PlayScreen({
   stage,
@@ -210,7 +221,9 @@ export default function PlayScreen({
      소리
   ======================================== */
 
-  useBgm(`/audio/bgm/st${stageId}bgm.mp3`, { volume: 0.3 });
+  useBgm(isQuiz ? "/audio/bgm/quiz.mp3" : `/audio/bgm/st${stageId}bgm.mp3`, {
+    volume: 0.3,
+  });
 
   useVoice(
     view.voice && !game.isSessionExpired && !game.isRestoring
@@ -218,6 +231,14 @@ export default function PlayScreen({
       : null,
     lineKey
   );
+
+  useEffect(() => {
+    if (hasSession) preloadSounds(["up", "down", "taboo"]);
+  }, [hasSession]);
+
+  useEffect(() => {
+    if (isQuiz) preloadSounds(["quizWon", "quizLost"]);
+  }, [isQuiz]);
 
   /* 승패가 정해졌을 때. 특수 엔딩은 역린 발동 소리로 대신한다. */
   useEffect(() => {
@@ -286,7 +307,10 @@ export default function PlayScreen({
     setNotice(null);
     setOutgoing({ text, allyId });
 
-    if (await ensureSession(stageId)) await sendMessage(text, allyId);
+    if (await ensureSession(stageId)) {
+      await sendMessage(text, allyId);
+      playChange();
+    }
 
     const { error, gameStatus } = useGameStore.getState();
 
@@ -328,6 +352,7 @@ export default function PlayScreen({
 
     if (game.pendingMessage) {
       await retryMessage();
+      playChange();
 
       if (!useGameStore.getState().error) {
         setMessage("");

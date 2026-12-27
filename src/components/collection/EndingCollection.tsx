@@ -1,18 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Award, LockKeyhole } from "lucide-react";
+import { Award } from "lucide-react";
 
-import GameDialog from "@/components/common/GameDialog";
 import { EndingTypeTag } from "@/components/common/Tags";
 import { useApi } from "@/lib/client/api";
+import { lockedEndingArt } from "@/lib/game/collectionArt";
 import {
   cardNumber,
   CHARACTER_NAMES,
   ENDING_TYPE_LABELS,
 } from "@/lib/game/labels";
 
-import { formatDate, groupByStage, Progress } from "./CollectionParts";
+import {
+  CardDialog,
+  formatDate,
+  FoundCard,
+  groupByStage,
+  GroupTitle,
+  LockedCard,
+  Progress,
+} from "./CollectionParts";
 
 import type {
   EndingCollectionItem,
@@ -31,58 +39,6 @@ const HOW_TO_OPEN: Record<EndingType, string> = {
   special: "즉사 역린을 밟으면 열림",
 };
 
-const CARD =
-  "relative aspect-[2/3] w-full overflow-hidden rounded-xl border-4 border-game-black";
-
-function LockedCard({ item }: { item: EndingCollectionItem }) {
-  return (
-    <div
-      className={`${CARD} flex flex-col items-center justify-between bg-game-navy px-1.5 pb-3 pt-2 text-center text-white`}
-    >
-      <EndingTypeTag type={item.type} />
-
-      <LockKeyhole aria-hidden="true" size={32} strokeWidth={2.5} />
-
-      <p className="text-[13px] font-black leading-tight">
-        {HOW_TO_OPEN[item.type]}
-      </p>
-    </div>
-  );
-}
-
-function OpenedCard({
-  item,
-  onOpen,
-}: {
-  item: EndingCollectionItem;
-  onOpen: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={`${item.title} 자세히 보기`}
-      onClick={onOpen}
-      className={`game-button block ${CARD}`}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={item.imagePath ?? ""}
-        alt=""
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-
-      <span className="absolute left-1.5 top-1.5">
-        <EndingTypeTag type={item.type} />
-      </span>
-
-      <span className="absolute inset-x-0 bottom-0 flex min-h-[28%] items-center justify-center border-t-[3px] border-game-black bg-white px-1.5 py-1 text-center text-[13px] font-black leading-tight text-game-black">
-        {item.title}
-      </span>
-    </button>
-  );
-}
-
 function EndingDialog({
   item,
   onClose,
@@ -91,16 +47,12 @@ function EndingDialog({
   onClose: () => void;
 }) {
   return (
-    <GameDialog title={item.title ?? ""} onClose={onClose}>
-      <div className="mt-3 aspect-[4/5] overflow-hidden rounded-2xl border-4 border-game-black">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={item.imagePath ?? ""}
-          alt={`${CHARACTER_NAMES[item.stageId]}의 ${ENDING_TYPE_LABELS[item.type]} 그림`}
-          className="h-full w-full object-cover object-[50%_40%]"
-        />
-      </div>
-
+    <CardDialog
+      title={item.title ?? ""}
+      imagePath={item.imagePath ?? ""}
+      alt={`${CHARACTER_NAMES[item.stageId]}의 ${ENDING_TYPE_LABELS[item.type]} 그림`}
+      onClose={onClose}
+    >
       <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-black">
         <EndingTypeTag type={item.type} />
         {cardNumber(item.collectionNumber)} · {CHARACTER_NAMES[item.stageId]}
@@ -122,7 +74,7 @@ function EndingDialog({
           `${formatDate(item.unlockedAt)} 처음 봄, `}
         모두 {item.unlockCount}번 봄
       </p>
-    </GameDialog>
+    </CardDialog>
   );
 }
 
@@ -151,28 +103,35 @@ export default function EndingCollection({
         onRetry={reload}
       />
 
-      {groupByStage(items, (item) => item.unlocked).map((group) => (
-        <section key={group.stageId} className="mt-8">
-          <h2 className="flex items-baseline justify-between gap-3 px-1 text-xl font-black">
-            {group.title}
-            <span className="shrink-0 text-base tabular-nums">
-              {group.foundCount}/{group.items.length}
-            </span>
-          </h2>
+      <div className="mt-8 grid gap-x-8 gap-y-8 md:grid-cols-2">
+        {groupByStage(items, (item) => item.unlocked).map((group) => (
+          <section key={group.stageId}>
+            <GroupTitle group={group} />
 
-          <ul className="mt-2 grid grid-cols-3 gap-2 sm:gap-4">
-            {group.items.map((item) => (
-              <li key={item.id}>
-                {item.unlocked ? (
-                  <OpenedCard item={item} onOpen={() => setOpened(item)} />
-                ) : (
-                  <LockedCard item={item} />
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+            <ul className="mt-2 grid grid-cols-3 gap-2">
+              {group.items.map((item) => (
+                <li key={item.id}>
+                  {item.unlocked ? (
+                    <FoundCard
+                      imagePath={item.imagePath ?? ""}
+                      title={item.title ?? ""}
+                      tag={<EndingTypeTag type={item.type} />}
+                      onOpen={() => setOpened(item)}
+                    />
+                  ) : (
+                    <LockedCard
+                      mosaic={lockedEndingArt(item.stageId, item.type)}
+                      tag={<EndingTypeTag type={item.type} />}
+                    >
+                      {HOW_TO_OPEN[item.type]}
+                    </LockedCard>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
 
       {opened && (
         <EndingDialog item={opened} onClose={() => setOpened(null)} />

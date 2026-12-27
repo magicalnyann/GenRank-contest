@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "motion/react";
 
-import { playSound, useBgm } from "@/lib/client/sound";
+import { playSound, preloadSounds, useBgm } from "@/lib/client/sound";
 
 /* ========================================
    최애뺏기! - 모든 화면이 함께 쓰는 소리와 움직임 설정
@@ -34,12 +34,17 @@ function bgmFor(pathname: string): string | null {
 export default function AppShell({ children }: { children: ReactNode }) {
   useBgm(bgmFor(usePathname()));
 
-  /* 버튼 누르는 소리. 따로 소리를 내는 버튼에는 data-sound="off" 를 붙인다. */
+  /* 버튼과 링크를 누르는 소리. 따로 소리를 내는 버튼에는 data-sound="off" 를 붙인다. */
   useEffect(() => {
+    /* 화면을 다 그린 뒤에 받아 둔다. */
+    const timer = window.setTimeout(() => preloadSounds(["click"]), 1000);
+
     const handleClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
 
-      const button = event.target.closest<HTMLElement>(".game-button");
+      const button = event.target.closest<HTMLElement>(
+        "button, a[href], summary"
+      );
 
       if (button && button.dataset.sound !== "off") playSound("click");
     };
@@ -48,6 +53,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     document.addEventListener("click", handleClick, true);
 
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener("click", handleClick, true);
     };
   }, []);

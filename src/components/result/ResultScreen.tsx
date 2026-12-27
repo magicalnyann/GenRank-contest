@@ -64,7 +64,7 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
     if (!isNewEnding) return;
 
     /* 결과 음악이 시작된 뒤에 들리도록 조금 늦춘다. */
-    const timer = window.setTimeout(() => playSound("achievement"), 700);
+    const timer = window.setTimeout(() => playSound("unlock"), 700);
 
     return () => {
       window.clearTimeout(timer);
