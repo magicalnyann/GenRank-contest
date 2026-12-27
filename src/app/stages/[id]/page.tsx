@@ -37,6 +37,7 @@ import { ogImage } from "@/lib/ogImage";
 import { getPlayerService } from "@/lib/server/playerService";
 import { pageData } from "@/lib/structuredData";
 
+import type { Matchup } from "@/lib/genrank/matchup";
 import type { StageId } from "@/types/game";
 
 /* ========================================
@@ -101,6 +102,21 @@ export async function generateMetadata({
       title,
     }),
   };
+}
+
+/* 지원군으로 몇 곳을 부르고 무엇을 내밀 수 있는지.
+   기준 주에 아무도 꺼내지 않았으면 옮길 답변이 없고, 꺼낸 횟수만 내민다. */
+function callText({ allies, maxCalls }: Matchup): string {
+  if (allies.length === 0) return "이번 주에는 말로만 이겨야 합니다.";
+
+  const who =
+    allies.length === 1
+      ? "이곳을 지원군으로"
+      : `이 가운데 ${countOf(Math.min(maxCalls, allies.length), "곳")}까지`;
+
+  const proof = allies.some((ally) => ally.quote) ? "아래 답변" : "이 기록";
+
+  return `게임에서는 ${who} 불러 ${proof}을 증거로 내밀 수 있습니다.`;
 }
 
 export default async function StagePage({ params }: PageProps<"/stages/[id]">) {
@@ -182,9 +198,7 @@ export default async function StagePage({ params }: PageProps<"/stages/[id]">) {
         >
           <p className="text-base font-bold leading-relaxed">
             {matchup.fact.headline}{" "}
-            {matchup.allies.length > 0
-              ? `게임에서는 이 가운데 ${countOf(Math.min(matchup.maxCalls, matchup.allies.length), "곳")}까지 불러 아래 답변을 증거로 내밀 수 있습니다.`
-              : "이번 주에는 말로만 이겨야 합니다."}
+            {callText(matchup)}
           </p>
 
           <ul className="mt-5 space-y-5">

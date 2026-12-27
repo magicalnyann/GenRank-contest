@@ -238,7 +238,7 @@ export default async function BrandRoute({
         <p className="text-base font-bold leading-relaxed">
           {isCurrent
             ? `${withJosa(name, "은/는")} ${brand}만 고집합니다. 대화 ${stage.maxTurns}번 안에 ${withJosa(rival, "으로/로")} 바꾸면 이깁니다.`
-            : `${withJosa(name, "은/는")} ${rival}만 고집합니다. 위의 답변을 증거로 내밀며 대화 ${stage.maxTurns}번 안에 ${withJosa(brand, "으로/로")} 바꾸면 이깁니다.`}
+            : `${withJosa(name, "은/는")} ${rival}만 고집합니다. ${named.length > 0 ? "위의 AI를 지원군으로 불러 " : ""}대화 ${stage.maxTurns}번 안에 ${withJosa(brand, "으로/로")} 바꾸면 이깁니다.`}
         </p>
 
         <Link

@@ -106,7 +106,11 @@ function toGameError(error: AIError): GameError {
 
     case "CONFIG":
       return new GameError("INTERNAL_ERROR", {
-        message: "AI 설정에 문제가 있어 대화를 진행할 수 없습니다.",
+        /* 개발 서버를 처음 띄운 사람에게는 무엇을 넣어야 하는지 알려 준다. */
+        message:
+          process.env.NODE_ENV === "development"
+            ? `${error.message} .env.local 을 확인해 주세요. 키 없이 해 보려면 AI_PROVIDER=mock 으로 바꿉니다.`
+            : "AI 설정에 문제가 있어 대화를 진행할 수 없습니다.",
         retryable: false,
         cause: error,
       });
