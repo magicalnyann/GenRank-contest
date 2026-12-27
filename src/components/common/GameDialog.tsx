@@ -46,9 +46,9 @@ export default function GameDialog({
         w-[90%] max-w-[400px]
         overflow-y-auto overscroll-contain
         rounded-3xl border-4 border-white
-        bg-[#170F35] p-4 text-white
+        bg-game-navy p-4 text-white
         outline-4 outline-game-black
-        backdrop:bg-black/70 backdrop:backdrop-blur-[3px]
+        backdrop:bg-black/75
       "
     >
       <div className="flex items-center justify-between gap-3">
@@ -62,7 +62,7 @@ export default function GameDialog({
             game-button flex h-10 w-10 shrink-0
             items-center justify-center
             rounded-xl border-[3px] border-game-black
-            bg-[#FF1744]
+            bg-game-rose
           "
         >
           <X size={24} strokeWidth={4} />

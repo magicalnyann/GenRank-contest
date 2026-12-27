@@ -18,8 +18,7 @@ export const MAX_MESSAGE_LENGTH = 500;
 export const MAX_BODY_LENGTH = 8 * 1024;
 
 /* IP 기준 요청 제한. 같은 공유기 뒤의 여러 플레이어를 고려해 넉넉하게 둔다.
-   서버 인스턴스마다 따로 세는 1차 방어선이고,
-   하루 단위 한도는 getGameLimits() 의 값을 저장소에서 센다. */
+   서버 인스턴스마다 따로 세고, 하루 단위 한도는 getGameLimits() 의 값을 저장소에서 센다. */
 export const RATE_LIMITS = {
   start: { limit: 60, windowMs: 10 * 60 * 1000 },
   chat: { limit: 120, windowMs: 60 * 1000 },
@@ -103,19 +102,27 @@ export function isQuizEnabled(): boolean {
 ======================================== */
 
 export interface GameLimits {
-  /* 하루 동안 처리할 AI 요청 수. 게임 시작과 대화 한 턴을 각각 1회로 센다.
+  /* 하루 동안 처리할 AI 요청 수. 대화 한 턴을 1회로 센다. 게임 시작은 AI 를 부르지 않는다.
      요청 하나가 모델을 두 번까지 부를 수 있다.
      퀴즈 대결의 마무리 대사는 판마다 한 번뿐이라 따로 세지 않는다. */
   dailyAIRequests: number;
 
   /* 사용자 한 명이 하루에 시작할 수 있는 판 수 */
   dailyGamesPerUser: number;
+
+  /* 접속 주소(IP) 하나가 하루에 할 수 있는 대화와 시작할 수 있는 판 수.
+     쿠키를 지우면 사용자 한도를 피할 수 있으므로 함께 센다.
+     학교나 회사, 이동통신망에서는 여러 사람이 주소 하나를 함께 쓰므로 넉넉하게 둔다. */
+  dailyChatsPerIp: number;
+  dailyGamesPerIp: number;
 }
 
 export function getGameLimits(): GameLimits {
   return {
     dailyAIRequests: readInt("AI_DAILY_REQUEST_LIMIT", 20_000, 0, 100_000_000),
     dailyGamesPerUser: readInt("USER_DAILY_GAME_LIMIT", 100, 0, 1_000_000),
+    dailyChatsPerIp: readInt("IP_DAILY_REQUEST_LIMIT", 2_000, 0, 100_000_000),
+    dailyGamesPerIp: readInt("IP_DAILY_GAME_LIMIT", 500, 0, 1_000_000),
   };
 }
 
@@ -127,8 +134,8 @@ export function getRetentionDays(): number {
 /* ========================================
    GenRank 설정
 
-   키가 없으면 GenRank 를 부르지 않는다.
-   이미 받아 둔 데이터가 있으면 그것만 쓰고, 없으면 게임은 GenRank 없이 진행된다.
+   키가 없으면 GenRank 를 부르지 않고, 이미 받아 둔 데이터만 쓴다.
+   받아 둔 것도 없으면 AI 지원군과 시작 점수 없이 대화만 할 수 있다.
 ======================================== */
 
 export interface GenRankConfig {

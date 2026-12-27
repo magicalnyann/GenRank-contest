@@ -437,7 +437,7 @@ describe("POST /api/chat", () => {
     const limit = await chat({ ...base, playerMessage: "가".repeat(500) });
 
     expect(blank.status).toBe(400);
-    expect(errorOf(blank.result).message).toBe("메시지를 입력해 주세요.");
+    expect(errorOf(blank.result).message).toBe("할 말을 적어 주세요.");
 
     expect(long.status).toBe(400);
     expect(errorOf(long.result).message).toContain("500자");
@@ -932,7 +932,7 @@ describe("GET /api/game/:id/result", () => {
     expect(playing.status).toBe(400);
     expect(errorOf(playing.result)).toMatchObject({
       code: "INVALID_INPUT",
-      message: "아직 끝나지 않은 게임입니다.",
+      message: "아직 끝나지 않은 판입니다.",
     });
 
     const missing = await resultOf("none");
@@ -977,7 +977,7 @@ describe("POST /api/game 퀴즈", () => {
     expect(status).toBe(400);
     expect(errorOf(result)).toMatchObject({
       code: "INVALID_INPUT",
-      message: "요청 형식이 올바르지 않습니다.",
+      message: "보낸 내용을 읽지 못했습니다. 새로 고침한 뒤 다시 해 주세요.",
     });
   });
 
@@ -1266,10 +1266,8 @@ describe("GenRank 데이터", () => {
       quota: { minuteRemaining: 25, dayRemaining: 900, monthRemaining: 9000 },
     });
 
-    /* 공개 스테이지 페이지도 새 데이터로 다시 만들게 한다. */
-    expect(vi.mocked(revalidatePath).mock.calls).toEqual([
-      ["/stages/[id]", "page"],
-    ]);
+    /* 순위가 들어가는 모든 페이지를 새 데이터로 다시 만들게 한다. */
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual([["/", "layout"]]);
 
     /* 요청 8번: 새 주간 확인, 질문 묶음, 카테고리 순위표 여섯 장 */
     expect(genrank.requests).toHaveLength(8);

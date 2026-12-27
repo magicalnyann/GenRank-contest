@@ -8,20 +8,25 @@ import {
   toAICharacterStrategy,
   toAIEndingContext,
   toAIHistory,
+  toAIServiceAnswers,
   toAITabooContext,
+  toAITestimony,
 } from "@/lib/ai/context";
 import {
   analyzeTurn,
   Deadline,
   generateEnding,
-  generateOpening,
   generateQuizReaction,
   getNpcAIProvider,
 } from "@/lib/ai/dialogue";
+import { findAllies, MAX_ALLIES, PROOF_LIMIT } from "@/lib/game/allies";
 import { applyTurn, createGame, finishQuiz } from "@/lib/game/gameEngine";
+import { openingLineOf } from "@/lib/game/opening";
 import { startQuiz, submitAnswer } from "@/lib/game/quizEngine";
+import { buildMatchup } from "@/lib/genrank/matchup";
 import { getGenRankService } from "@/lib/genrank/service";
 import { toAIGenRankData } from "@/lib/genrank/view";
+import { countOf } from "@/lib/korean";
 
 import { getStageBundle, pickNeedIds } from "./characters";
 import {
@@ -34,9 +39,10 @@ import {
 import { GameError, toGameError } from "./errors";
 import { holdBackFinish } from "./persuasionRules";
 import { preparedReaction, toQuizSession } from "./quizView";
+import { clientBucket } from "./rateLimit";
 import { getGameRepository } from "./repository";
 import { isFinished } from "./status";
-import { toGameClues, toTriggeredTaboo } from "./turnView";
+import { bestLineOf, toGameClues, toTriggeredTaboo } from "./turnView";
 
 import type { StageBundle } from "./characters";
 import type { GameLimits } from "./config";
@@ -56,11 +62,12 @@ import type {
   QuizOutcome,
   TurnInput,
 } from "@/lib/ai/types";
+import type { Ally } from "@/lib/game/allies";
 import type { GameState as EngineState } from "@/lib/game/gameEngine";
 import type { QuizRun } from "@/lib/game/quizEngine";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { GameChatMessage } from "@/store/gameStore";
-import type { AIAnalysisResult } from "@/types/ai";
+import type { AIAnalysisResult, AIVerdict } from "@/types/ai";
 import type { StageId } from "@/types/game";
 import type { QuizChoice, QuizResult } from "@/types/quiz";
 
@@ -100,6 +107,9 @@ export interface StartInput {
 
   /* 쿠키로 확인한 익명 사용자. 처음 온 사용자는 null */
   userId: string | null;
+
+  /* 접속 주소(getClientKey). 하루 한도를 셀 때만 쓰고 저장하지 않는다. */
+  client?: string;
 }
 
 export interface StartResult {
@@ -120,6 +130,12 @@ export interface ChatInput {
   stageId?: number;
   playerMessage: string;
   requestId: string;
+
+  /* 발언에 붙일 AI 지원군 (GenRank 의 AI 서비스 식별자) */
+  allyId?: string;
+
+  /* 접속 주소(getClientKey). 하루 한도를 셀 때만 쓰고 저장하지 않는다. */
+  client?: string;
 }
 
 export interface QuizStartInput {
@@ -178,6 +194,36 @@ function repeatsArgument(state: EngineState): boolean {
   );
 }
 
+/* 이 판에서 아직 부를 수 있는 지원군을 찾는다. */
+function requireAlly(session: GameSession, allyId: string): Ally {
+  const ally = session.genRank
+    ? findAllies(session.genRank).find((item) => item.modelId === allyId)
+    : undefined;
+
+  if (!ally) throw new GameError("INVALID_ALLY");
+
+  const used = session.state.allies ?? [];
+
+  if (used.some((item) => item.modelId === allyId)) {
+    throw new GameError("INVALID_ALLY", {
+      message: `${ally.label}의 답변은 이미 내밀었습니다.`,
+    });
+  }
+
+  if (used.length >= MAX_ALLIES) {
+    throw new GameError("INVALID_ALLY", {
+      message: `AI 지원군은 한 판에 ${countOf(MAX_ALLIES, "곳")}까지 부를 수 있습니다.`,
+    });
+  }
+
+  return ally;
+}
+
+/* 지원군을 부르기 전까지 설득도가 넘을 수 없는 선 */
+function proofLimitOf(state: EngineState): number | null {
+  return state.proofRequired && !state.allies?.length ? PROOF_LIMIT : null;
+}
+
 function buildResponse(
   session: GameSession,
   bundle: StageBundle,
@@ -223,6 +269,12 @@ function buildResponse(
     clues: toGameClues(state, bundle),
     newClueId: withTurnResult ? (state.revealedNeedId ?? null) : null,
     repeatedArgument: withTurnResult && repeatsArgument(state),
+    matchup: session.genRank
+      ? buildMatchup(session.genRank, bundle.stage)
+      : null,
+    usedAllies: state.allies ?? [],
+    proofLimit: proofLimitOf(state),
+    turnGain: withTurnResult ? (state.turnGain ?? null) : null,
 
     /* 엔진은 역린이 발동한 순간 true 로 바꾸지만, 화면은 퀴즈를 시작했는지로
        읽는다. 도전을 기다리는 동안 false 로 알려야 도전하기 버튼이 나온다. */
@@ -308,14 +360,14 @@ export function createGameService(
     session: Pick<GameSession, "conversation">,
     role: GameChatMessage["role"],
     content: string,
-    emotion?: GameChatMessage["emotion"]
+    extra: Pick<GameChatMessage, "emotion" | "testimony"> = {}
   ): GameChatMessage {
     return {
       id: `m${session.conversation.length}`,
       role,
       content,
       timestamp: now(),
-      ...(emotion ? { emotion } : {}),
+      ...extra,
     };
   }
 
@@ -360,6 +412,28 @@ export function createGameService(
     return promise;
   }
 
+  /* 접속 주소마다의 하루 한도. 한 곳에서 AI 한도를 다 써 버려
+     다른 사람이 게임을 못 하게 되는 일을 막는다. */
+  async function takeClientQuota(
+    kind: "chat" | "games",
+    client: string | undefined
+  ): Promise<void> {
+    const limits = deps.limits();
+    const limit =
+      kind === "chat" ? limits.dailyChatsPerIp : limits.dailyGamesPerIp;
+    const bucket = client ? clientBucket(kind, client, now()) : null;
+
+    if (limit <= 0 || !bucket) return;
+
+    if (!(await repo.takeQuota(bucket, limit, 2 * DAY_MS))) {
+      throw new GameError("RATE_LIMIT", {
+        message:
+          "이 인터넷 주소에서 오늘 할 수 있는 대화를 모두 썼습니다. 내일 다시 찾아 주세요.",
+        retryable: false,
+      });
+    }
+  }
+
   /* 하루 AI 요청 한도. 넘으면 새 대화를 받지 않는다. */
   async function takeAIBudget(): Promise<void> {
     const { dailyAIRequests } = deps.limits();
@@ -375,13 +449,34 @@ export function createGameService(
     if (!allowed) {
       throw new GameError("AI_UNAVAILABLE", {
         message:
-          "오늘 준비된 대화가 모두 소진되었습니다. 내일 다시 찾아 주세요.",
+          "오늘 준비한 대화를 모두 썼습니다. 내일 다시 찾아 주세요.",
         retryable: false,
       });
     }
   }
 
-  /* GenRank 데이터가 없어도 게임은 진행된다. */
+  /* 사용자 한 명이 하루에 시작할 수 있는 판 수 */
+  async function takeUserGame(userId: string): Promise<void> {
+    const { dailyGamesPerUser } = deps.limits();
+
+    if (dailyGamesPerUser <= 0) return;
+
+    const allowed = await repo.takeQuota(
+      `games:${userId}:${dayKey(now())}`,
+      dailyGamesPerUser,
+      2 * DAY_MS
+    );
+
+    if (!allowed) {
+      throw new GameError("RATE_LIMIT", {
+        message: "오늘은 더 도전할 수 없습니다. 내일 다시 찾아 주세요.",
+        retryable: false,
+      });
+    }
+  }
+
+  /* GenRank 데이터는 지원군, 시작 점수, 첫 대사를 정한다.
+     GenRank 와 저장소가 모두 응답하지 않을 때만 이 조건 없이 시작한다. */
   async function loadGenRank(
     stageId: StageId
   ): Promise<GenRankStageSnapshot | null> {
@@ -406,8 +501,13 @@ export function createGameService(
     lastPlayerMessage: string;
     fallback: NpcLine;
     quiz: QuizOutcome | null;
+    genRank: GenRankStageSnapshot | null;
     deadline: Deadline;
-  }): Promise<{ line: NpcLine; narration: string[] }> {
+  }): Promise<{
+    line: NpcLine;
+    narration: string[];
+    verdict: AIVerdict | null;
+  }> {
     const { character } = args.bundle;
     const { state } = args;
 
@@ -423,6 +523,7 @@ export function createGameService(
       npcMessage: args.fallback.npcMessage,
       emotion: ending.emotion,
       narration: [],
+      verdict: null,
       ...(args.fallback.voice ? { voice: args.fallback.voice } : {}),
     };
 
@@ -441,13 +542,17 @@ export function createGameService(
               character,
               args.bundle.needs,
               args.fallback.emotion,
-              { turnInProgress: false }
+              { turnInProgress: false, conversation: args.conversation }
             ),
             conversationHistory: toAIHistory(args.conversation),
             lastPlayerMessage: args.lastPlayerMessage,
+            bestLine: bestLineOf(state)?.message ?? null,
             triggeredTabooId: state.triggeredTabooId,
             triggeredTaboo: taboo ? toAITabooContext(taboo) : null,
             quizOutcome: args.quiz,
+            aiAnswers: args.genRank
+              ? toAIServiceAnswers(findAllies(args.genRank))
+              : [],
           },
           args.deadline,
           fallback
@@ -464,6 +569,8 @@ export function createGameService(
       /* 데이터에 정해진 줄거리가 있으면 그것을 쓴다. */
       narration:
         ending.description.length > 0 ? ending.description : scene.narration,
+
+      verdict: scene.verdict,
     };
   }
 
@@ -476,26 +583,15 @@ export function createGameService(
     const { character, stage } = bundle;
 
     const userId = input.userId ?? deps.newId();
-    const limits = deps.limits();
 
-    if (limits.dailyGamesPerUser > 0) {
-      const allowed = await repo.takeQuota(
-        `games:${userId}:${dayKey(now())}`,
-        limits.dailyGamesPerUser,
-        2 * DAY_MS
-      );
+    await Promise.all([
+      takeUserGame(userId),
+      takeClientQuota("games", input.client),
+    ]);
 
-      if (!allowed) {
-        throw new GameError("RATE_LIMIT", {
-          message: "오늘은 더 도전할 수 없습니다. 내일 다시 찾아 주세요.",
-          retryable: false,
-        });
-      }
-    }
-
-    const ai = deps.getAI();
-
-    await takeAIBudget();
+    /* 첫 대사는 AI 를 부르지 않고 만든다. 설정이 잘못되어 대화를 이어 갈 수 없다면
+       첫 발언을 받기 전에 여기서 알린다. */
+    deps.getAI();
 
     /* 이 판에 쓸 GenRank 데이터는 여기서 정하고 끝날 때까지 바꾸지 않는다. */
     const [player, genRank] = await Promise.all([
@@ -503,48 +599,35 @@ export function createGameService(
       loadGenRank(bundle.stageId),
     ]);
 
+    const matchup = genRank ? buildMatchup(genRank, stage) : null;
+
     let state: EngineState;
 
     try {
-      /* 이전 판에서 이미 발견한 역린은 "새 발견"으로 표시되지 않는다. */
-      state = createGame(
-        character,
-        player.discoveredTabooIds,
-        pickNeedIds(bundle.needs, deps.random)
-      );
+      state = {
+        /* 이전 판에서 이미 발견한 역린은 "새 발견"으로 표시되지 않는다. */
+        ...createGame(
+          character,
+          player.discoveredTabooIds,
+          pickNeedIds(bundle.needs, deps.random),
+          {
+            startBonus: matchup?.startBonus.points ?? 0,
+            proofRequired: matchup?.proofLimit != null,
+          }
+        ),
+        attempt: player.previousAttempts + 1,
+      };
     } catch (error) {
       throw toGameError(error);
     }
 
-    const examples = character.strategy.openingDialogueExamples;
-
-    const fallback: NpcLine = {
-      npcMessage: examples[0] ?? stage.quote,
-      emotion: "normal",
-    };
-
-    const opening = await generateOpening(
-      ai,
-      {
-        character: toAICharacterData(
-          character,
-          bundle.quizTriggers,
-          bundle.needs,
-          { quizEnabled: deps.quizEnabled() }
-        ),
-        genRankData: genRank ? toAIGenRankData(genRank, stage) : null,
-        isRetry: player.previousAttempts > 0,
-        attemptCount: player.previousAttempts + 1,
-      },
-      new Deadline(now),
-      fallback
-    );
+    const opening = openingLineOf(bundle.stageId, genRank);
 
     const npc: SessionNpcLine = {
-      message: opening.npcMessage,
+      message: opening.message,
       emotion: opening.emotion,
       eventType: "normal",
-      ...(opening.voice ? { voice: opening.voice } : {}),
+      voice: opening.voice,
     };
 
     const createdAt = now();
@@ -568,7 +651,7 @@ export function createGameService(
     };
 
     session.conversation.push(
-      message(session, "npc", npc.message, npc.emotion)
+      message(session, "npc", npc.message, { emotion: npc.emotion })
     );
 
     await repo.createSession(session);
@@ -639,7 +722,10 @@ export function createGameService(
   ==================================== */
 
   async function processChat(input: ChatInput): Promise<GameResponse> {
-    const session = await loadSession(input.sessionId);
+    const [session] = await Promise.all([
+      loadSession(input.sessionId),
+      takeClientQuota("chat", input.client),
+    ]);
 
     if (input.stageId !== undefined && input.stageId !== session.stageId) {
       throw new GameError("INVALID_INPUT");
@@ -657,7 +743,7 @@ export function createGameService(
 
     if (state.requestIds.includes(input.requestId)) {
       throw new GameError("DUPLICATE_REQUEST", {
-        message: "이미 처리된 요청입니다.",
+        message: "이미 대답을 받은 말입니다.",
       });
     }
 
@@ -670,6 +756,7 @@ export function createGameService(
     }
 
     const text = input.playerMessage.trim();
+    const ally = input.allyId ? requireAlly(session, input.allyId) : null;
     const ai = deps.getAI();
 
     await takeAIBudget();
@@ -690,12 +777,14 @@ export function createGameService(
         character,
         bundle.needs,
         session.npc.emotion,
-        { turnInProgress: true }
+        { turnInProgress: true, conversation: session.conversation }
       ),
       conversationHistory: toAIHistory(session.conversation),
       genRankData: session.genRank
         ? toAIGenRankData(session.genRank, bundle.stage)
         : null,
+      testimony:
+        ally && session.genRank ? toAITestimony(ally, session.genRank) : null,
       quizOutcome,
     };
 
@@ -704,11 +793,16 @@ export function createGameService(
     const turn = await analyzeTurn(ai, request, deadline);
 
     /* 목표 브랜드를 권하지 않은 발언으로는 설득이 완성되지 않는다. */
+    const support = ally
+      ? { modelId: ally.modelId, points: ally.points }
+      : null;
+
     const analysis = holdBackFinish(
       state,
       character,
       turn.analysis,
-      turn.recommendsTarget
+      turn.recommendsTarget,
+      support
     );
 
     if (analysis !== turn.analysis) {
@@ -721,14 +815,33 @@ export function createGameService(
     let next: EngineState;
 
     try {
-      next = applyTurn(state, character, input.requestId, text, analysis);
+      next = applyTurn(
+        state,
+        character,
+        input.requestId,
+        text,
+        analysis,
+        support
+      );
     } catch (error) {
       throw toGameError(error);
     }
 
     const conversation = [...session.conversation];
 
-    conversation.push(message({ conversation }, "player", text));
+    /* 역린 등으로 지원군을 쓰지 않고 남겼다면 기록에도 붙이지 않는다. */
+    const allyUsed =
+      ally !== null &&
+      (next.allies ?? []).some((item) => item.modelId === ally.modelId);
+
+    conversation.push(
+      message(
+        { conversation },
+        "player",
+        text,
+        allyUsed ? { testimony: ally } : {}
+      )
+    );
 
     let line: NpcLine = {
       npcMessage: analysis.npcMessage,
@@ -748,11 +861,13 @@ export function createGameService(
         lastPlayerMessage: text,
         fallback: line,
         quiz: quizOutcome,
+        genRank: session.genRank,
         deadline,
       });
 
       line = ended.line;
       endingNarration = ended.narration;
+      next = { ...next, verdict: ended.verdict };
     }
 
     const decision = analysis.decision;
@@ -765,7 +880,7 @@ export function createGameService(
     };
 
     conversation.push(
-      message({ conversation }, "npc", npc.message, npc.emotion)
+      message({ conversation }, "npc", npc.message, { emotion: npc.emotion })
     );
 
     const at = now();
@@ -1025,11 +1140,13 @@ export function createGameService(
         lastPlayerMessage,
         fallback: prepared,
         quiz: quizOutcome,
+        genRank: session.genRank,
         deadline,
       });
 
       line = ended.line;
       endingNarration = ended.narration;
+      next = { ...next, verdict: ended.verdict };
     } else if (ai) {
       line = await generateQuizReaction(
         ai,
@@ -1061,7 +1178,7 @@ export function createGameService(
     };
 
     conversation.push(
-      message({ conversation }, "npc", npc.message, npc.emotion)
+      message({ conversation }, "npc", npc.message, { emotion: npc.emotion })
     );
 
     const at = now();

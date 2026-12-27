@@ -158,14 +158,6 @@ function focusLines({ width, height, x, y, inner, color, count, random }) {
 const dots = (id, size, radius, color) =>
   `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="${size / 2}" cy="${size / 2}" r="${radius}" fill="${color}"/></pattern>`;
 
-const gradient = (id, colors) =>
-  `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${colors
-    .map(
-      (color, index) =>
-        `<stop offset="${index / (colors.length - 1)}" stop-color="${color}"/>`
-    )
-    .join("")}</linearGradient>`;
-
 function confetti({ width, height, count, random, colors }) {
   return Array.from({ length: count }, () => {
     const x = Math.round(random() * width);
@@ -323,7 +315,7 @@ async function popOut(sharp, path, options) {
 const EMBLEMS = {
   success: { icon: "heart", fill: "#FF2E6E", back: "#FFFFFF" },
   failure: { icon: "heart-crack", fill: "#7C8DB5", back: "#1D2440" },
-  special: { icon: "zap", fill: "#FFDF00", back: "#2A0036" },
+  special: { icon: "zap", fill: "#FFDF00", back: INK },
 };
 
 /* 배경에 뿌리는 아이콘 자리. 가운데 캐릭터를 가리지 않는다. */
@@ -338,7 +330,7 @@ const ICON_SPOTS = [
 ];
 
 async function endingBackground(sharp, ending, { W, H, random, load }) {
-  const { type, colors, icon } = ending;
+  const { type, color, icon } = ending;
 
   const icons = (options) =>
     Promise.all(
@@ -353,12 +345,12 @@ async function endingBackground(sharp, ending, { W, H, random, load }) {
         input: svg(
           W,
           H,
-          `<rect width="${W}" height="${H}" fill="url(#base)"/>
+          `<rect width="${W}" height="${H}" fill="${color}"/>
            ${rays({ x: 400, y: 560, count: 22, radius: 1100, color: "#FFFFFF", opacity: 0.3 })}
            <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.35"/>
            ${confetti({ width: W, height: H, count: 46, random, colors: ["#FFFFFF", "#FFDF00", "#00E5FF", "#FF2E88", "#67FFBB"] })}
            ${await icons({ fill: "#FFFFFF" })}`,
-          gradient("base", colors) + dots("dot", 26, 7, "#FFFFFF")
+          dots("dot", 26, 7, "#FFFFFF")
         ),
       },
     ];
@@ -387,12 +379,11 @@ async function endingBackground(sharp, ending, { W, H, random, load }) {
         input: svg(
           W,
           H,
-          `<rect width="${W}" height="${H}" fill="url(#shade)" opacity="0.78"/>
+          `<rect width="${W}" height="${H}" fill="#161C38" opacity="0.8"/>
            <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.16"/>
            ${await icons({ fill: "#5B6688", opacity: 0.55 })}
            ${rain}`,
-          gradient("shade", ["#0E1430", "#26335C", "#0A0D1F"]) +
-            dots("dot", 22, 5, "#9FB4E8")
+          dots("dot", 22, 5, "#9FB4E8")
         ),
       },
     ];
@@ -403,22 +394,21 @@ async function endingBackground(sharp, ending, { W, H, random, load }) {
       input: svg(
         W,
         H,
-        `<rect width="${W}" height="${H}" fill="url(#base)"/>
+        `<rect width="${W}" height="${H}" fill="#DC004C"/>
          <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.3"/>
          ${focusLines({ width: W, height: H, x: 400, y: 540, inner: 330, color: "#FFDF00", count: 64, random })}
          ${focusLines({ width: W, height: H, x: 400, y: 540, inner: 420, color: INK, count: 58, random })}
-         ${await icons({ fill: colors[0] })}`,
-        gradient("base", ["#4A0060", "#C4004F", "#2A0036"]) +
-          dots("dot", 24, 7, "#FF7AB8")
+         ${await icons({ fill: color })}`,
+        dots("dot", 24, 7, "#FF7AB8")
       ),
     },
   ];
 }
 
 const PANEL_FILL = {
-  success: { colors: ["#FFFFFF", "#FFF3B0"], dot: "#FFC400", border: "#FFFFFF" },
-  failure: { colors: ["#7F90BE", "#39466F"], dot: "#24305A", border: "#C9D4F2" },
-  special: { colors: ["#FFE94D", "#FF6A00"], dot: "#E02A00", border: "#FFDF00" },
+  success: { fill: "#FFF6C2", dot: "#FFC400", border: "#FFFFFF" },
+  failure: { fill: "#5D6C9A", dot: "#24305A", border: "#C9D4F2" },
+  special: { fill: "#FFB21A", dot: "#E02A00", border: "#FFDF00" },
 };
 
 export async function composeEnding(sharp, ending, load) {
@@ -449,13 +439,13 @@ export async function composeEnding(sharp, ending, load) {
     W,
     H,
     `<polygon points="${points(panel.map(([x, y]) => [x + 14, y + 16]))}" fill="${INK}"/>
-     <polygon points="${points(panel)}" fill="url(#fill)"/>
+     <polygon points="${points(panel)}" fill="${style.fill}"/>
      <polygon points="${points(panel)}" fill="url(#dot)" opacity="0.4"/>
      <clipPath id="in"><polygon points="${points(panel)}"/></clipPath>
      <g clip-path="url(#in)">${rays({ x: 400, y: 640, count: 18, radius: 700, color: "#FFFFFF", opacity: ending.type === "failure" ? 0.08 : 0.38 })}</g>
      <polygon points="${points(panel)}" fill="none" stroke="${INK}" stroke-width="30" stroke-linejoin="round"/>
      <polygon points="${points(panel)}" fill="none" stroke="${style.border}" stroke-width="16" stroke-linejoin="round"/>`,
-    gradient("fill", style.colors) + dots("dot", 20, 5, style.dot)
+    dots("dot", 20, 5, style.dot)
   );
 
   /* 캐릭터 위로 다시 그리는 틀의 양옆과 아래. 위쪽 테두리 바로 아래에서 시작한다. */
@@ -512,10 +502,10 @@ export async function composeBadge(sharp, stage, load) {
     SIZE,
     SIZE,
     `<circle cx="${circle.x + 5}" cy="${circle.y + 8}" r="${circle.r + 10}" fill="${INK}"/>
-     <circle cx="${circle.x}" cy="${circle.y}" r="${circle.r}" fill="url(#fill)" stroke="${INK}" stroke-width="22"/>
-     <circle cx="${circle.x}" cy="${circle.y}" r="${circle.r}" fill="url(#fill)" stroke="#FFFFFF" stroke-width="11"/>
+     <circle cx="${circle.x}" cy="${circle.y}" r="${circle.r}" fill="${stage.color}" stroke="${INK}" stroke-width="22"/>
+     <circle cx="${circle.x}" cy="${circle.y}" r="${circle.r}" fill="${stage.color}" stroke="#FFFFFF" stroke-width="11"/>
      <circle cx="${circle.x}" cy="${circle.y}" r="${circle.r - 6}" fill="url(#dot)" opacity="0.3"/>`,
-    gradient("fill", stage.colors) + dots("dot", 16, 4, "#FFFFFF")
+    dots("dot", 16, 4, "#FFFFFF")
   );
 
   /* 원의 안쪽과, 원의 폭만큼만 그 위쪽 */
@@ -553,6 +543,44 @@ export async function composeBadge(sharp, stage, load) {
 }
 
 /* ========================================
+   얼굴 스티커 (높이 400, 배경 투명)
+
+   대결 목록에서 칸의 아래쪽 끝에 붙여 쓴다.
+======================================== */
+
+export async function composeHead(sharp, stage, load) {
+  const W = 440;
+  const H = 400;
+  const { view } = stage.face;
+  const scale = Math.min(374 / (view.bottom - view.top), 330 / view.head);
+
+  /* 손에 든 물건을 빼려고 잘라 낸 자리. 칸의 바깥쪽 끝에 붙도록 그 바깥을 버린다. */
+  const edgeOf = (x) => Math.round(W / 2 + (x - view.x) * scale);
+  const from = view.left === undefined ? 0 : Math.max(0, edgeOf(view.left) + 3);
+  const to = view.right === undefined ? W : Math.min(W, edgeOf(view.right) - 3);
+
+  const image = await sharp({
+    create: { width: W, height: H, channels: 4, background: "#00000000" },
+  })
+    .composite(
+      await popOut(sharp, load(stage.face.file), {
+        view,
+        width: W,
+        height: H,
+        bottomY: H,
+        scale,
+        centerX: W / 2,
+        mask: `<rect width="${W}" height="${H}" fill="#fff"/>`,
+        outline: 6,
+      })
+    )
+    .png()
+    .toBuffer();
+
+  return sharp(image).extract({ left: from, top: 0, width: to - from, height: H });
+}
+
+/* ========================================
    링크 미리보기 (1200 × 630)
 ======================================== */
 
@@ -579,6 +607,27 @@ function label(text, { x, y, size, fill, color = INK, pad = 26 }) {
     <text x="${x + width / 2}" y="${y + size * 1.22}" font-family="${FONT}" font-weight="800" font-size="${size}" fill="${color}" text-anchor="middle">${escape(text)}</text></g>`;
 }
 
+/* 글자를 1px 크기로 적었을 때의 폭 */
+const widthOf = (text) =>
+  [...text].reduce(
+    (sum, char) =>
+      sum + (char === " " ? 0.3 : /[ -~]/.test(char) ? 0.62 : 0.87),
+    0
+  );
+
+/* 포스터에서 상대 일곱 명이 모인 자리 */
+const posterOf = (sharp, load, { height }) =>
+  sharp(load("backgrounds/main.png"))
+    .extract({ left: 0, top: 30, width: 941, height: 1120 })
+    .resize({ height })
+    .toBuffer();
+
+const logoOf = (sharp, load, width) =>
+  sharp(load("ui/main_title.png"))
+    .trim()
+    .resize({ width })
+    .toBuffer({ resolveWithObject: true });
+
 export async function composeOg(sharp, card, load) {
   const W = 1200;
   const H = 630;
@@ -586,34 +635,29 @@ export async function composeOg(sharp, card, load) {
   const base = svg(
     W,
     H,
-    `<rect width="${W}" height="${H}" fill="url(#base)"/>
-     ${rays({ x: 850, y: 330, count: 26, radius: 1300, color: "#FFFFFF", opacity: 0.26 })}
+    `<rect width="${W}" height="${H}" fill="${card.color}"/>
+     ${rays({ x: 850, y: 330, count: 26, radius: 1300, color: "#FFFFFF", opacity: 0.3 })}
      <rect width="${W}" height="${H}" fill="url(#dot)" opacity="0.28"/>`,
-    gradient("base", card.colors) + dots("dot", 24, 6, "#FFFFFF")
+    dots("dot", 24, 6, "#FFFFFF")
   );
 
+  const paper = () =>
+    sharp({ create: { width: W, height: H, channels: 3, background: INK } });
+
   /* 메인: 포스터 그림과 로고 */
-  if (!card.id) {
-    const poster = await sharp(load("backgrounds/main.png"))
-      .extract({ left: 0, top: 30, width: 941, height: 1120 })
-      .resize({ height: 630 })
-      .toBuffer();
+  if (!card.title) {
+    const logo = await logoOf(sharp, load, 620);
 
-    const logo = await sharp(load("ui/main_title.png"))
-      .trim()
-      .resize({ width: 620 })
-      .toBuffer({ resolveWithObject: true });
-
-    return sharp({ create: { width: W, height: H, channels: 3, background: INK } }).composite([
+    return paper().composite([
       { input: base },
-      { input: poster, left: W - 529, top: 0 },
+      { input: await posterOf(sharp, load, { height: 630 }), left: W - 529, top: 0 },
       {
         input: svg(
           W,
           H,
           `<rect x="${W - 541}" y="0" width="14" height="${H}" fill="${INK}"/>
-           ${label("AI 설득 시뮬레이션 게임", { x: 60, y: 400, size: 36, fill: "#FFFFFF" })}
-           ${label("GenRank.com 데이터로 플레이", { x: 60, y: 490, size: 30, fill: "#00E5FF" })}`
+           ${label("말로 최애를 바꾸는 설득 게임", { x: 60, y: 400, size: 36, fill: "#FFFFFF" })}
+           ${label("상대는 GenRank.com 순위로 버팁니다", { x: 60, y: 490, size: 26, fill: "#00E5E5" })}`
         ),
       },
       { input: logo.data, left: 28, top: Math.round(220 - logo.info.height / 2) },
@@ -626,9 +670,6 @@ export async function composeOg(sharp, card, load) {
     [1164, 572],
     [704, 596],
   ];
-
-  const { view } = card.portrait;
-  const scale = Math.min(545 / (view.bottom - view.top), 430 / view.head);
 
   const mask = `<polygon points="${points(panel)}" fill="#fff"/><polygon points="${points([
     [560, 0],
@@ -643,16 +684,75 @@ export async function composeOg(sharp, card, load) {
     panel[2],
     [panel[1][0], panel[1][1] + 13],
   ]);
-  const number = `STAGE ${String(card.id).padStart(2, "0")}`;
+
+  const picture = async () => {
+    /* 인물이 정해지지 않은 화면은 포스터를 틀 안에 넣는다. */
+    if (!card.portrait) {
+      const poster = await sharp(load("backgrounds/main.png"))
+        .extract({ left: 0, top: 30, width: 941, height: 1060 })
+        .resize({ width: 470 })
+        .extract({ left: 0, top: 0, width: 470, height: 520 })
+        .toBuffer();
+
+      const placed = await sharp({
+        create: { width: W, height: H, channels: 4, background: "#00000000" },
+      })
+        .composite([{ input: poster, left: 700, top: 80 }])
+        .png()
+        .toBuffer();
+
+      return [
+        {
+          input: await clip(sharp, placed, {
+            width: W,
+            height: H,
+            mask: `<polygon points="${points(panel)}" fill="#fff"/>`,
+          }),
+        },
+      ];
+    }
+
+    const { view } = card.portrait;
+
+    return popOut(sharp, load(card.portrait.file), {
+      view,
+      width: W,
+      height: H,
+      bottomY: 600,
+      scale: Math.min(545 / (view.bottom - view.top), 430 / view.head),
+      centerX: 934,
+      mask,
+      outline: 7,
+    });
+  };
 
   /* 왼쪽 칸(620px)을 채우는 크기 */
-  const units = [...card.title].reduce(
-    (sum, char) => sum + (char === " " ? 0.3 : 0.87),
-    0
+  const lines = card.title;
+  const size = Math.min(
+    lines.length > 1 ? 84 : 104,
+    Math.floor(620 / Math.max(...lines.map(widthOf)))
   );
-  const size = Math.min(96, Math.floor(620 / units));
 
-  return sharp({ create: { width: W, height: H, channels: 3, background: INK } }).composite([
+  const firstY = lines.length > 1 ? 222 : 250;
+  const lineHeight = Math.round(size * 1.2);
+  const belowTitle = firstY + lineHeight * (lines.length - 1) + 50;
+
+  const details = card.versus
+    ? `${label(card.versus[0], { x: 56, y: 320, size: 40, fill: "#FFFFFF" })}
+       ${title("→", { x: 64, y: 470, size: 54, fill: "#FFDF00" })}
+       ${label(card.versus[1], { x: 150, y: 410, size: 40, fill: "#00E5E5" })}`
+    : card.labels
+        .map((text, index) =>
+          label(text, {
+            x: 56,
+            y: belowTitle + index * 74,
+            size: 32,
+            fill: "#FFFFFF",
+          })
+        )
+        .join("");
+
+  return paper().composite([
     { input: base },
     {
       input: svg(
@@ -666,27 +766,16 @@ export async function composeOg(sharp, card, load) {
         dots("dot", 20, 5, "#FFC400")
       ),
     },
-    ...(await popOut(sharp, load(card.portrait.file), {
-      view,
-      width: W,
-      height: H,
-      bottomY: 600,
-      scale,
-      centerX: 934,
-      mask,
-      outline: 7,
-    })),
+    ...(await picture()),
     {
       input: svg(
         W,
         H,
         `<polyline points="${edge}" fill="none" stroke="${INK}" stroke-width="26" stroke-linejoin="round"/>
          <polyline points="${edge}" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="round"/>
-         ${label(number, { x: 56, y: 70, size: 34, fill: "#FFDF00" })}
-         ${title(card.title, { x: 58, y: 250, size })}
-         ${label(card.versus[0], { x: 56, y: 320, size: 40, fill: "#FFFFFF" })}
-         ${title("→", { x: 64, y: 470, size: 54, fill: "#FFDF00" })}
-         ${label(card.versus[1], { x: 150, y: 410, size: 40, fill: "#00E5FF" })}
+         ${label(card.kicker, { x: 56, y: 58, size: 34, fill: "#FFDF00" })}
+         ${lines.map((line, index) => title(line, { x: 58, y: firstY + lineHeight * index, size })).join("")}
+         ${details}
          ${title("최애뺏기!", { x: 58, y: 588, size: 46, fill: "#FFDF00" })}
          ${label("AI 설득 게임", { x: 300, y: 538, size: 28, fill: "#FFFFFF", pad: 20 })}`
       ),

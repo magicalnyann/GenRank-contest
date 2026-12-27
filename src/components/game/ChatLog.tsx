@@ -3,23 +3,31 @@
 import { useEffect, useRef } from "react";
 
 import GameDialog from "@/components/common/GameDialog";
+import AllyAnswer from "@/components/duel/AllyAnswer";
+import { QuestionSource } from "@/components/duel/SourceLine";
 
+import type { Matchup } from "@/lib/genrank/matchup";
 import type { GameChatMessage } from "@/store/gameStore";
 
 /* ========================================
    최애뺏기! - 지난 대화
 
    화면에는 캐릭터의 마지막 대사만 보인다. 되풀이한 이야기는 점수가 오르지 않으므로
-   무슨 말을 주고받았는지 다시 볼 수 있게 한다.
+   무슨 말을 주고받았는지, 어떤 AI 의 답변을 내밀었는지 다시 볼 수 있게 한다.
 ======================================== */
 
 export default function ChatLog({
   messages,
   npcName,
+  matchup,
   onClose,
 }: {
   messages: GameChatMessage[];
   npcName: string;
+
+  /* 내민 답변이 어느 질문에 대한 것인지 밝힐 때 쓴다. */
+  matchup: Matchup | null;
+
   onClose: () => void;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
@@ -37,11 +45,7 @@ export default function ChatLog({
         ref={listRef}
         tabIndex={0}
         aria-label="주고받은 대화"
-        className="
-          mt-4 max-h-[66dvh] space-y-3
-          overflow-y-auto overscroll-contain
-          pr-1
-        "
+        className="mt-4 max-h-[66dvh] space-y-3 overflow-y-auto overscroll-contain pb-1 pr-1"
       >
         {messages.map((message) => {
           const isPlayer = message.role === "player";
@@ -55,7 +59,7 @@ export default function ChatLog({
             >
               <span
                 className={`px-1 text-xs font-black ${
-                  isPlayer ? "text-[#00E5FF]" : "text-[#FFDF00]"
+                  isPlayer ? "text-game-mint" : "text-game-yellow"
                 }`}
               >
                 {isPlayer ? "나" : npcName}
@@ -64,18 +68,27 @@ export default function ChatLog({
               <p
                 className={`
                   mt-1 whitespace-pre-wrap break-words
-                  rounded-2xl border-2 border-game-black
+                  rounded-xl border-[3px] border-game-black
                   px-3.5 py-2
                   text-[15px] font-bold leading-snug text-game-black
-                  ${
-                    isPlayer
-                      ? "rounded-tr-sm bg-[#00E5FF]"
-                      : "rounded-tl-sm bg-white"
-                  }
+                  ${isPlayer ? "rounded-tr-none bg-game-mint" : "rounded-tl-none bg-white"}
                 `}
               >
                 {message.content}
               </p>
+
+              {message.testimony && matchup && (
+                <div className="mt-2 w-full">
+                  <AllyAnswer
+                    ally={message.testimony}
+                  />
+
+                  <QuestionSource
+                    matchup={matchup}
+                    className="mt-2 text-white/80"
+                  />
+                </div>
+              )}
             </li>
           );
         })}

@@ -13,10 +13,16 @@ import { POST as chatRoute } from "@/app/api/chat/route";
 import { GET as taboosRoute } from "@/app/api/collection/taboos/route";
 import { POST as gameRoute } from "@/app/api/game/route";
 import { getGameRepository } from "@/lib/server/repository";
-import { useGameStore } from "@/store/gameStore";
+import {
+  queueFirstMessage,
+  takeFirstMessage,
+  useGameStore,
+} from "@/store/gameStore";
 
+import { snapshotOf } from "../helpers/genrank";
 import { pointsOf } from "../helpers/stage";
 
+import type { StageId } from "@/types/game";
 import type { QuizChoice } from "@/types/quiz";
 
 /* ========================================
@@ -30,6 +36,9 @@ import type { QuizChoice } from "@/types/quiz";
 
 /* STAGE 05 의 등급별 점수 */
 const P5 = pointsOf(5);
+
+/* 이번 주 GenRank 데이터는 STAGE 03 에만 있다. 나머지는 받지 못한 주와 같다. */
+const P3 = pointsOf(3);
 
 const ROUTES: Record<string, (request: Request) => Promise<Response>> = {
   "/api/game": gameRoute,
@@ -109,10 +118,10 @@ class FakeStorage {
 const store = () => useGameStore.getState();
 
 /* 새로 고침: 화면의 상태는 사라지고 localStorage 와 쿠키만 남는다. */
-async function reload() {
+async function reload(stageId: StageId = 5) {
   useGameStore.setState(useGameStore.getInitialState(), true);
 
-  expect(await store().restoreSession(5)).toBe(true);
+  expect(await store().restoreSession(stageId)).toBe(true);
 }
 
 /* 지금 문제의 정답. 응답에는 없으므로 저장소에서 읽는다. */
@@ -137,13 +146,15 @@ async function solve(correctCount: number) {
   }
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubEnv("AI_PROVIDER", "mock");
   vi.stubEnv("SUPABASE_URL", "");
   vi.stubEnv("AI_DAILY_REQUEST_LIMIT", "0");
   vi.stubEnv("USER_DAILY_GAME_LIMIT", "0");
   vi.stubEnv("GAME_QUIZ_ENABLED", "true");
   vi.stubEnv("GENRANK_API_KEY", "");
+
+  await getGameRepository().saveGenRankSnapshot(snapshotOf(3));
 });
 
 afterAll(() => {
@@ -246,6 +257,183 @@ describe("대화", () => {
       error: null,
       persuasion: P5.effective,
       remainingTurns: 6,
+    });
+  });
+});
+
+describe("판 열기", () => {
+  const starts = () => sent.filter(({ body }) => body.action === "start");
+
+  it("입력창을 누르고 바로 말을 보내도 판은 하나만 만든다", async () => {
+    const opened = await Promise.all([
+      store().ensureSession(5),
+      store().ensureSession(5),
+    ]);
+
+    expect(opened).toEqual([true, true]);
+    expect(await store().ensureSession(5)).toBe(true);
+    expect(starts()).toHaveLength(1);
+  });
+
+  it("하던 판이 있으면 새로 만들지 않고 이어 간다", async () => {
+    await store().startGame(5);
+    await store().sendMessage("/grade effective");
+
+    const { sessionId } = store();
+
+    useGameStore.setState(useGameStore.getInitialState(), true);
+
+    expect(await store().ensureSession(5)).toBe(true);
+    expect(store()).toMatchObject({ sessionId, persuasion: P5.effective });
+    expect(starts()).toHaveLength(1);
+  });
+
+  it("첫 화면에서 쓴 말은 그 상대의 화면에서 한 번만 꺼낸다", () => {
+    queueFirstMessage(1, "요즘 야근이 많으세요?");
+
+    expect(takeFirstMessage(2)).toBeNull();
+    expect(takeFirstMessage(1)).toBe("요즘 야근이 많으세요?");
+    expect(takeFirstMessage(1)).toBeNull();
+  });
+
+  it("서버에 닿지 못하면 까닭을 우리말로 알리고, 이어서 다시 할 수 있다", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+
+    expect(await store().ensureSession(5)).toBe(false);
+    expect(store().error).toBe(
+      "서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요."
+    );
+
+    vi.stubGlobal("fetch", browserFetch);
+
+    expect(await store().ensureSession(5)).toBe(true);
+    expect(store()).toMatchObject({ error: null, gameStatus: "playing" });
+  });
+
+  it("게임 서버가 아닌 곳의 응답을 화면에 그대로 옮기지 않는다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response("<html>502 Bad Gateway</html>", {
+          status: 502,
+          headers: { "Content-Type": "text/html" },
+        })
+    );
+
+    await store().startGame(5);
+
+    expect(store().error).toMatch(/^게임 서버에 연결할 수 없습니다/);
+  });
+});
+
+describe("AI 지원군", () => {
+  const CLAUDE = "anthropic/claude-haiku-5.5";
+
+  it("이번 주 대결을 받고, 붙인 답변의 점수가 더해진다", async () => {
+    await store().startGame(3);
+
+    expect(store()).toMatchObject({
+      error: null,
+      persuasion: 0,
+      proofLimit: 90,
+      usedAllies: [],
+      matchup: { weekStart: "2026-12-20", maxCalls: 2 },
+    });
+
+    const ally = store().matchup!.allies.find(
+      (item) => item.modelId === CLAUDE
+    )!;
+
+    await store().sendMessage("/grade effective", CLAUDE);
+
+    expect(sent.at(-1)!.body.allyId).toBe(CLAUDE);
+    expect(store()).toMatchObject({
+      error: null,
+      persuasion: P3.effective + ally.points,
+      turnGain: { words: P3.effective, ally: ally.points, held: 0 },
+      proofLimit: null,
+      usedAllies: [{ modelId: CLAUDE, turn: 1 }],
+      pendingAllyId: null,
+    });
+
+    await reload(3);
+
+    expect(store()).toMatchObject({
+      persuasion: P3.effective + ally.points,
+      turnGain: null,
+      usedAllies: [{ modelId: CLAUDE, turn: 1 }],
+      matchup: { weekStart: "2026-12-20" },
+    });
+    expect(
+      store().conversationHistory.find((item) => item.testimony)?.testimony
+    ).toMatchObject({ modelId: CLAUDE, label: "클로드" });
+  });
+
+  it("붙이지 않은 말에는 지원군을 싣지 않는다", async () => {
+    await store().startGame(3);
+    await store().sendMessage("/grade effective");
+
+    expect(sent.at(-1)!.body).not.toHaveProperty("allyId");
+    expect(store()).toMatchObject({ usedAllies: [], proofLimit: 90 });
+  });
+
+  it("이미 부른 지원군은 까닭을 알리고, 대화를 줄이지 않는다", async () => {
+    await store().startGame(3);
+    await store().sendMessage("/grade effective", CLAUDE);
+
+    const { remainingTurns } = store();
+
+    await store().sendMessage("/grade effective", CLAUDE);
+
+    expect(store()).toMatchObject({
+      error: "클로드의 답변은 이미 내밀었습니다.",
+      pendingMessage: null,
+      pendingAllyId: null,
+      remainingTurns,
+    });
+
+    await store().sendMessage("/grade neutral");
+
+    expect(store()).toMatchObject({
+      error: null,
+      remainingTurns: remainingTurns - 1,
+    });
+  });
+
+  it("응답을 잃으면 같은 지원군을 붙여 다시 보내고, 점수는 한 번만 오른다", async () => {
+    await store().startGame(3);
+
+    loseNextResponse = true;
+
+    await store().sendMessage("/grade effective", CLAUDE);
+
+    expect(store()).toMatchObject({
+      pendingMessage: "/grade effective",
+      pendingAllyId: CLAUDE,
+      persuasion: 0,
+    });
+    expect(store().error).not.toBeNull();
+
+    await store().retryMessage();
+
+    expect(sent.at(-1)).toEqual(sent.at(-2));
+    expect(store()).toMatchObject({ error: null, pendingAllyId: null });
+    expect(store().usedAllies).toHaveLength(1);
+    expect(store().persuasion).toBe(
+      P3.effective + store().usedAllies[0]!.points
+    );
+  });
+
+  it("GenRank 데이터를 받지 못한 판에는 지원군도 상한도 없다", async () => {
+    await store().startGame(5);
+
+    expect(store()).toMatchObject({
+      error: null,
+      matchup: null,
+      proofLimit: null,
+      usedAllies: [],
     });
   });
 });

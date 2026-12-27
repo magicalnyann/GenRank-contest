@@ -1,6 +1,20 @@
-import type { AIAnalysisResult, AIGameStatus } from "../../types/ai";
+import type { AIAnalysisResult, AIGameStatus, AIVerdict } from "../../types/ai";
 import type { StageCharacterData, TabooHistory, EndingType } from "../../types/taboo";
+import { MAX_ALLIES, PROOF_LIMIT } from "./allies";
 import { applyTabooPenalty, clampScore } from "./tabooPenalty";
+
+// 발언에 붙인 AI 지원군. 점수는 이번 주 GenRank 데이터에서 온다. (allies.ts)
+export interface AllySupport {
+  modelId: string;
+  points: number;
+}
+
+// 한 턴에 설득도가 바뀐 까닭. words + ally - held = persuasionChange
+export interface TurnGain {
+  words: number; // 플레이어의 말로 바뀐 점수. 역린과 반박의 감점도 여기에 든다.
+  ally: number;  // 지원군으로 오른 점수
+  held: number;  // 지원군을 부르지 않아 막힌 점수
+}
 
 // 서버에서 관리하는 한 판의 상태. 캐릭터의 비공개 설정은 응답에 포함하지 않는다.
 export interface GameState {
@@ -23,28 +37,45 @@ export interface GameState {
   endingId: string | null;
   endingType: EndingType | null;
   requestIds: string[];
-  turns: Array<{playerMessage: string; analysis: AIAnalysisResult}>;
+  turns: Array<{playerMessage: string; analysis: AIAnalysisResult; gain?: TurnGain}>;
+  // 이번 주 GenRank 데이터로 정한 조건과 지금까지 부른 지원군. 이 규칙 전에 시작한 판에는 없다.
+  startBonus?: number;
+  proofRequired?: boolean;
+  allies?: Array<AllySupport & {turn: number}>;
+  turnGain?: TurnGain | null;
+  // 이 스테이지에 몇 번째 도전하는지. NPC 의 태도에만 쓴다.
+  attempt?: number;
+  // 끝난 판에서 무엇이 마음을 움직였는지. 엔진은 계산하지 않고 결과 화면을 위해 담아 두기만 한다.
+  verdict?: AIVerdict | null;
+}
+
+// GenRank 데이터가 정하는 한 판의 조건
+export interface GameSetup {
+  startBonus: number;
+  proofRequired: boolean;
 }
 
 // 순서대로 매우 효과적, 효과적, 보통. 비효과적 0, 부정적 -5.
 // 뒤로 갈수록 허용되는 실수가 줄어든다. 대화가 짧은 스테이지는 같은 말을 되풀이할 일이 적어
 // 점수가 크면 오히려 쉬워지므로, 5부터는 "효과적"만으로는 100에 닿지 않게 했다.
-// "매우 효과적"이 5는 일곱 번 가운데 한 번, 6은 다섯 번 가운데 두 번, 7은 세 번 가운데 두 번 필요하다.
-// 6은 나머지 세 번이 모두 "효과적"이어야 두 번으로 100이 되고, 한 번이라도 헛되면 세 번이 필요하다.
+// 여기에 AI 지원군의 점수(한 번에 3~10점, 한 판에 두 번)와 시작 점수(0~11점)가 더해진다.
+// 대화가 짧은 6과 7은 그 비중이 커서, 지원군을 넣기 전보다 말의 점수를 낮춰 잡았다.
 // 바꾼 뒤에는 npm run test:live -- balance 로 확인한다.
 export const PERSUASION_POINTS: Record<number, [number,number,number]> = {
-  1:[16,11,4], 2:[16,11,3], 3:[16,11,3], 4:[20,12,3],
-  5:[25,13,3], 6:[29,14,3], 7:[40,25,5],
+  1:[16,11,4], 2:[16,11,3], 3:[16,11,3], 4:[20,13,3],
+  5:[26,13,3], 6:[26,12,3], 7:[34,20,4],
 };
 
 export function createGame(
-  c: StageCharacterData, discoveredIds: string[] = [], needIds: string[] = []
+  c: StageCharacterData, discoveredIds: string[] = [], needIds: string[] = [],
+  setup: GameSetup = {startBonus:0, proofRequired:false}
 ): GameState {
   const {stageId, maxTurns, initialPersuasion} = c.strategy;
   if (!PERSUASION_POINTS[stageId] || !Number.isInteger(maxTurns) || maxTurns < 1) throw new Error("INVALID_STAGE");
   return {
     stageId, gameStatus:"playing", currentTurn:0, remainingTurns:maxTurns,
-    persuasion:clampScore(initialPersuasion), persuasionChange:0,
+    persuasion:clampScore(initialPersuasion + setup.startBonus), persuasionChange:0,
+    startBonus:setup.startBonus, proofRequired:setup.proofRequired, allies:[], turnGain:null,
     history:[], discoveredIds:[...new Set(discoveredIds)], triggeredTabooId:null,
     isNewDiscovery:false, needIds:[...new Set(needIds)], foundNeedIds:[], revealedNeedId:null,
     quizTriggerId:null, quizUsed:false,
@@ -65,16 +96,31 @@ function settle(s: GameState, c: StageCharacterData, before: number, forced?: En
   return s;
 }
 
+// 지원군을 한 번도 부르지 않았으면 설득도를 PROOF_LIMIT 에서 멈춘다. 막힌 점수를 돌려준다.
+function holdAtProofLimit(s: GameState): number {
+  if (!s.proofRequired || s.allies?.length || s.persuasion <= PROOF_LIMIT) return 0;
+  const held = s.persuasion - PROOF_LIMIT;
+  s.persuasion = PROOF_LIMIT;
+  return held;
+}
+
+// 지원군을 부를 수 있는 판정인지. 역린, 퀴즈, 조작 시도, 무례한 말에 붙인 지원군은 쓰지 않고 남긴다.
+function acceptsAlly(d: AIAnalysisResult["decision"]): boolean {
+  return d.type === "rebuttal" || (d.type === "normal" && d.persuasionGrade !== "negative");
+}
+
 // API에서 검증된 AI 응답만 전달한다. 오류 발생 시 원본 상태는 그대로 유지된다.
 export function applyTurn(
   state: GameState, c: StageCharacterData, requestId: string,
-  playerMessage: string, analysis: AIAnalysisResult
+  playerMessage: string, analysis: AIAnalysisResult, support: AllySupport | null = null
 ): GameState {
   if (state.stageId !== c.strategy.stageId) throw new Error("INVALID_STAGE");
   if (!requestId.trim() || !playerMessage.trim()) throw new Error("INVALID_INPUT");
   if (state.requestIds.includes(requestId)) throw new Error("DUPLICATE_REQUEST");
   if (state.gameStatus === "quiz") throw new Error("QUIZ_IN_PROGRESS");
   if (state.gameStatus !== "playing") throw new Error("GAME_ALREADY_FINISHED");
+  if (support && ((state.allies?.length ?? 0) >= MAX_ALLIES ||
+      state.allies?.some(x => x.modelId === support.modelId))) throw new Error("INVALID_ALLY");
   const s: GameState = {
     ...state, currentTurn:state.currentTurn+1, remainingTurns:state.remainingTurns-1,
     triggeredTabooId:null, isNewDiscovery:false, revealedNeedId:null,
@@ -136,6 +182,15 @@ export function applyTurn(
     }
     default: throw new Error("INVALID_AI_RESPONSE");
   }
+  const words = s.persuasion - state.persuasion;
+  const beforeAlly = s.persuasion;
+  if (support && acceptsAlly(d)) {
+    s.persuasion = clampScore(s.persuasion + support.points);
+    s.allies = [...(s.allies ?? []),{...support,turn:s.currentTurn}];
+  }
+  const ally = s.persuasion - beforeAlly;
+  s.turnGain = {words, ally, held:holdAtProofLimit(s)};
+  s.turns = s.turns.map((t,i) => i === s.turns.length-1 ? {...t,gain:s.turnGain!} : t);
   return settle(s,c,state.persuasion,forced);
 }
 
@@ -146,8 +201,11 @@ export function finishQuiz(
   if (state.stageId !== c.strategy.stageId) throw new Error("INVALID_STAGE");
   if (state.gameStatus !== "quiz" || state.quizTriggerId !== triggerId) throw new Error("INVALID_QUIZ_ID");
   if (!Number.isSafeInteger(persuasionDelta)) throw new Error("INVALID_SCORE");
-  return settle({
+  const s: GameState = {
     ...state, quizTriggerId:null, triggeredTabooId:null, isNewDiscovery:false, revealedNeedId:null,
     persuasion:clampScore(state.persuasion + persuasionDelta),
-  },c,state.persuasion);
+  };
+  const words = s.persuasion - state.persuasion;
+  s.turnGain = {words, ally:0, held:holdAtProofLimit(s)};
+  return settle(s,c,state.persuasion);
 }

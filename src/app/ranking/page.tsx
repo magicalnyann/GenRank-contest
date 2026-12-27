@@ -1,28 +1,75 @@
 import type { Metadata } from "next";
 
-import RankingScreen from "@/components/ranking/RankingScreen";
-import { getStageById } from "@/data/stages";
+import SiteFooter from "@/components/common/SiteFooter";
+import SiteNav from "@/components/common/SiteNav";
+import RankingBoard from "@/components/ranking/RankingBoard";
+import { MAX_TURN_BONUS, POINTS_PER_DIFFICULTY } from "@/lib/game/score";
+import { ogImage } from "@/lib/ogImage";
+import { getPlayerService } from "@/lib/server/playerService";
+
+import type { RankingResponse } from "@/lib/server/contracts";
 
 /* ========================================
    최애뺏기! - 랭킹
    src/app/ranking/page.tsx
 
-   /ranking?stage=5 로 열면 그 스테이지의 탭이 먼저 보인다.
+   전체 랭킹을 담아 미리 만들어 두고 5분마다 새로 만든다.
 ======================================== */
 
+export const revalidate = 300;
+
+const TITLE = "적게 말하고 이긴 사람들";
+
+const DESCRIPTION =
+  "최애뺏기! 랭킹입니다. 어려운 상대를 적은 대화로 설득할수록 점수가 높습니다. 전체 순위와 상대별 순위를 볼 수 있습니다.";
+
 export const metadata: Metadata = {
-  title: "랭킹",
-  description:
-    "적은 대화로 설득할수록 점수가 높습니다. 전체 랭킹과 스테이지별 랭킹을 확인하세요.",
+  title: `랭킹, ${TITLE}`,
+  description: DESCRIPTION,
   alternates: { canonical: "/ranking" },
+  openGraph: ogImage({ path: "/ranking", file: "ranking", title: TITLE }),
 };
 
-export default async function RankingPage({
-  searchParams,
-}: PageProps<"/ranking">) {
-  const { stage } = await searchParams;
+/* 읽지 못하면 비워 두고, 화면이 열린 뒤에 다시 받는다. */
+async function loadRanking(): Promise<RankingResponse | null> {
+  try {
+    return await getPlayerService().ranking({ limit: 100, userId: null });
+  } catch (error) {
+    console.warn(
+      `[ranking] 순위 없이 만듭니다. ${error instanceof Error ? error.message : String(error)}`
+    );
+
+    return null;
+  }
+}
+
+export default async function RankingPage() {
+  const initial = await loadRanking();
 
   return (
-    <RankingScreen initialTab={getStageById(Number(stage))?.id ?? 0} />
+    <main className="bg-white text-game-black [--focus:var(--game-black)]">
+      <SiteNav />
+
+      <header className="comic-rays border-b-4 border-game-black bg-game-yellow px-4 py-7">
+        <div className="mx-auto max-w-3xl">
+          <h1 className="text-[32px] font-black leading-tight lg:text-5xl">
+            {TITLE}
+          </h1>
+
+          <p className="mt-2 text-base font-bold leading-relaxed">
+            난이도 별 하나에 {POINTS_PER_DIFFICULTY.toLocaleString("ko-KR")}점,
+            대화를 남긴 만큼 최대 {MAX_TURN_BONUS.toLocaleString("ko-KR")}점을
+            더합니다. 상대마다 가장 좋은 기록 하나만 세고, 전체 순위는 그
+            합계입니다.
+          </p>
+        </div>
+      </header>
+
+      <RankingBoard initial={initial} />
+
+      <div className="h-12" />
+
+      <SiteFooter />
+    </main>
   );
 }

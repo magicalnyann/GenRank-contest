@@ -8,7 +8,11 @@ import {
   formatRate,
   stageLabel,
 } from "@/lib/game/labels";
+import { buildMatchup } from "@/lib/genrank/matchup";
 import { ALL_STAGE_IDS, getStageBundle } from "@/lib/server/characters";
+
+import { stage5Snapshot } from "../helpers/genrank";
+import { bundleOf } from "../helpers/stage";
 
 import type { GameResultResponse } from "@/lib/server/contracts";
 
@@ -54,30 +58,49 @@ describe("화면에 쓰는 이름과 숫자", () => {
 describe("결과 공유", () => {
   const result = (
     stageId: GameResultResponse["stageId"],
-    endingType: GameResultResponse["endingType"]
+    endingType: GameResultResponse["endingType"],
+    matchup: GameResultResponse["matchup"] = null
   ) =>
-    ({
-      stageId,
-      endingType,
-      ending: { title: "엔딩 제목" },
-      turnsUsed: 4,
-    }) as GameResultResponse;
+    ({ stageId, endingType, turnsUsed: 4, matchup }) as GameResultResponse;
 
   it("결과마다 문구가 다르다", () => {
     expect(shareText(result(5, "success"))).toBe(
-      "[최애뺏기!] STAGE 05 「엔딩 제목」 대화 4번 만에 콘솔 게이머 설득 성공!"
+      "[최애뺏기!] 대화 4번 만에 콘솔 게이머의 최애를 Xbox Series X로 바꿨습니다."
     );
     expect(shareText(result(1, "failure"))).toBe(
-      "[최애뺏기!] STAGE 01 「엔딩 제목」 이 과장 설득 실패."
+      "[최애뺏기!] 이 과장은 끝까지 신라면 편이었습니다. 대신 설득해 주세요."
     );
     expect(shareText(result(6, "special"))).toBe(
-      "[최애뺏기!] STAGE 06 「엔딩 제목」 박 차장의 특수 엔딩을 봤습니다."
+      "[최애뺏기!] 박 차장의 역린을 밟고 말았습니다. 대신 설득해 주세요."
+    );
+  });
+
+  it("이번 주 순위를 출처, 측정 주와 함께 적는다", () => {
+    const matchup = buildMatchup(stage5Snapshot(), bundleOf(5).stage);
+
+    expect(shareText(result(5, "success", matchup))).toBe(
+      "[최애뺏기!] 대화 4번 만에 콘솔 게이머의 최애를 Xbox Series X로 바꿨습니다. " +
+        "AI 추천 순위 PS5 8위, Xbox Series X 50위 (GenRank.com, 12월 20일 주)"
     );
   });
 
   it("공개된 스테이지는 소개 페이지로, 히든 스테이지는 첫 화면으로 보낸다", () => {
     expect(sharePath(result(5, "success"))).toBe("/stages/5");
     expect(sharePath(result(7, "success"))).toBe("/");
-    expect(shareText(result(7, "failure"))).toContain("히든 스테이지");
+  });
+
+  it("히든 스테이지의 상대와 브랜드는 알리지 않는다", () => {
+    const { stage } = bundleOf(7);
+    const matchup = buildMatchup(stage5Snapshot(), stage);
+
+    for (const endingType of ["success", "failure", "special"] as const) {
+      const text = shareText(result(7, endingType, matchup));
+
+      expect(text).toContain("숨은 상대");
+      expect(text).not.toContain(CHARACTER_NAMES[7]);
+      expect(text).not.toContain(stage.currentBrand);
+      expect(text).not.toContain(stage.targetBrand);
+      expect(text).not.toContain("위");
+    }
   });
 });

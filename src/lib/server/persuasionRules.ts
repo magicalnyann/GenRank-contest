@@ -1,6 +1,9 @@
 import { applyTurn } from "@/lib/game/gameEngine";
 
-import type { GameState as EngineState } from "@/lib/game/gameEngine";
+import type {
+  AllySupport,
+  GameState as EngineState,
+} from "@/lib/game/gameEngine";
 import type { AIAnalysisResult, PersuasionGrade } from "@/types/ai";
 import type { StageCharacterData } from "@/types/taboo";
 
@@ -18,6 +21,9 @@ import type { StageCharacterData } from "@/types/taboo";
    그래서 AI 는 등급과 별개로 "이번 발언이 목표 브랜드를 권했는가"만 보고하고,
    권하지 않은 발언이 설득을 완성시키게 될 때만 서버가 등급을 낮춘다.
    그 밖의 턴에서는 AI 가 준 등급을 그대로 쓴다.
+
+   AI 지원군을 붙인 발언은 목표 브랜드를 권한 것으로 본다.
+   그 브랜드를 꺼낸 AI 의 답변을 함께 내밀었기 때문이다.
 ======================================== */
 
 /* 높은 등급부터. ineffective 는 점수 변화가 없어 설득을 완성시키지 못한다. */
@@ -51,11 +57,14 @@ export function holdBackFinish(
   state: EngineState,
   character: StageCharacterData,
   analysis: AIAnalysisResult,
-  recommendsTarget: boolean
+  recommendsTarget: boolean,
+  support: AllySupport | null = null
 ): AIAnalysisResult {
   const { decision } = analysis;
 
-  if (recommendsTarget || decision.type !== "normal") return analysis;
+  if (recommendsTarget || support || decision.type !== "normal") {
+    return analysis;
+  }
 
   if (!completesPersuasion(state, character, analysis)) return analysis;
 

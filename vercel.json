@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["icn1"],
+  "regions": ["dub1"],
   "crons": [
     {
       "path": "/api/internal/genrank/sync",

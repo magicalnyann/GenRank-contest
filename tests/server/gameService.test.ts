@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockProvider } from "@/lib/ai/mock";
 import { AIError } from "@/lib/ai/types";
+import { MAX_ALLIES, PROOF_LIMIT } from "@/lib/game/allies";
 import { DAY_MS, SESSION_TTL_MS } from "@/lib/server/config";
 import { GameError } from "@/lib/server/errors";
 import { createGameService } from "@/lib/server/gameService";
@@ -10,13 +11,13 @@ import { MemoryGameRepository } from "@/lib/server/repository/memory";
 import { NEXT_WEEK, stage5Snapshot } from "../helpers/genrank";
 import { pointsOf } from "../helpers/stage";
 
-import type { NpcAIProvider, TurnInput } from "@/lib/ai/types";
+import type { EndingInput, NpcAIProvider, TurnInput } from "@/lib/ai/types";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { GameLimits } from "@/lib/server/config";
 import type { GameResponse } from "@/lib/server/contracts";
 import type { GameService } from "@/lib/server/gameService";
 import type { GameServerResponse } from "@/store/gameStore";
-import type { AIErrorCode, AIOpeningRequest } from "@/types/ai";
+import type { AIErrorCode } from "@/types/ai";
 import type { StageId } from "@/types/game";
 import type { QuizChoice, QuizSession } from "@/types/quiz";
 
@@ -30,18 +31,26 @@ import type { QuizChoice, QuizSession } from "@/types/quiz";
 /* STAGE 05 의 등급별 점수 */
 const P5 = pointsOf(5);
 
+/* STAGE 05 의 GenRank 데이터에 나오는 AI 서비스 */
+const CLAUDE = "anthropic/claude-haiku-5.5";
+const NAVER = "serpapi/naver-ai-overview";
+const GOOGLE = "serpapi/google-ai-overview";
+
 /* 2026-12-23 12:00 (한국 시간) */
 const START_TIME = Date.UTC(2026, 11, 23, 3, 0, 0);
 
 interface Harness {
   service: GameService;
+
+  /* 설정하면 AI 를 준비할 때 이 오류가 난다. (키 누락 등) */
+  aiSetupError: GameError | null;
   repo: MemoryGameRepository;
-  calls: { analyze: number; opening: number; ending: number; reaction: number };
+  calls: { analyze: number; ending: number; reaction: number };
   ai: NpcAIProvider;
   limits: GameLimits;
 
   /* 가장 최근에 AI 로 보낸 요청 */
-  last: { turn: TurnInput | null; opening: AIOpeningRequest | null };
+  last: { turn: TurnInput | null; ending: EndingInput | null };
 
   /* GenRank 서비스 대역: 돌려줄 스냅샷과 요청받은 스테이지 */
   genRank: {
@@ -60,9 +69,14 @@ function createHarness(): Harness {
   let nextId = 0;
   let quizEnabled = false;
 
-  const calls = { analyze: 0, opening: 0, ending: 0, reaction: 0 };
-  const last: Harness["last"] = { turn: null, opening: null };
-  const limits: GameLimits = { dailyAIRequests: 0, dailyGamesPerUser: 0 };
+  const calls = { analyze: 0, ending: 0, reaction: 0 };
+  const last: Harness["last"] = { turn: null, ending: null };
+  const limits: GameLimits = {
+    dailyAIRequests: 0,
+    dailyGamesPerUser: 0,
+    dailyChatsPerIp: 0,
+    dailyGamesPerIp: 0,
+  };
   const genRank: Harness["genRank"] = { snapshot: null, error: null, calls: [] };
 
   const ai: NpcAIProvider = {
@@ -75,15 +89,9 @@ function createHarness(): Harness {
       return mockProvider.analyzeTurn(request, options);
     },
 
-    generateOpening(request, options) {
-      calls.opening += 1;
-      last.opening = request;
-
-      return mockProvider.generateOpening(request, options);
-    },
-
     generateEnding(request, options) {
       calls.ending += 1;
+      last.ending = request;
 
       return mockProvider.generateEnding(request, options);
     },
@@ -100,7 +108,11 @@ function createHarness(): Harness {
 
   const service = createGameService({
     repo,
-    getAI: () => ai,
+    getAI: () => {
+      if (harness.aiSetupError) throw harness.aiSetupError;
+
+      return ai;
+    },
     now,
     newId: () => `id-${(nextId += 1)}`,
 
@@ -117,8 +129,9 @@ function createHarness(): Harness {
     },
   });
 
-  return {
+  const harness: Harness = {
     service,
+    aiSetupError: null,
     repo,
     calls,
     ai,
@@ -133,6 +146,8 @@ function createHarness(): Harness {
       quizEnabled = enabled;
     },
   };
+
+  return harness;
 }
 
 async function expectGameError(
@@ -214,7 +229,8 @@ describe("게임 시작", () => {
       endingType: null,
     });
 
-    expect(started.npcMessage).toContain("콘솔 게이머");
+    /* 받아 둔 순위가 없으면 숫자 없이 말을 건다. */
+    expect(started.npcMessage).toContain("저 지금 PS5로 게임하는 중인데요");
     expect(started.expiresAt - started.lastActivityAt).toBe(SESSION_TTL_MS);
     expect(started.endingNarration).toBeUndefined();
 
@@ -227,8 +243,8 @@ describe("게임 시작", () => {
       }),
     ]);
 
-    expect(h.calls).toMatchObject({ analyze: 0, opening: 1, ending: 0 });
-    expect(h.last.opening).toMatchObject({ isRetry: false, attemptCount: 1 });
+    /* 시작할 때는 AI 를 부르지 않는다. */
+    expect(h.calls).toEqual({ analyze: 0, ending: 0, reaction: 0 });
   });
 
   it("없는 스테이지는 거부한다", async () => {
@@ -240,22 +256,8 @@ describe("게임 시작", () => {
     expect(h.repo.sessionCount).toBe(0);
   });
 
-  it("AI 가 잠시 안 될 때는 준비된 대사로 시작한다", async () => {
-    h.ai.generateOpening = async () => {
-      throw new AIError("UNAVAILABLE", "down");
-    };
-
-    const started = await start();
-
-    /* STAGE 05 는 첫 대사 예시가 비어 있어 스테이지 대표 대사를 쓴다. */
-    expect(started.npcMessage).toBe("엑박이요…? 풉.");
-    expect(started.gameStatus).toBe("playing");
-  });
-
-  it("AI 설정 오류는 숨기지 않는다", async () => {
-    h.ai.generateOpening = async () => {
-      throw new AIError("CONFIG", "OPENAI_API_KEY 가 설정되지 않았습니다.");
-    };
+  it("AI 설정 오류는 첫 발언을 받기 전에 알린다", async () => {
+    h.aiSetupError = new GameError("INTERNAL_ERROR", { retryable: false });
 
     const error = await expectGameError(start(), "INTERNAL_ERROR");
 
@@ -272,19 +274,6 @@ describe("게임 시작", () => {
 });
 
 describe("GenRank 데이터", () => {
-  it("데이터가 없어도 게임은 시작된다", async () => {
-    const started = await start();
-
-    expect(started.gameStatus).toBe("playing");
-    expect(h.genRank.calls).toEqual([5]);
-    expect(h.last.opening?.genRankData).toBeNull();
-
-    await say(started, "/grade neutral");
-
-    expect(h.last.turn?.genRankData).toBeNull();
-    expect((await h.repo.getSession(started.sessionId))?.genRank).toBeNull();
-  });
-
   it("시작할 때의 데이터를 세션에 고정하고 NPC 에게 전달한다", async () => {
     h.genRank.snapshot = stage5Snapshot();
 
@@ -294,17 +283,48 @@ describe("GenRank 데이터", () => {
       stage5Snapshot()
     );
 
-    expect(h.last.opening?.genRankData).toMatchObject({
+    await say(started, "/grade neutral");
+
+    expect(h.last.turn?.genRankData).toMatchObject({
       category: "게이밍 하드웨어 (순위에 오른 항목 286개)",
       query: "가족이 같이 하기 좋은 게임기 추천해 줘",
       collectedAt: "2026-12-20",
       currentBrand: { brandName: "PS5 (GenRank 항목: 플레이스테이션 5)", rank: 8, score: 41.1 },
       targetBrand: { brandName: "Xbox Series X", rank: 50, score: 9 },
     });
+  });
 
-    await say(started, "/grade neutral");
+  it("첫 대사가 이번 주 순위를 말한다", async () => {
+    h.genRank.snapshot = stage5Snapshot();
 
-    expect(h.last.turn?.genRankData).toEqual(h.last.opening?.genRankData);
+    const started = await start();
+
+    expect(started.npcMessage).toContain("PS5가 8위");
+    expect(started.npcMessage).toContain("Xbox Series X는 50위");
+    expect(started.conversationHistory[0]?.content).toBe(started.npcMessage);
+  });
+
+  it("화면에 보여 줄 대결 정보와 지원군을 준다", async () => {
+    h.genRank.snapshot = stage5Snapshot();
+
+    const started = await start();
+
+    expect(started.matchup).toMatchObject({
+      weekStart: "2026-12-20",
+      current: { brand: "PS5", rank: 8 },
+      target: { brand: "Xbox Series X", rank: 50, previousRank: 42 },
+      proofLimit: PROOF_LIMIT,
+      maxCalls: MAX_ALLIES,
+    });
+
+    expect(started.matchup?.allies.map((ally) => ally.modelId)).toEqual([
+      CLAUDE,
+      NAVER,
+    ]);
+
+    expect(started.usedAllies).toEqual([]);
+    expect(started.proofLimit).toBe(PROOF_LIMIT);
+    expect(started.turnGain).toBeNull();
   });
 
   it("진행 중에 새 주간이 나와도 그 판의 데이터는 바뀌지 않는다", async () => {
@@ -320,7 +340,12 @@ describe("GenRank 데이터", () => {
     next.current = { ...next.current, rank: 12, previousRank: 8 };
     h.genRank.snapshot = next;
 
-    await say(first, "/grade neutral");
+    const later = await say(first, "/grade neutral");
+
+    expect(later.matchup).toMatchObject({
+      weekStart: "2026-12-20",
+      current: { rank: 8 },
+    });
 
     expect(h.last.turn?.genRankData).toMatchObject({
       collectedAt: "2026-12-20",
@@ -330,8 +355,11 @@ describe("GenRank 데이터", () => {
     /* 게임을 시작할 때만 GenRank 서비스를 찾는다. */
     expect(h.genRank.calls).toEqual([5]);
 
-    /* 새로 시작한 판은 새 주간을 쓴다. */
+    /* 새로 시작한 판은 새 주간을 쓴다. PS5 가 떨어진 만큼 앞에서 시작한다. */
     const second = await start();
+
+    expect(first.persuasion).toBe(0);
+    expect(second.persuasion).toBe(3);
 
     await say(second, "/grade neutral");
 
@@ -341,25 +369,23 @@ describe("GenRank 데이터", () => {
     });
   });
 
-  it("GenRank 를 읽지 못해도 게임은 시작된다", async () => {
+  it("GenRank 와 저장소가 모두 응답하지 않으면 지원군 없이 대화만 한다", async () => {
     h.genRank.error = new Error("GenRank: 503 UNAVAILABLE");
 
     const started = await start();
 
-    expect(started.gameStatus).toBe("playing");
-    expect(h.last.opening?.genRankData).toBeNull();
+    expect(started).toMatchObject({
+      gameStatus: "playing",
+      matchup: null,
+      proofLimit: null,
+      persuasion: 0,
+    });
+
     expect((await h.repo.getSession(started.sessionId))?.genRank).toBeNull();
-  });
 
-  it("GenRank 데이터는 설득 점수를 바꾸지 않는다", async () => {
-    const without = await say(await start(), "/grade effective");
+    await say(started, "/grade neutral");
 
-    h.genRank.snapshot = stage5Snapshot();
-
-    const withData = await say(await start(), "/grade effective");
-
-    expect(withData.persuasion).toBe(without.persuasion);
-    expect(withData.persuasionChange).toBe(P5.effective);
+    expect(h.last.turn?.genRankData).toBeNull();
   });
 
   it("없는 스테이지는 GenRank 를 찾지 않는다", async () => {
@@ -372,6 +398,199 @@ describe("GenRank 데이터", () => {
   });
 });
 
+describe("AI 지원군", () => {
+  beforeEach(() => {
+    h.genRank.snapshot = stage5Snapshot();
+  });
+
+  const call = (
+    session: GameServerResponse,
+    allyId: string,
+    playerMessage = "/grade neutral",
+    requestId = rid()
+  ) =>
+    h.service.chat({
+      sessionId: session.sessionId,
+      stageId: session.stageId,
+      playerMessage,
+      requestId,
+      allyId,
+    });
+
+  it("답변을 붙이면 점수가 더해지고, NPC 와 대화 기록에 전달된다", async () => {
+    const started = await start();
+    const ally = started.matchup!.allies[0]!;
+    const next = await call(started, CLAUDE);
+
+    expect(next.turnGain).toEqual({
+      words: P5.neutral,
+      ally: ally.points,
+      held: 0,
+    });
+
+    expect(next.persuasion).toBe(P5.neutral + ally.points);
+    expect(next.persuasionChange).toBe(P5.neutral + ally.points);
+
+    expect(next.usedAllies).toEqual([
+      { modelId: CLAUDE, points: ally.points, turn: 1 },
+    ]);
+
+    /* 증거를 한 번이라도 내밀면 상한이 풀린다. */
+    expect(next.proofLimit).toBeNull();
+
+    expect(h.last.turn?.testimony).toMatchObject({
+      service: "클로드",
+      question: "가족이 같이 하기 좋은 게임기 추천해 줘",
+      trials: 4,
+      mentions: 2,
+      meanRank: 5,
+      week: "2026-12-20",
+    });
+
+    expect(next.conversationHistory.at(-2)).toMatchObject({
+      role: "player",
+      testimony: { modelId: CLAUDE, label: "클로드", points: ally.points },
+    });
+  });
+
+  it("같은 요청을 다시 보내도 점수가 두 번 오르지 않는다", async () => {
+    const started = await start();
+    const first = await call(started, CLAUDE, "/grade neutral", "ally-1");
+    const again = await call(started, CLAUDE, "/grade neutral", "ally-1");
+
+    expect(again.persuasion).toBe(first.persuasion);
+    expect(again.usedAllies).toEqual(first.usedAllies);
+    expect(h.calls.analyze).toBe(1);
+  });
+
+  it("이미 내민 답변과 이번 주에 없는 지원군은 거부하고 턴을 쓰지 않는다", async () => {
+    const started = await start();
+
+    await call(started, CLAUDE);
+
+    const used = await expectGameError(call(started, CLAUDE), "INVALID_ALLY");
+
+    expect(used.message).toBe("클로드의 답변은 이미 내밀었습니다.");
+
+    /* GPT 는 이번 주에 Xbox 를 꺼내지 않았다. */
+    await expectGameError(call(started, "openai/gpt-6-luna"), "INVALID_ALLY");
+
+    expect(h.calls.analyze).toBe(1);
+    expect((await h.repo.getSession(started.sessionId))?.state.currentTurn).toBe(1);
+  });
+
+  it("한 판에 두 곳까지만 부를 수 있다", async () => {
+    /* 구글까지 Xbox 를 꺼낸 주 */
+    const snapshot = stage5Snapshot();
+
+    snapshot.target.answers = snapshot.target.answers.map((answer) =>
+      answer.modelId === GOOGLE
+        ? { ...answer, mentions: 1, meanRank: 4 }
+        : answer
+    );
+    h.genRank.snapshot = snapshot;
+
+    const started = await start();
+
+    expect(started.matchup?.allies).toHaveLength(3);
+
+    await call(started, CLAUDE);
+    await call(started, NAVER);
+
+    const error = await expectGameError(call(started, GOOGLE), "INVALID_ALLY");
+
+    expect(error.message).toBe("AI 지원군은 한 판에 두 곳까지 부를 수 있습니다.");
+  });
+
+  it("역린을 건드린 발언에 붙인 지원군은 쓰지 않고 남긴다", async () => {
+    const started = await start();
+    const next = await call(started, CLAUDE, "/taboo S05_T03");
+
+    expect(next.usedAllies).toEqual([]);
+    expect(next.conversationHistory.at(-2)?.testimony).toBeUndefined();
+    expect((await call(started, CLAUDE)).usedAllies).toHaveLength(1);
+  });
+
+  it("지원군 없이는 90 을 넘지 못하고, 부르면 끝낼 수 있다", async () => {
+    let session = await start();
+
+    for (let count = 0; count < 4; count += 1) {
+      session = await say(session, "/grade veryEffective");
+    }
+
+    expect(session).toMatchObject({
+      gameStatus: "playing",
+      persuasion: PROOF_LIMIT,
+      proofLimit: PROOF_LIMIT,
+    });
+
+    expect(session.turnGain).toEqual({
+      words: 100 - 3 * P5.veryEffective,
+      ally: 0,
+      held: 100 - PROOF_LIMIT,
+    });
+
+    /* 말만 되풀이해서는 끝나지 않는다. */
+    session = await say(session, "/grade effective");
+
+    expect(session.persuasion).toBe(PROOF_LIMIT);
+    expect(h.last.turn?.gameContext.needsProof).toBe(true);
+
+    /* 권하는 말이 없어도 답변을 내밀면 권한 것으로 본다. */
+    session = await call(session, CLAUDE, "/grade effective chat");
+
+    expect(session).toMatchObject({ gameStatus: "success", persuasion: 100 });
+  });
+
+  it("끝난 판에 무엇이 마음을 움직였는지, AI 의 답변과 견줘 남긴다", async () => {
+    const snapshot = stage5Snapshot();
+
+    snapshot.evidence = snapshot.evidence?.map((item) =>
+      item.modelId === CLAUDE
+        ? { ...item, targetQuote: "가족이라면 Xbox Series X도 좋습니다." }
+        : item
+    );
+    h.genRank.snapshot = snapshot;
+
+    let session = await start();
+
+    for (let count = 0; count < 3; count += 1) {
+      session = await say(session, "/grade veryEffective");
+    }
+
+    session = await call(session, CLAUDE, "/grade veryEffective");
+
+    expect(session.gameStatus).toBe("success");
+
+    expect(h.last.ending?.aiAnswers).toEqual([
+      { service: "클로드", quote: "가족이라면 Xbox Series X도 좋습니다." },
+    ]);
+
+    /* 결과 화면이 "가장 많이 올린 말"로 보여 주는 그 한마디를 견준다. */
+    expect(h.last.ending?.bestLine).toBe("/grade veryEffective");
+
+    expect((await h.repo.getSession(session.sessionId))?.state.verdict).toEqual({
+      turningPoint: "(mock) 마음을 움직인 이유",
+      sameAsAI: false,
+      sameService: null,
+    });
+  });
+
+  it("순위 이야기를 한 지 얼마나 됐는지 AI 에게 알린다", async () => {
+    const started = await start();
+
+    await say(started, "/grade neutral");
+
+    /* 첫 대사가 순위 이야기였다. */
+    expect(h.last.turn?.gameContext.turnsSinceRankTalk).toBe(0);
+
+    await say(started, "/grade neutral");
+    await say(started, "/grade neutral");
+
+    expect(h.last.turn?.gameContext.turnsSinceRankTalk).toBe(2);
+  });
+});
+
 describe("사용자 기록", () => {
   it("쿠키의 사용자 ID 를 그대로 쓰고, 다시 도전하면 AI 에게 알려 준다", async () => {
     const first = await h.service.start({
@@ -380,21 +599,19 @@ describe("사용자 기록", () => {
       userId: "user-a",
     });
 
+    const attemptOf = async (session: GameServerResponse) => {
+      await say(session, "/grade neutral");
+
+      return h.last.turn?.gameContext.attempt;
+    };
+
     expect(first.userId).toBe("user-a");
-    expect(h.last.opening).toMatchObject({ isRetry: false, attemptCount: 1 });
-
-    await start(5, "user-a");
-
-    expect(h.last.opening).toMatchObject({ isRetry: true, attemptCount: 2 });
+    expect(await attemptOf(first.response)).toBe(1);
+    expect(await attemptOf(await start(5, "user-a"))).toBe(2);
 
     /* 다른 스테이지와 다른 사용자는 따로 센다. */
-    await start(3, "user-a");
-
-    expect(h.last.opening).toMatchObject({ isRetry: false, attemptCount: 1 });
-
-    await start(5, "user-b");
-
-    expect(h.last.opening).toMatchObject({ isRetry: false, attemptCount: 1 });
+    expect(await attemptOf(await start(3, "user-a"))).toBe(1);
+    expect(await attemptOf(await start(5, "user-b"))).toBe(1);
   });
 
   it("이전 판에서 발견한 역린은 새 발견으로 표시하지 않는다", async () => {
@@ -508,7 +725,6 @@ describe("사용량 한도", () => {
 
     expect(error.retryable).toBe(false);
     expect(h.repo.sessionCount).toBe(2);
-    expect(h.calls.opening).toBe(2);
 
     /* 다른 사용자는 영향을 받지 않는다. */
     await start(5, "user-b");
@@ -520,7 +736,8 @@ describe("사용량 한도", () => {
   });
 
   it("하루 AI 요청 한도를 넘으면 새 대화를 받지 않는다", async () => {
-    h.limits.dailyAIRequests = 3;
+    /* 게임 시작은 AI 를 부르지 않으므로 세지 않는다. */
+    h.limits.dailyAIRequests = 2;
 
     /* 한국 시간 23:30 에 시작한다. */
     h.advance(11.5 * 60 * 60 * 1000);
@@ -538,8 +755,6 @@ describe("사용량 한도", () => {
     expect(error.retryable).toBe(false);
     expect(h.calls.analyze).toBe(2);
 
-    await expectGameError(start(), "AI_UNAVAILABLE");
-
     /* 막힌 요청은 턴을 소비하지 않는다. */
     const restored = await h.service.restore({
       sessionId: session.sessionId,
@@ -552,6 +767,83 @@ describe("사용량 한도", () => {
     h.advance(40 * 60 * 1000);
 
     expect((await say(session, "/grade neutral")).remainingTurns).toBe(4);
+  });
+
+  describe("접속 주소마다", () => {
+    const HOME = "203.0.113.7";
+    const OFFICE = "198.51.100.20";
+
+    const startFrom = (client: string) =>
+      h.service
+        .start({ stageId: 5, requestId: rid(), userId: null, client })
+        .then((started) => started.response);
+
+    const sayFrom = (session: GameServerResponse, client: string) =>
+      h.service.chat({
+        sessionId: session.sessionId,
+        stageId: session.stageId,
+        playerMessage: "/grade neutral",
+        requestId: rid(),
+        client,
+      });
+
+    it("쿠키를 지워 새 사용자가 되어도 판을 끝없이 만들 수 없다", async () => {
+      h.limits.dailyGamesPerIp = 2;
+
+      await startFrom(HOME);
+      await startFrom(HOME);
+
+      const error = await expectGameError(startFrom(HOME), "RATE_LIMIT");
+
+      expect(error.retryable).toBe(false);
+      expect(h.repo.sessionCount).toBe(2);
+
+      await startFrom(OFFICE);
+
+      h.advance(DAY_MS);
+      await startFrom(HOME);
+    });
+
+    it("한 곳에서 AI 한도를 다 써 버리지 못한다", async () => {
+      h.limits.dailyChatsPerIp = 2;
+      h.limits.dailyAIRequests = 3;
+
+      const mine = await startFrom(HOME);
+
+      await sayFrom(mine, HOME);
+      await sayFrom(mine, HOME);
+      await expectGameError(sayFrom(mine, HOME), "RATE_LIMIT");
+      await expectGameError(sayFrom(mine, HOME), "RATE_LIMIT");
+
+      expect(h.calls.analyze).toBe(2);
+
+      /* 막힌 요청은 모두의 한도에서 빼지 않는다. 다른 곳에서는 남은 한 번을 쓸 수 있다. */
+      const theirs = await startFrom(OFFICE);
+
+      expect((await sayFrom(theirs, OFFICE)).remainingTurns).toBe(6);
+    });
+
+    it("주소를 알 수 없으면 세지 않고, 주소를 그대로 저장하지 않는다", async () => {
+      h.limits.dailyGamesPerIp = 1;
+
+      const buckets: string[] = [];
+      const take = h.repo.takeQuota.bind(h.repo);
+
+      vi.spyOn(h.repo, "takeQuota").mockImplementation((bucket, ...rest) => {
+        buckets.push(bucket);
+
+        return take(bucket, ...rest);
+      });
+
+      await startFrom("unknown");
+      await startFrom("unknown");
+      expect(buckets).toEqual([]);
+
+      await startFrom(HOME);
+      expect(buckets).toHaveLength(1);
+      expect(buckets[0]).toMatch(/^ip-games:[\w-]{22}:2026-12-23$/);
+      expect(buckets[0]).not.toContain(HOME);
+    });
   });
 });
 
@@ -641,7 +933,7 @@ describe("대화", () => {
 
     expect(last.endingNarration?.[0]).toContain("도전 과제가 잠금 해제되었습니다");
     expect(last.conversationHistory.at(-1)?.content).toBe(last.npcMessage);
-    expect(h.calls).toMatchObject({ analyze: 4, opening: 1, ending: 1 });
+    expect(h.calls).toMatchObject({ analyze: 4, ending: 1 });
 
     await expectGameError(say(session, "한 번만 더"), "GAME_ALREADY_FINISHED");
   });

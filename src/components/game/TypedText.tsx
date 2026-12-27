@@ -10,6 +10,7 @@ import { playSound } from "@/lib/client/sound";
 
    대사가 바뀌면 key 를 바꿔 새로 만든다.
    화면 낭독기에는 처음부터 전체 대사를 읽어 준다.
+   서버가 미리 그린 첫 대사(instant)는 이미 보이는 글이므로 다시 치지 않는다.
 ======================================== */
 
 const CHAR_MS = 32;
@@ -17,7 +18,17 @@ const CHAR_MS = 32;
 /* 소리는 몇 글자마다 한 번만 낸다. */
 const SOUND_EVERY = 3;
 
-export default function TypedText({ text }: { text: string }) {
+export default function TypedText({
+  text,
+  instant = false,
+}: {
+  text: string;
+  instant?: boolean;
+}) {
+  return instant ? text : <Typing text={text} />;
+}
+
+function Typing({ text }: { text: string }) {
   const reduceMotion = useReducedMotion();
   const chars = Array.from(text);
 

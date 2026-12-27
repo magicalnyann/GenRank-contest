@@ -2,23 +2,28 @@ import "server-only";
 
 import { normalStages } from "@/data/stages";
 import { clearBasePoints, clearScore } from "@/lib/game/score";
+import { buildMatchup } from "@/lib/genrank/matchup";
 import { getGenRankService } from "@/lib/genrank/service";
 import { toStageGenRankResponse } from "@/lib/genrank/view";
 
 import {
   ALL_ENDINGS,
   ALL_STAGE_IDS,
-  ALL_TABOOS,
   getStageBundle,
-  isQuizTaboo,
   isStageId,
 } from "./characters";
+import {
+  endingCollectionOf,
+  indexById,
+  tabooCollectionOf,
+  visibleTaboos,
+} from "./collections";
 import { isQuizEnabled } from "./config";
 import { GameError } from "./errors";
 import { publicName } from "./identity";
 import { getGameRepository } from "./repository";
 import { isFinished } from "./status";
-import { toGameClues } from "./turnView";
+import { bestLineOf, breakdownOf, toGameClues } from "./turnView";
 
 import type {
   EndingCollectionResponse,
@@ -31,14 +36,12 @@ import type {
   TabooCollectionResponse,
 } from "./contracts";
 import type {
-  CollectionRecord,
   GameRepository,
   PlayerProgress,
   RankingRow,
 } from "./repository";
 import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { StageId } from "@/types/game";
-import type { Taboo } from "@/types/taboo";
 
 /* ========================================
    최애뺏기! - 사용자 기록 조회
@@ -95,10 +98,6 @@ const BASE_POINTS = Object.fromEntries(
   ])
 ) as Record<StageId, number>;
 
-function indexById(records: CollectionRecord[]): Map<string, CollectionRecord> {
-  return new Map(records.map((record) => [record.id, record]));
-}
-
 export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
   const { repo } = deps;
 
@@ -107,72 +106,19 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
     return userId ? repo.getProgress(userId) : Promise.resolve(EMPTY_PROGRESS);
   }
 
-  /* 도감에 보여 줄 역린 목록.
-     퀴즈 역린은 퀴즈가 켜져 있거나 이미 발견한 사용자에게만 보인다. */
-  function visibleTaboos(found: Map<string, CollectionRecord>): Taboo[] {
-    const quizEnabled = deps.quizEnabled();
-
-    return ALL_TABOOS.filter(
-      (taboo) => !isQuizTaboo(taboo) || quizEnabled || found.has(taboo.id)
-    );
-  }
-
   async function tabooCollection(
     userId: string | null
   ): Promise<TabooCollectionResponse> {
-    const found = indexById((await loadProgress(userId)).taboos);
-
-    const items = visibleTaboos(found).map((taboo) => {
-      const record = found.get(taboo.id);
-
-      return {
-        id: taboo.id,
-        collectionNumber: taboo.collectionNumber,
-        stageId: taboo.stageId,
-        discovered: Boolean(record),
-        title: record ? taboo.title : null,
-        level: record ? taboo.level : null,
-        description: record ? taboo.collectionDescription : null,
-        discoveredAt: record?.firstAt ?? null,
-        triggerCount: record?.count ?? 0,
-      };
-    });
-
-    return {
-      total: items.length,
-      discoveredCount: items.filter((item) => item.discovered).length,
-      items,
-    };
+    return tabooCollectionOf(
+      (await loadProgress(userId)).taboos,
+      deps.quizEnabled()
+    );
   }
 
   async function endingCollection(
     userId: string | null
   ): Promise<EndingCollectionResponse> {
-    const found = indexById((await loadProgress(userId)).endings);
-
-    const items = ALL_ENDINGS.map((ending) => {
-      const record = found.get(ending.id);
-
-      return {
-        id: ending.id,
-        collectionNumber: ending.collectionNumber,
-        stageId: ending.stageId,
-        type: ending.type,
-        unlocked: Boolean(record),
-        title: record ? ending.title : null,
-        description: record ? ending.collectionDescription : null,
-        achievementTitle: record ? (ending.achievementTitle ?? null) : null,
-        imagePath: record ? ending.imagePath : null,
-        unlockedAt: record?.firstAt ?? null,
-        unlockCount: record?.count ?? 0,
-      };
-    });
-
-    return {
-      total: items.length,
-      unlockedCount: items.filter((item) => item.unlocked).length,
-      items,
-    };
+    return endingCollectionOf((await loadProgress(userId)).endings);
   }
 
   async function progress(userId: string | null): Promise<ProgressResponse> {
@@ -180,7 +126,7 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
 
     const foundTaboos = indexById(data.taboos);
     const foundEndings = indexById(data.endings);
-    const taboos = visibleTaboos(foundTaboos);
+    const taboos = visibleTaboos(foundTaboos, deps.quizEnabled());
     const records = new Map(data.stages.map((stage) => [stage.stageId, stage]));
 
     const stages = ALL_STAGE_IDS.map((stageId) => {
@@ -318,7 +264,7 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
       !state.endingId
     ) {
       throw new GameError("INVALID_INPUT", {
-        message: "아직 끝나지 않은 게임입니다.",
+        message: "아직 끝나지 않은 판입니다.",
       });
     }
 
@@ -392,6 +338,13 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
             correctCount: quiz.correctCount,
           }
         : null,
+      breakdown: breakdownOf(state),
+      bestLine: bestLineOf(state),
+      verdict: state.verdict ?? null,
+      matchup: session.genRank
+        ? buildMatchup(session.genRank, bundle.stage)
+        : null,
+      usedAllies: state.allies ?? [],
       durationMs: Math.max(0, finishedAt - session.createdAt),
       finishedAt,
     };

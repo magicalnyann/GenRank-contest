@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <NoticeScreen
-      image="/images/characters/stage05_sd.webp"
+      stageId={5}
       title="여기엔 아무도 없습니다"
       message="주소가 바뀌었거나 없는 페이지입니다."
     />

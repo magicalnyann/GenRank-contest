@@ -10,7 +10,14 @@ import { playSound, useBgm } from "@/lib/client/sound";
    최애뺏기! - 모든 화면이 함께 쓰는 소리와 움직임 설정
 ======================================== */
 
-const MENU_PATHS = ["/stages", "/collection", "/ranking"];
+const MENU_PATHS = [
+  "/stages",
+  "/brands",
+  "/questions",
+  "/categories",
+  "/collection",
+  "/ranking",
+];
 
 /* 화면의 배경음악. 게임과 결과 화면은 스스로 정한다.
    메뉴 화면을 오가는 동안에는 음악이 끊기지 않는다. */

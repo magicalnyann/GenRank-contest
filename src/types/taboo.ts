@@ -499,14 +499,6 @@ export interface AIStageStrategy extends StageStrategyBase {
 
   forbiddenBehaviors: string[];
 
-  /* 첫 대화 생성 지침 */
-
-  openingDialogueGuide: string;
-
-  /* 첫 대화 참고 예시 */
-
-  openingDialogueExamples: string[];
-
   /* 초기 브랜드 충성도 */
 
   brandLoyalty: number;

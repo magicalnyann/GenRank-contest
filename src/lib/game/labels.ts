@@ -25,14 +25,6 @@ export const TABOO_LEVEL_LABELS: Record<TabooLevel, string> = {
   special: "특수",
 };
 
-export const TABOO_LEVEL_COLORS: Record<TabooLevel, string> = {
-  normal: "#FFDF00",
-  danger: "#FF9A1F",
-  critical: "#FF4060",
-  instant: "#E879F9",
-  special: "#00E5FF",
-};
-
 export const ENDING_TYPE_LABELS: Record<EndingType, string> = {
   success: "성공 엔딩",
   failure: "실패 엔딩",
@@ -72,6 +64,9 @@ export function formatDuration(durationMs: number): string {
 
   return `${seconds}초`;
 }
+
+/* 이보다 적게 한 상대는 성공률을 적지 않는다. 한두 판의 비율은 뜻이 없다. */
+export const MIN_PLAYS_FOR_RATE = 5;
 
 /* 성공률. 1% 가 안 되는 값은 0 으로 보이지 않게 소수 한 자리까지 적는다. */
 export function formatRate(rate: number): string {

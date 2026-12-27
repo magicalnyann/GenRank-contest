@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { StageBundle } from "./characters";
+import type { GameResultResponse } from "./contracts";
 import type { GameState as EngineState } from "@/lib/game/gameEngine";
 import type { GameClues, TriggeredTaboo } from "@/store/gameStore";
 
@@ -44,4 +45,37 @@ export function toTriggeredTaboo(
         collectionNumber: taboo.collectionNumber,
       }
     : null;
+}
+
+/* ========================================
+   끝난 판의 설득 분석
+======================================== */
+
+/* 마지막 설득도를 시작 점수, 말, 지원군으로 나눈다. */
+export function breakdownOf(
+  state: EngineState
+): GameResultResponse["breakdown"] {
+  const start = state.startBonus ?? 0;
+
+  const allies = state.turns.reduce(
+    (sum, turn) => sum + (turn.gain?.ally ?? 0),
+    0
+  );
+
+  return { start, allies, words: state.persuasion - start - allies };
+}
+
+/* 말만으로 설득도를 가장 많이 올린 발언. 같으면 먼저 한 말을 고른다. */
+export function bestLineOf(state: EngineState): GameResultResponse["bestLine"] {
+  let best: GameResultResponse["bestLine"] = null;
+
+  state.turns.forEach((turn, index) => {
+    const points = turn.gain?.words ?? 0;
+
+    if (points > (best?.points ?? 0)) {
+      best = { turn: index + 1, message: turn.playerMessage, points };
+    }
+  });
+
+  return best;
 }

@@ -7,14 +7,12 @@ import { getAIConfig } from "@/lib/server/config";
 import {
   buildAnalysisPrompt,
   buildEndingPrompt,
-  buildOpeningPrompt,
   buildQuizReactionPrompt,
 } from "./prompt";
 import {
   buildAnalysisJsonSchema,
-  ENDING_JSON_SCHEMA,
+  buildEndingJsonSchema,
   getAnalysisChoices,
-  OPENING_JSON_SCHEMA,
   QUIZ_REACTION_JSON_SCHEMA,
 } from "./schema";
 import { AIError } from "./types";
@@ -101,6 +99,11 @@ function readSettings(): OpenAISettings {
     ...(baseURL ? { baseURL } : {}),
     ...(effort ? { reasoningEffort: effort } : {}),
   };
+}
+
+/* 키, 모델, 추론 강도 설정이 쓸 수 있는 값인지 확인한다. 아니면 CONFIG 오류를 던진다. */
+export function assertOpenAIReady(): void {
+  readSettings();
 }
 
 let cached: { key: string; client: OpenAI } | null = null;
@@ -255,21 +258,11 @@ export const openAIProvider: NpcAIProvider = {
     });
   },
 
-  generateOpening(request, options) {
-    return callStructured({
-      label: `opening stage=${request.character.strategy.stageId}`,
-      schemaName: "opening_line",
-      schema: OPENING_JSON_SCHEMA,
-      prompt: buildOpeningPrompt(request),
-      options,
-    });
-  },
-
   generateEnding(request, options) {
     return callStructured({
       label: `ending stage=${request.gameContext.stageId} type=${request.ending.type}`,
       schemaName: "ending_scene",
-      schema: ENDING_JSON_SCHEMA,
+      schema: buildEndingJsonSchema(request),
       prompt: buildEndingPrompt(request),
       options,
     });

@@ -2,8 +2,13 @@ import type {
   GenRankSurfaceAnswer,
   GenRankSurfaceEvidence,
 } from "@/lib/genrank/types";
-import type { FoundClue, GameServerResponse } from "@/store/gameStore";
-import type { AIEmotion, AIGameStatus } from "@/types/ai";
+import type { Matchup } from "@/lib/genrank/matchup";
+import type {
+  FoundClue,
+  GameServerResponse,
+  UsedAlly,
+} from "@/store/gameStore";
+import type { AIEmotion, AIGameStatus, AIVerdict } from "@/types/ai";
 import type { GenRankData, StageId } from "@/types/game";
 import type { QuizCategory } from "@/types/quiz";
 import type { EndingType, TabooLevel } from "@/types/taboo";
@@ -112,6 +117,28 @@ export interface GameResultResponse {
     totalCount: number;
     correctCount: number;
   } | null;
+
+  /* 마지막 설득도가 어디에서 왔는지. 셋을 더하면 finalPersuasion 이다. */
+  breakdown: {
+    /* 이번 주 GenRank 순위로 받은 시작 점수 */
+    start: number;
+
+    /* 플레이어의 말. 역린과 반박으로 깎인 점수, 퀴즈 보상도 들어 있다. */
+    words: number;
+
+    /* AI 지원군의 답변 */
+    allies: number;
+  };
+
+  /* 설득도를 가장 많이 올린 플레이어의 말. 오른 적이 없으면 null */
+  bestLine: { turn: number; message: string; points: number } | null;
+
+  /* 무엇이 마음을 움직였고, AI 들도 같은 이유를 들었는지 */
+  verdict: AIVerdict | null;
+
+  /* 이 판에 고정했던 GenRank 데이터와 부른 지원군 */
+  matchup: Matchup | null;
+  usedAllies: UsedAlly[];
 
   durationMs: number;
   finishedAt: number;

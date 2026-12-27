@@ -39,9 +39,10 @@ async function handle(request: Request) {
         (report.error ? `, 오류: ${report.error}` : "")
     );
 
-    /* 공개 스테이지 페이지를 새 데이터로 다시 만들게 한다. */
+    /* 미리 만들어 둔 화면을 모두 새 데이터로 다시 만들게 한다.
+       순위와 답변이 첫 화면부터 브랜드 페이지까지 두루 나온다. */
     if (report.stages.some((stage) => stage.status === "updated")) {
-      revalidatePath("/stages/[id]", "page");
+      revalidatePath("/", "layout");
     }
 
     return ok(report);

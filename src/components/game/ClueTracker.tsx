@@ -43,14 +43,14 @@ export function ClueTracker({
           setOpen(!open);
         }}
         className={`
-          game-button flex h-9 items-center gap-1.5
+          game-button flex h-10 items-center gap-1.5
           rounded-lg border-[3px] border-game-black
           px-2.5 text-sm font-black
           shadow-[0_3px_0_#100b19]
           ${
             clues.found.length > 0
-              ? "bg-[#67FFBB] text-game-black"
-              : "bg-[#241C49] text-white"
+              ? "bg-game-mint text-game-black"
+              : "bg-game-navy text-white"
           }
         `}
       >
@@ -72,16 +72,16 @@ export function ClueTracker({
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
             className="
-              absolute left-0 top-11 z-40
+              absolute left-0 top-12 z-40
               w-[min(82vw,340px)] space-y-2
               rounded-xl border-[3px] border-white
-              bg-[#100B25]/95 p-3
+              bg-game-navy p-3
               shadow-[0_5px_0_#100b19]
             "
           >
             {clues.found.map((clue) => (
               <li key={clue.id}>
-                <p className="text-sm font-black text-[#67FFBB]">
+                <p className="text-sm font-black text-game-mint">
                   {clue.title}
                 </p>
 
@@ -92,7 +92,7 @@ export function ClueTracker({
             ))}
 
             {hiddenCount > 0 && (
-              <li className="flex items-start gap-2 text-sm font-bold text-white/75">
+              <li className="flex items-start gap-2 text-sm font-bold text-white/85">
                 <LockKeyhole
                   size={16}
                   strokeWidth={3}
@@ -153,7 +153,7 @@ export function ClueToast({
           className="
             absolute inset-x-5 top-[38%] z-50
             rounded-2xl border-4 border-game-black
-            bg-[#67FFBB] px-4 py-3 text-left
+            bg-game-mint px-4 py-3 text-left
             text-game-black
             shadow-[0_6px_0_#100b19]
           "

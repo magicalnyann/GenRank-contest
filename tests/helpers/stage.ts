@@ -5,7 +5,7 @@ import { getStageBundle, NEEDS_PER_GAME } from "@/lib/server/characters";
 import type { QuizOutcome, TurnInput } from "@/lib/ai/types";
 import type { GameState as EngineState } from "@/lib/game/gameEngine";
 import type { StageBundle } from "@/lib/server/characters";
-import type { AIChatMessage, AIGenRankData } from "@/types/ai";
+import type { AIChatMessage, AIGenRankData, AITestimony } from "@/types/ai";
 
 /* 테스트 공용: 스테이지 데이터와 턴 분석 요청 만들기 */
 
@@ -69,6 +69,9 @@ export function analysisRequest(options: {
   /* NPC 에게 전달할 GenRank 데이터. 주지 않으면 데이터가 없는 판이다. */
   genRankData?: AIGenRankData | null;
 
+  /* 발언에 붙인 AI 지원군의 증언 */
+  testimony?: AITestimony | null;
+
   /* 게임이 어느 정도 진행된 상황을 만들 때 쓴다. */
   progress?: {
     persuasion: number;
@@ -86,7 +89,13 @@ export function analysisRequest(options: {
     bundle.character,
     bundle.needs,
     "normal",
-    { turnInProgress: true }
+    {
+      turnInProgress: true,
+      conversation: (progress?.conversation ?? []).map((message) => ({
+        role: message.role === "user" ? "player" : "npc",
+        content: message.content,
+      })),
+    }
   );
 
   return {
@@ -102,6 +111,7 @@ export function analysisRequest(options: {
       : gameContext,
     conversationHistory: progress?.conversation ?? [],
     genRankData: options.genRankData ?? null,
+    testimony: options.testimony ?? null,
     quizOutcome: options.quizOutcome ?? null,
   };
 }

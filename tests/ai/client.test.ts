@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { toAICharacterStrategy } from "@/lib/ai/context";
+import { toAICharacterStrategy, toAIEndingContext } from "@/lib/ai/context";
 import { DEFAULT_OPENAI_MODEL, openAIProvider } from "@/lib/ai/client";
 import { AIError } from "@/lib/ai/types";
 
@@ -252,29 +252,56 @@ describe("요청 형식", () => {
     expect(user.continues).toBe(true);
   });
 
-  it("첫 대사와 엔딩도 각자의 스키마로 요청한다", async () => {
-    const request = analysisRequest({});
+  it("엔딩은 장면과 설득 분석을 함께 받는 스키마로 요청한다", async () => {
+    const { character } = bundleOf(5);
+    const { gameContext } = analysisRequest({});
 
-    await openAIProvider.generateOpening(
+    await openAIProvider.generateEnding(
       {
-        character: request.character,
-        genRankData: null,
-        isRetry: false,
-        attemptCount: 1,
+        character: toAICharacterStrategy(character),
+        ending: toAIEndingContext(character.strategy.endings.success),
+        gameContext,
+        conversationHistory: [],
+        lastPlayerMessage: "업적부터 같이 모아 봐요.",
+        bestLine: "가족이 다 같이 할 게임이 많아요.",
+        triggeredTabooId: null,
+        triggeredTaboo: null,
+        quizOutcome: null,
+        aiAnswers: [{ service: "클로드", quote: "가족이 함께하기 좋습니다." }],
       },
       { timeoutMs: 5_000 }
     );
 
-    const format = received[0]!.body.response_format as {
-      json_schema: { name: string; schema: { required: string[] } };
+    const { body } = received[0]!;
+
+    const format = body.response_format as {
+      json_schema: {
+        name: string;
+        schema: { required: string[]; properties: Record<string, unknown> };
+      };
     };
 
-    expect(format.json_schema.name).toBe("opening_line");
+    expect(format.json_schema.name).toBe("ending_scene");
     expect(format.json_schema.schema.required).toEqual([
+      "narration",
       "emotion",
       "voice",
       "npcMessage",
+      "turningPoint",
+      "sameService",
     ]);
+
+    /* 견줄 답변에 있는 이름만 고를 수 있다. */
+    expect(format.json_schema.schema.properties.sameService).toMatchObject({
+      anyOf: [{ type: "string", enum: ["클로드"] }, { type: "null" }],
+    });
+
+    const messages = body.messages as { role: string; content: string }[];
+
+    expect(JSON.parse(messages[1]!.content)).toMatchObject({
+      best_player_line: "가족이 다 같이 할 게임이 많아요.",
+      ai_answers: [{ service: "클로드", quote: "가족이 함께하기 좋습니다." }],
+    });
   });
 });
 

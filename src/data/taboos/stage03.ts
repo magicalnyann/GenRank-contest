@@ -528,11 +528,6 @@ export const stage03Strategy: AIStageStrategy = {
     "제품 가격이나 영양 성분을 근거 없이 단정",
   ],
 
-  openingDialogueGuide:
-    "퇴근 직전까지 업무에 시달린 상황에서 매운 음식이 당기는 심정을 표현한다. 엽기떡볶이를 주문하려는 상황을 자연스럽게 구성하되 구체적인 대사는 매번 새롭게 생성한다.",
-
-  openingDialogueExamples: [],
-
   attachmentReasons: [
     "매운맛을 통한 스트레스 해소",
     "퇴근 후 자신에게 주는 보상",

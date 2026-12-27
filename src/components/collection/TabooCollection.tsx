@@ -1,22 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Bomb } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 
-import CollectionScreen, {
-  FoundCard,
-  formatDate,
-  type CollectionTheme,
-} from "@/components/collection/CollectionScreen";
-import GameDialog from "@/components/common/GameDialog";
-import { getStageById, totalTaboos } from "@/data/stages";
+import { TabooLevelTag } from "@/components/common/Tags";
 import { useApi } from "@/lib/client/api";
-import {
-  cardNumber,
-  CHARACTER_NAMES,
-  TABOO_LEVEL_COLORS,
-  TABOO_LEVEL_LABELS,
-} from "@/lib/game/labels";
+import { cardNumber } from "@/lib/game/labels";
+
+import { formatDate, groupByStage, Progress } from "./CollectionParts";
 
 import type {
   TabooCollectionItem,
@@ -27,126 +17,92 @@ import type {
    최애뺏기! - 역린 도감
 ======================================== */
 
-const THEME: CollectionTheme = {
-  title: "역린 도감",
-  subtitle: "TABOO COLLECTION",
-  countLabel: "역린 발견",
-  Icon: Bomb,
-  iconColor: "#FF427F",
-  barColor: "linear-gradient(90deg, #FF006E, #FFB800)",
-  background:
-    "linear-gradient(180deg, #FF245F 0%, #E00057 35%, #92003F 70%, #390020 100%)",
-  cardBackground:
-    "linear-gradient(145deg, #303054 0%, #17172F 50%, #101023 100%)",
-  cardBorder: "#FF3978",
-  cardText: "#FF83AC",
-};
-
-function Level({ item }: { item: TabooCollectionItem }) {
-  if (!item.level) return null;
-
+function FoundTaboo({ item }: { item: TabooCollectionItem }) {
   return (
-    <span
-      className="rounded-md border-2 border-game-black px-1.5 text-[11px] font-black text-game-black"
-      style={{ backgroundColor: TABOO_LEVEL_COLORS[item.level] }}
-    >
-      {TABOO_LEVEL_LABELS[item.level]}
-    </span>
+    <li className="border-b-[3px] border-game-black py-3">
+      <p className="flex items-center gap-1.5 text-[13px] font-black">
+        {item.level && <TabooLevelTag level={item.level} />}
+        {cardNumber(item.collectionNumber)}
+      </p>
+
+      <p className="mt-1 text-lg font-black leading-snug">{item.title}</p>
+
+      <p className="mt-0.5 text-[15px] font-bold leading-relaxed">
+        {item.description}
+      </p>
+
+      <p className="mt-1 text-[13px] font-bold text-game-black/75">
+        {item.discoveredAt !== null &&
+          `${formatDate(item.discoveredAt)} 처음 밟음, `}
+        모두 {item.triggerCount}번 밟음
+      </p>
+    </li>
   );
 }
 
-export default function TabooCollection() {
-  const { data, error, reload } = useApi<TabooCollectionResponse>(
+export default function TabooCollection({
+  initial,
+}: {
+  /* 아무것도 밟지 않은 상태의 도감 */
+  initial: TabooCollectionResponse;
+}) {
+  const { data, error, isLoading, reload } = useApi<TabooCollectionResponse>(
     "/api/collection/taboos"
   );
 
-  const [opened, setOpened] = useState<TabooCollectionItem | null>(null);
+  const { items, total, discoveredCount } = data ?? initial;
 
   return (
-    <>
-      <CollectionScreen
-        theme={THEME}
-        total={data?.total ?? totalTaboos}
-        foundCount={data?.discoveredCount ?? 0}
-        items={data?.items ?? null}
+    <div className="mx-auto max-w-3xl px-3 pt-6">
+      <Progress
+        label="역린을 밟았습니다"
+        found={discoveredCount}
+        total={total}
+        isLoading={isLoading}
         error={error}
         onRetry={reload}
-        isFound={(item) => item.discovered}
-        renderCard={(item) => {
-          const stage = getStageById(item.stageId)!;
-
-          return (
-            <FoundCard
-              key={item.id}
-              label={item.title ?? ""}
-              background={`linear-gradient(160deg, #FFFFFF 0%, ${stage.themeColor} 45%, #100B25 100%)`}
-              onOpen={() => setOpened(item)}
-            >
-              <span className="flex w-full items-center justify-between px-3 pt-2.5 font-mono text-[11px] font-black text-game-black">
-                {cardNumber(item.collectionNumber)}
-                <Level item={item} />
-              </span>
-
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={stage.chibiImage}
-                alt=""
-                loading="lazy"
-                className="w-[72%]"
-              />
-
-              <span
-                className="
-                  flex min-h-[34%] w-full
-                  items-center justify-center
-                  bg-[#100B25]/90 px-2 pb-1.5
-                  text-center text-[13px]
-                  font-black leading-tight text-white
-                "
-              >
-                {item.title}
-              </span>
-            </FoundCard>
-          );
-        }}
       />
 
-      {opened && (
-        <GameDialog
-          title={opened.title ?? ""}
-          onClose={() => setOpened(null)}
-        >
-          <div className="mt-3 flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={getStageById(opened.stageId)!.chibiImage}
-              alt=""
-              className="h-20 w-20 shrink-0"
-            />
+      {groupByStage(items, (item) => item.discovered).map((group) => {
+        const found = group.items.filter((item) => item.discovered);
+        const hidden = group.items.filter((item) => !item.discovered);
 
-            <div className="min-w-0 font-black">
-              <p className="flex items-center gap-2 text-sm text-[#FF83AC]">
-                {cardNumber(opened.collectionNumber)}
-                <Level item={opened} />
-              </p>
+        return (
+          <section key={group.stageId} className="mt-8 px-1">
+            <h2 className="flex items-baseline justify-between gap-3 border-b-4 border-game-black pb-2 text-xl font-black">
+              {group.title}
+              <span className="shrink-0 text-base tabular-nums">
+                {group.foundCount}/{group.items.length}
+              </span>
+            </h2>
 
-              <p className="mt-1 text-base">
-                {CHARACTER_NAMES[opened.stageId]}의 역린
-              </p>
-            </div>
-          </div>
+            {found.length > 0 && (
+              <ul>
+                {found.map((item) => (
+                  <FoundTaboo key={item.id} item={item} />
+                ))}
+              </ul>
+            )}
 
-          <p className="mt-3 text-base font-bold leading-relaxed text-white/90">
-            {opened.description}
-          </p>
-
-          <p className="mt-4 border-t border-white/20 pt-3 text-sm font-bold text-white/70">
-            {opened.discoveredAt !== null &&
-              `${formatDate(opened.discoveredAt)} 처음 발견 · `}
-            모두 {opened.triggerCount}번 건드림
-          </p>
-        </GameDialog>
-      )}
-    </>
+            {hidden.length > 0 && (
+              <ul
+                aria-label="아직 밟지 않은 역린"
+                className="flex flex-wrap gap-2 pt-3"
+              >
+                {hidden.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-center gap-1 rounded-lg border-[3px] border-game-black bg-game-navy px-2 py-1 text-[13px] font-black tabular-nums text-white"
+                  >
+                    <LockKeyhole aria-hidden="true" size={14} strokeWidth={3} />
+                    {cardNumber(item.collectionNumber)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </div>
   );
 }

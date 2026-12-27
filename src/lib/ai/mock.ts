@@ -23,8 +23,6 @@ import type { NpcAIProvider, TurnInput } from "./types";
    명령이 없는 문장은 목표 브랜드를 언급하면 effective, 아니면 neutral 이다.
 ======================================== */
 
-const HELP = "/grade veryEffective 처럼 입력하면 판정을 지정할 수 있어요.";
-
 function decide(request: TurnInput): Record<string, unknown> {
   const text = request.playerMessage.trim();
   const [command = "", arg = "", flag = ""] = text.split(/\s+/);
@@ -163,16 +161,6 @@ export const mockProvider: NpcAIProvider = {
     return decide(request);
   },
 
-  async generateOpening(request) {
-    const { characterName, currentBrand } = request.character.strategy;
-
-    return {
-      emotion: "normal",
-      voice: "기본",
-      npcMessage: `(mock) ${characterName}: ${currentBrand} 말고 뭘 권하시려고요? ${HELP}`,
-    };
-  },
-
   async generateEnding(request) {
     const { ending } = request;
 
@@ -184,6 +172,8 @@ export const mockProvider: NpcAIProvider = {
       emotion: ending.emotion,
       voice: ending.type === "success" ? "항복" : "거절",
       npcMessage: `(mock) ${ending.type} 엔딩 대사입니다.`,
+      turningPoint: "(mock) 마음을 움직인 이유",
+      sameService: null,
     };
   },
 

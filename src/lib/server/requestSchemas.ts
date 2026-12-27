@@ -64,13 +64,15 @@ export type GameRequest = z.infer<typeof gameRequestSchema>;
 
 /* POST /api/chat
    플레이어 발언은 playerMessage 로 받는다.
-   타입 정의(AIChatRequest)의 이름인 message 도 함께 받는다. */
+   타입 정의(AIChatRequest)의 이름인 message 도 함께 받는다.
+   allyId 는 발언에 붙일 AI 지원군(GenRank 의 AI 서비스 식별자)이다. */
 const chatRequestSchema = z.object({
   sessionId: id,
   requestId: id,
   stageId: stageId.optional(),
   playerMessage: z.string().optional(),
   message: z.string().optional(),
+  allyId: z.string().trim().min(1).max(100).nullish(),
 });
 
 export interface ChatRequest {
@@ -78,6 +80,7 @@ export interface ChatRequest {
   requestId: string;
   stageId?: number;
   playerMessage: string;
+  allyId?: string;
 }
 
 /* GET /api/ranking?stageId=5&limit=20
@@ -114,12 +117,12 @@ export function parseChatRequest(body: unknown): ChatRequest {
     throw new GameError("INVALID_INPUT", { cause: parsed.error });
   }
 
-  const { sessionId, requestId, stageId: stage } = parsed.data;
+  const { sessionId, requestId, stageId: stage, allyId } = parsed.data;
   const text = (parsed.data.playerMessage ?? parsed.data.message ?? "").trim();
 
   if (!text) {
     throw new GameError("INVALID_INPUT", {
-      message: "메시지를 입력해 주세요.",
+      message: "할 말을 적어 주세요.",
     });
   }
 
@@ -134,6 +137,7 @@ export function parseChatRequest(body: unknown): ChatRequest {
     requestId,
     playerMessage: text,
     ...(stage !== undefined ? { stageId: stage } : {}),
+    ...(allyId ? { allyId } : {}),
   };
 }
 

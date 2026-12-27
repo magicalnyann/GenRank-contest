@@ -62,6 +62,10 @@ export interface AIChatMessage {
   /* 당시 NPC 감정 */
 
   emotion?: AIEmotion;
+
+  /* 플레이어가 함께 내민 AI 서비스의 답변 요약 */
+
+  testimony?: string;
 }
 
 /* ========================================
@@ -334,6 +338,55 @@ export interface AIGameContext {
   /* 설득도도 오르지 않고 새로 알아낸 것도 없이 이어진 대화 횟수 */
 
   stalledTurns: number;
+
+  /* 이 스테이지에 몇 번째 도전하는지 */
+
+  attempt: number;
+
+  /* 캐릭터가 순위나 AI 의 답변을 마지막으로 입에 올린 뒤 지난 대화 횟수 */
+
+  turnsSinceRankTalk: number;
+
+  /* 말로는 거의 넘어왔지만, 아직 AI 의 답변을 내밀지 않아 설득이 끝나지 않는 상태 */
+
+  needsProof: boolean;
+}
+
+/* ========================================
+   12-1. AI 지원군의 증언
+
+   플레이어가 발언에 붙여 내민 AI 서비스 한 곳의 실제 답변.
+   GenRank.com 이 측정한 값을 그대로 담는다.
+======================================== */
+
+export interface AITestimony {
+  /* AI 서비스 이름 */
+
+  service: string;
+
+  /* 그 서비스에 던진 질문 */
+
+  question: string;
+
+  /* 물은 횟수, 목표 브랜드를 꺼낸 횟수, 꺼낸 순서의 평균 */
+
+  trials: number;
+
+  mentions: number;
+
+  meanRank: number | null;
+
+  /* 기존 브랜드보다 먼저 꺼냈는지 */
+
+  ahead: boolean;
+
+  /* 기준 주의 답변 발췌. 없으면 null */
+
+  quote: string | null;
+
+  /* 측정 기준 주 */
+
+  week: string;
 }
 
 /* ========================================
@@ -389,6 +442,10 @@ export interface AIAnalysisRequest {
   /* GenRank 실제 데이터 */
 
   genRankData: AIGenRankData | null;
+
+  /* 이번 발언에 붙인 AI 지원군의 증언. 붙이지 않았으면 null */
+
+  testimony: AITestimony | null;
 }
 
 /* ========================================
@@ -520,35 +577,34 @@ export interface AIAnalysisResult {
 }
 
 /* ========================================
-   22. NPC 첫 등장 대사 생성 요청
+   22. AI 서비스들의 추천 이유
+
+   엔딩에서 플레이어의 설득과 견주는 데 쓴다.
+   GenRank.com 이 공개한 이번 주 답변의 발췌다.
 ======================================== */
 
-export interface AIOpeningRequest {
-  /* 현재 캐릭터 정보 */
+export interface AIServiceAnswer {
+  service: string;
 
-  character: AICharacterData;
-
-  /* GenRank 데이터 */
-
-  genRankData: AIGenRankData | null;
-
-  /* 재도전 여부 */
-
-  isRetry: boolean;
-
-  /* 누적 도전 횟수 */
-
-  attemptCount: number;
+  quote: string;
 }
 
 /* ========================================
-   23. NPC 첫 등장 대사 응답
+   23. 엔딩의 설득 분석
 ======================================== */
 
-export interface AIOpeningResult {
-  npcMessage: string;
+export interface AIVerdict {
+  /* 설득도를 가장 많이 올린 발언에 담긴 이유. 40자 안팎의 명사구 */
 
-  emotion: AIEmotion;
+  turningPoint: string;
+
+  /* AI 서비스들의 답변에도 같은 이유가 있었는지. 견줄 답변이 없으면 null */
+
+  sameAsAI: boolean | null;
+
+  /* 같은 이유를 든 AI 서비스의 이름. 없으면 null */
+
+  sameService: string | null;
 }
 
 /* ========================================
@@ -595,9 +651,17 @@ export interface AIEndingRequest {
 
   lastPlayerMessage: string;
 
+  /* 설득도를 가장 많이 올린 플레이어 발언. 오른 적이 없으면 null */
+
+  bestLine: string | null;
+
   /* 엔딩 발동 역린 */
 
   triggeredTabooId: string | null;
+
+  /* 목표 브랜드를 추천한 AI 서비스들의 답변. 없으면 빈 배열 */
+
+  aiAnswers: AIServiceAnswer[];
 }
 
 /* ========================================
@@ -756,6 +820,7 @@ export type AIErrorCode =
   | "INVALID_TABOO_ID"
   | "INVALID_REBUTTAL_ID"
   | "INVALID_QUIZ_ID"
+  | "INVALID_ALLY"
   | "RATE_LIMIT"
   | "GAME_ALREADY_FINISHED"
   | "QUIZ_IN_PROGRESS"

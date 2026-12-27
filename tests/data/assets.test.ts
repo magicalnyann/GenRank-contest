@@ -4,14 +4,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { stages } from "@/data/stages";
-import { getStageBundle } from "@/lib/server/characters";
 import {
-  DEFAULT_VOICE_MAP,
   getCharacterImagePath,
   getCharacterImagePaths,
   getVoicePath,
-  type GameEmotion,
-} from "@/store/gameStore";
+} from "@/lib/game/characterFiles";
+import { getStageBundle } from "@/lib/server/characters";
+import { DEFAULT_VOICE_MAP, type GameEmotion } from "@/store/gameStore";
 
 /* ========================================
    데이터가 가리키는 그림과 소리가 실제로 있는지 확인한다.

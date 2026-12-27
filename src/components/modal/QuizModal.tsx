@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import {
-  Timer,
-  Trophy,
-  Brain,
-  CheckCircle2,
-  XCircle,
-  TriangleAlert,
+  Check,
   LoaderCircle,
   RefreshCw,
+  Timer,
+  TriangleAlert,
+  X,
 } from "lucide-react";
 
+import { buttonStyle } from "@/components/common/buttonStyle";
 import { QUIZ_CATEGORY_LABELS } from "@/lib/game/labels";
+import { countOf } from "@/lib/korean";
 
 import type {
   QuizChoice,
@@ -23,12 +23,17 @@ import type {
 
 /* ========================================
    최애뺏기! - 역린 퀴즈 팝업
-   src/components/modal/QuizModal.tsx
+
+   콘솔 게이머의 "방구석 석학" 역린이 내는 네 문제.
 ======================================== */
 
 interface QuizModalProps {
   session: QuizSession;
   result: QuizResult | null;
+
+  /* 결과를 확인하고 대화로 돌아가는 중 */
+  isLeaving: boolean;
+
   onAnswer: (
     answer: QuizChoice | null
   ) => Promise<void>;
@@ -42,6 +47,7 @@ interface QuizModalProps {
 export default function QuizModal({
   session,
   result,
+  isLeaving,
   onAnswer,
   onContinue,
 }: QuizModalProps) {
@@ -195,682 +201,311 @@ export default function QuizModal({
     isSubmitting,
   ]);
 
-  /* ========================================
-     타이머 게이지
-  ======================================== */
-
   const timePercent =
     session.timeLimit > 0
-      ? Math.min(
-          100,
-          (remainingTime / session.timeLimit) * 100
-        )
+      ? Math.min(100, (remainingTime / session.timeLimit) * 100)
       : 0;
 
-  const timerColor =
-    timePercent <= 25
-      ? "#FF1744"
-      : timePercent <= 50
-        ? "#FFDF00"
-        : "#00FFD5";
-
-  /* ========================================
-     퀴즈 화면
-  ======================================== */
+  const isHurry = timePercent <= 25;
 
   return (
     <div
-      className="
-        fixed inset-0 z-[200]
-        flex items-end justify-center
-        bg-black/45
-        px-3
-        backdrop-blur-[2px]
-      "
-      style={{
-        paddingBottom:
-          "max(20px, env(safe-area-inset-bottom))",
-      }}
+      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/70 px-3"
+      style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}
     >
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-label="역린 퀴즈"
-        initial={{
-          opacity: 0,
-          y: 80,
-          scale: 0.95,
-        }}
-        animate={{
-          opacity: 1,
-          y: 0,
-          scale: 1,
-        }}
-        transition={{
-          type: "spring",
-          stiffness: 260,
-          damping: 22,
-        }}
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
         className="
-          relative w-full max-w-[480px]
-          overflow-hidden rounded-3xl
-          border-4 border-white
-          bg-[#100B35]/90
-          text-white
-          shadow-[0_0_25px_#A100FF]
-          outline-4 outline-[#250040]
-          backdrop-blur-md
+          relative max-h-[88dvh] w-full max-w-[480px]
+          overflow-y-auto overscroll-contain
+          rounded-2xl border-4 border-game-black
+          bg-white p-4 text-game-black
+          shadow-[0_6px_0_#100b19]
         "
       >
-        <div className="max-h-[82dvh] overflow-y-auto p-4">
-
-          {/* ====================================
-              퀴즈 결과 화면
-          ==================================== */}
-
-          {result ? (
-            <div className="flex flex-col items-center gap-4">
-
-              {/* 트로피 */}
-
-              <motion.div
-                initial={{
-                  scale: 0,
-                  rotate: -20,
-                }}
-                animate={{
-                  scale: 1,
-                  rotate: 0,
-                }}
-                transition={{
-                  type: "spring",
-                  stiffness: 250,
-                  damping: 12,
-                }}
-              >
-                <Trophy
-                  size={60}
-                  color="#FFDF00"
-                  fill="#FF9800"
-                  strokeWidth={2.5}
-                />
-              </motion.div>
-
-              <h2
-                className="
-                  text-3xl font-black italic
-                  text-[#FFDF00]
-                "
-              >
-                QUIZ RESULT
+        {result ? (
+          <Result
+            session={session}
+            result={result}
+            isLeaving={isLeaving}
+            onContinue={onContinue}
+          />
+        ) : question && session.status === "playing" ? (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-black leading-tight">
+                방구석 석학 퀴즈
               </h2>
 
-              {/* 최종 점수 */}
+              <p className="shrink-0 text-base font-black tabular-nums">
+                {currentNumber}/{totalQuestions}
+              </p>
+            </div>
 
-              <div className="text-5xl font-black">
-                {result.score}
-                <span className="ml-1 text-xl">
-                  점
-                </span>
-              </div>
+            <p className="mt-0.5 text-sm font-bold text-game-black/70">
+              분야: {QUIZ_CATEGORY_LABELS[session.category]}
+            </p>
 
-              {/* 정답 및 오답 */}
+            {/* 제한 시간 */}
 
-              <div className="flex w-full gap-3">
-
-                <div
-                  className="
-                    flex flex-1 flex-col
-                    items-center gap-1
-                    rounded-xl bg-[#00FFD5]/15
-                    p-3
-                  "
-                >
-                  <CheckCircle2
-                    size={28}
-                    color="#00FFD5"
-                  />
-
-                  <span className="font-bold">
-                    정답
-                  </span>
-
-                  <span className="text-2xl font-black text-[#00FFD5]">
-                    {result.correctCount}
-                  </span>
-                </div>
-
-                <div
-                  className="
-                    flex flex-1 flex-col
-                    items-center gap-1
-                    rounded-xl bg-[#FF1744]/15
-                    p-3
-                  "
-                >
-                  <XCircle
-                    size={28}
-                    color="#FF4060"
-                  />
-
-                  <span className="font-bold">
-                    오답
-                  </span>
-
-                  <span className="text-2xl font-black text-[#FF4060]">
-                    {result.wrongCount}
-                  </span>
-                </div>
-
-              </div>
-
-              {/* NPC 결과 반응 */}
-
-              {result.npcReaction && (
-                <div
-                  className="
-                    w-full rounded-xl
-                    border-2 border-purple-400
-                    bg-purple-900/50
-                    p-3 text-center
-                    font-bold leading-relaxed
-                    break-keep
-                  "
-                >
-                  “{result.npcReaction}”
-                </div>
-              )}
-
-              {/* 보상 및 패널티 */}
+            <div className="mt-3 flex items-center gap-2">
+              <Timer aria-hidden="true" size={20} strokeWidth={3} />
 
               <div
-                className="
-                  flex w-full justify-around
-                  rounded-xl bg-black/40
-                  p-3 font-black
-                "
+                role="progressbar"
+                aria-label="남은 시간"
+                aria-valuemin={0}
+                aria-valuemax={session.timeLimit}
+                aria-valuenow={remainingTime}
+                className="h-4 flex-1 overflow-hidden rounded-md border-[3px] border-game-black bg-game-black/15"
               >
-                <span
-                  className={
-                    result.reward.persuasionChange >= 0
-                      ? "text-[#00FFD5]"
-                      : "text-[#FF4060]"
-                  }
-                >
-                  설득력{" "}
-                  {result.reward.persuasionChange > 0
-                    ? "+"
-                    : ""}
-                  {result.reward.persuasionChange}
-                </span>
-
-                {result.reward.turnChange !== 0 && (
-                  <span
-                    className={
-                      result.reward.turnChange > 0
-                        ? "text-[#00FFD5]"
-                        : "text-[#FF4060]"
-                    }
-                  >
-                    남은 턴{" "}
-                    {result.reward.turnChange > 0
-                      ? "+"
-                      : ""}
-                    {result.reward.turnChange}
-                  </span>
-                )}
-              </div>
-
-              {/* 정답 및 해설 */}
-
-              <details className="w-full">
-                <summary
-                  className="
-                    cursor-pointer rounded-xl
-                    bg-white/10 p-3
-                    text-center font-bold
-                  "
-                >
-                  정답 및 해설 확인
-                </summary>
-
-                {result.details.map((item, index) => {
-                  const originalQuestion =
-                    session.questions.find(
-                      (q) => q.id === item.questionId
-                    );
-
-                  return (
-                    <div
-                      key={item.questionId}
-                      className="
-                        mt-2 rounded-xl
-                        bg-black/30 p-3
-                      "
-                    >
-                      <p
-                        className={
-                          item.isCorrect
-                            ? "font-bold text-[#00FFD5]"
-                            : "font-bold text-[#FF4060]"
-                        }
-                      >
-                        Q{index + 1}.{" "}
-                        {item.isCorrect
-                          ? "정답"
-                          : item.selectedAnswer === null
-                            ? "시간 초과"
-                            : "오답"}
-                      </p>
-
-                      {originalQuestion && (
-                        <p className="mt-2 font-bold">
-                          {originalQuestion.question}
-                        </p>
-                      )}
-
-                      <p className="mt-2 text-sm text-[#FFDF00]">
-                        정답 {item.correctAnswer}번{" "}
-                        {originalQuestion?.options[
-                          item.correctAnswer - 1
-                        ]}
-                      </p>
-
-                      <p className="mt-2 text-sm leading-relaxed text-white/80">
-                        {item.explanation}
-                      </p>
-                    </div>
-                  );
-                })}
-              </details>
-
-              {/* 게임 복귀 */}
-
-              <button
-                type="button"
-                onClick={onContinue}
-                className="
-                  game-button w-full
-                  rounded-xl border-4
-                  border-white bg-[#00E5CC]
-                  py-3 text-xl font-black
-                  text-black
-                  shadow-[0_5px_0_#00665C]
-                "
-              >
-                {result.reward.specialEnding
-                  ? "엔딩 확인"
-                  : "대화 계속하기"}
-              </button>
-
-            </div>
-          ) : question &&
-            session.status === "playing" ? (
-
-            /* ====================================
-               퀴즈 진행 화면
-            ==================================== */
-
-            <div className="flex flex-col gap-4">
-
-              {/* 역린 발동 */}
-
-              <div className="flex items-center justify-center gap-2">
-
-                <TriangleAlert
-                  size={24}
-                  color="#FFDF00"
-                />
-
-                <span
-                  className="
-                    text-xl font-black italic
-                    text-[#FFDF00]
-                  "
-                >
-                  역린 발동!
-                </span>
-
-              </div>
-
-              {/* 퀴즈 제목 */}
-
-              <div
-                className="
-                  flex items-center justify-center
-                  gap-2
-                "
-              >
-                <Brain
-                  size={30}
-                  color="#FF66CC"
-                />
-
-                <h2 className="text-2xl font-black">
-                  방구석 석학
-                </h2>
-              </div>
-
-              {/* 분야 및 문제 번호 */}
-
-              <div className="flex items-center justify-between">
-
-                <span
-                  className="
-                    rounded-lg bg-[#A100FF]
-                    px-3 py-1
-                    text-sm font-black
-                  "
-                >
-                  {QUIZ_CATEGORY_LABELS[session.category]}
-                </span>
-
-                <span className="font-black text-[#FFDF00]">
-                  QUESTION {currentNumber} / {totalQuestions}
-                </span>
-
-              </div>
-
-              {/* 제한 시간 */}
-
-              <div className="flex items-center gap-3">
-
-                <Timer
-                  size={24}
-                  color={timerColor}
-                />
-
                 <div
-                  role="progressbar"
-                  aria-label="남은 시간"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(timePercent)}
-                  className="
-                    h-4 flex-1 overflow-hidden
-                    rounded-full border-2
-                    border-white bg-black/60
-                  "
-                >
-                  <motion.div
-                    className="h-full rounded-full"
-                    animate={{
-                      width: `${timePercent}%`,
-                      backgroundColor: timerColor,
-                    }}
-                    transition={{
-                      duration: 0.2,
-                    }}
-                  />
-                </div>
-
-                <span
-                  className="w-12 text-right font-black"
-                  style={{
-                    color: timerColor,
-                  }}
-                >
-                  {remainingTime}초
-                </span>
-
-              </div>
-
-              {/* 문제 및 선택지 전환 애니메이션 */}
-
-              <motion.div
-                key={question.id}
-                initial={{
-                  opacity: 0,
-                  x: 15,
-                }}
-                animate={{
-                  opacity: 1,
-                  x: 0,
-                }}
-                transition={{
-                  duration: 0.18,
-                }}
-                className="flex flex-col gap-4"
-              >
-                {/* 문제 */}
-
-                <div
-                  className="
-                    rounded-2xl
-                    border-2 border-purple-400
-                    bg-black/35
-                    px-4 py-5
-                    text-center text-lg
-                    font-bold leading-relaxed
-                    break-keep
-                  "
-                >
-                  {question.question}
-                </div>
-
-                {/* 4지선다 */}
-
-                <div className="flex flex-col gap-3">
-
-                  {question.options.map((option, index) => {
-                    const choice =
-                      (index + 1) as QuizChoice;
-
-                    return (
-                      <button
-                        key={`${question.id}-${choice}`}
-                        type="button"
-                        disabled={
-                          isSubmitting ||
-                          error ||
-                          remainingTime <= 0
-                        }
-                        onClick={() => {
-                          void submitAnswer(choice);
-                        }}
-                        className={`
-                          game-button flex w-full
-                          items-center gap-3
-                          rounded-xl border-[3px]
-                          px-3 py-3
-                          text-left font-bold
-                          shadow-[0_4px_0_#08051C]
-                          transition-all
-                          ${
-                            selected === choice
-                              ? "border-yellow-300 bg-purple-600"
-                              : "border-purple-400 bg-[#302461]"
-                          }
-                        `}
-                      >
-                        <span
-                          className="
-                            flex h-8 w-8 shrink-0
-                            items-center justify-center
-                            rounded-lg bg-[#00FFD5]
-                            text-lg font-black
-                            text-black
-                          "
-                        >
-                          {choice}
-                        </span>
-
-                        <span className="break-keep text-base">
-                          {option}
-                        </span>
-
-                      </button>
-                    );
-                  })}
-
-                </div>
-              </motion.div>
-
-              {/* 문제 진행 표시 */}
-
-              <div className="flex justify-center gap-2">
-
-                {session.questions.map((item, index) => (
-                  <span
-                    key={item.id}
-                    className={`
-                      h-3 w-3 rounded-full
-                      border-2 border-white
-                      ${
-                        index === session.currentIndex
-                          ? "bg-[#FFDF00]"
-                          : index < session.currentIndex
-                            ? "bg-[#00FFD5]"
-                            : "bg-gray-600"
-                      }
-                    `}
-                  />
-                ))}
-
-              </div>
-
-            </div>
-          ) : (
-
-            /* ====================================
-               문제 불러오기 스피너
-            ==================================== */
-
-            <div
-              role="status"
-              aria-label="문제 불러오는 중"
-              className="
-                flex min-h-[200px]
-                items-center justify-center
-              "
-            >
-              <LoaderCircle
-                size={48}
-                strokeWidth={3}
-                className="
-                  animate-spin
-                  text-[#00FFD5]
-                "
-              />
-            </div>
-
-          )}
-
-        </div>
-
-        {/* ====================================
-            답안 제출 및 채점 스피너
-        ==================================== */}
-
-        <AnimatePresence>
-          {isSubmitting &&
-            !result &&
-            question &&
-            session.status === "playing" && (
-              <motion.div
-                role="status"
-                aria-label="채점 중"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="
-                  absolute inset-0 z-40
-                  flex items-center justify-center
-                  bg-black/40
-                  backdrop-blur-[2px]
-                "
-              >
-                <LoaderCircle
-                  size={48}
-                  strokeWidth={3}
-                  className="
-                    animate-spin
-                    text-[#00FFD5]
-                  "
+                  className={`h-full origin-left transition-transform duration-200 ease-linear ${
+                    isHurry ? "bg-game-rose" : "bg-game-mint"
+                  }`}
+                  style={{ transform: `scaleX(${timePercent / 100})` }}
                 />
-              </motion.div>
-            )}
-        </AnimatePresence>
+              </div>
 
-      </motion.div>
-
-      {/* ========================================
-          전송 실패 상단 토스트
-      ======================================== */}
-
-      <AnimatePresence>
-        {error && !result && (
-          <motion.div
-            role="alert"
-            initial={{
-              opacity: 0,
-              y: -30,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            exit={{
-              opacity: 0,
-              y: -30,
-            }}
-            transition={{
-              duration: 0.2,
-            }}
-            className="
-              fixed inset-x-0 z-[250]
-              mx-auto flex
-              w-[90%] max-w-[400px]
-              items-center justify-between
-              rounded-xl border-2
-              border-red-400
-              bg-[#100B25]/95
-              px-4 py-3
-              shadow-lg backdrop-blur-md
-            "
-            style={{
-              top: "max(16px, env(safe-area-inset-top))",
-            }}
-          >
-            <div className="flex items-center gap-2">
-
-              <TriangleAlert
-                size={22}
-                color="#FF4060"
-              />
-
-              <span className="text-sm font-bold text-white">
-                답안 전송 실패
+              <span
+                className={`w-11 text-right text-base font-black tabular-nums ${
+                  isHurry ? "text-game-rose" : ""
+                }`}
+              >
+                {remainingTime}초
               </span>
-
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                void submitAnswer(
-                  pendingAnswerRef.current,
-                  true
+            {/* 문제와 보기 */}
+
+            <p className="mt-4 text-lg font-black leading-snug">
+              {question.question}
+            </p>
+
+            <div className="mt-4 space-y-2.5">
+              {question.options.map((option, index) => {
+                const choice = (index + 1) as QuizChoice;
+                const isSelected = selected === choice;
+
+                return (
+                  <button
+                    key={`${question.id}-${choice}`}
+                    type="button"
+                    disabled={isSubmitting || error || remainingTime <= 0}
+                    onClick={() => void submitAnswer(choice)}
+                    className={`
+                      game-button flex w-full items-center gap-3
+                      rounded-xl border-[3px] border-game-black
+                      px-3 py-2.5 text-left text-base font-bold leading-snug
+                      shadow-[0_3px_0_#100b19]
+                      ${isSelected ? "bg-game-yellow !filter-none" : "bg-white"}
+                    `}
+                  >
+                    <span className="w-4 shrink-0 text-lg font-black tabular-nums">
+                      {choice}
+                    </span>
+
+                    <span className="min-w-0 flex-1">{option}</span>
+
+                    {isSelected && isSubmitting && (
+                      <LoaderCircle
+                        role="status"
+                        aria-label="채점하는 중"
+                        size={20}
+                        strokeWidth={3}
+                        className="shrink-0 animate-spin"
+                      />
+                    )}
+                  </button>
                 );
-              }}
-              className="
-                game-button flex
-                items-center gap-1
-                rounded-lg border-2
-                border-black
-                bg-[#00E5FF] px-3 py-2
-                text-xs font-black text-black
-              "
-            >
-              <RefreshCw size={15} />
-              다시 시도
-            </button>
+              })}
+            </div>
 
-          </motion.div>
+            {/* 답안 전송 실패 */}
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 flex items-center gap-3 rounded-xl border-[3px] border-game-black bg-game-yellow px-3 py-2"
+              >
+                <TriangleAlert
+                  aria-hidden="true"
+                  size={22}
+                  strokeWidth={3}
+                  className="shrink-0"
+                />
+
+                <p className="flex-1 text-sm font-bold leading-snug">
+                  답을 보내지 못했습니다. 고른 답은 그대로 남아 있습니다.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    void submitAnswer(pendingAnswerRef.current, true)
+                  }
+                  className={`${buttonStyle("mint", "small")} shrink-0`}
+                >
+                  <RefreshCw aria-hidden="true" size={15} strokeWidth={3} />
+                  다시 보내기
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <p
+            role="status"
+            className="flex min-h-40 items-center justify-center gap-2 text-base font-black"
+          >
+            <LoaderCircle
+              aria-hidden="true"
+              size={24}
+              strokeWidth={3}
+              className="animate-spin"
+            />
+            문제를 받고 있습니다
+          </p>
         )}
-      </AnimatePresence>
-
+      </motion.div>
     </div>
+  );
+}
+
+/* ========================================
+   채점 결과
+======================================== */
+
+function signed(value: number): string {
+  return value > 0 ? `+${value}` : String(value);
+}
+
+function Result({
+  session,
+  result,
+  isLeaving,
+  onContinue,
+}: {
+  session: QuizSession;
+  result: QuizResult;
+  isLeaving: boolean;
+  onContinue: () => void;
+}) {
+  const { reward } = result;
+
+  return (
+    <>
+      <h2 className="text-2xl font-black leading-tight">
+        {countOf(result.totalCount, "문제")} 가운데{" "}
+        {result.correctCount === 0
+          ? "하나도 못 맞혔습니다"
+          : `${countOf(result.correctCount, "문제")} 맞혔습니다`}
+      </h2>
+
+      {result.npcReaction && (
+        <p className="mt-3 text-base font-bold leading-relaxed">
+          “{result.npcReaction}”
+        </p>
+      )}
+
+      <p className="mt-3 flex flex-wrap gap-2 text-base font-black tabular-nums">
+        <span
+          className={`rounded-lg border-[3px] border-game-black px-2.5 py-1 ${
+            reward.persuasionChange >= 0
+              ? "bg-game-mint"
+              : "bg-game-rose text-white"
+          }`}
+        >
+          설득력 {signed(reward.persuasionChange)}
+        </span>
+
+        {reward.turnChange !== 0 && (
+          <span
+            className={`rounded-lg border-[3px] border-game-black px-2.5 py-1 ${
+              reward.turnChange > 0 ? "bg-game-mint" : "bg-game-rose text-white"
+            }`}
+          >
+            남은 대화 {signed(reward.turnChange)}
+          </span>
+        )}
+      </p>
+
+      <details className="mt-4 border-t-[3px] border-game-black pt-3">
+        <summary className="cursor-pointer text-base font-black">
+          정답과 해설 보기
+        </summary>
+
+        <ol className="mt-3 space-y-4">
+          {result.details.map((item) => {
+            const original = session.questions.find(
+              (question) => question.id === item.questionId
+            );
+
+            return (
+              <li key={item.questionId} className="text-[15px] leading-snug">
+                <p className="flex gap-1.5 font-black">
+                  {item.isCorrect ? (
+                    <Check
+                      role="img"
+                      aria-label="맞힘"
+                      size={20}
+                      strokeWidth={4}
+                      className="shrink-0 text-[#00807F]"
+                    />
+                  ) : (
+                    <X
+                      role="img"
+                      aria-label={
+                        item.selectedAnswer === null ? "시간 초과" : "틀림"
+                      }
+                      size={20}
+                      strokeWidth={4}
+                      className="shrink-0 text-game-rose"
+                    />
+                  )}
+                  {original?.question}
+                </p>
+
+                <p className="mt-1 pl-6.5 font-bold">
+                  정답은 {original?.options[item.correctAnswer - 1]}
+                  {item.selectedAnswer === null && " (시간 초과)"}
+                </p>
+
+                <p className="mt-0.5 pl-6.5 text-sm font-bold text-game-black/70">
+                  {item.explanation}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </details>
+
+      <button
+        type="button"
+        disabled={isLeaving}
+        onClick={onContinue}
+        className={`${buttonStyle("yellow", "large")} mt-5 w-full`}
+      >
+        {isLeaving ? (
+          <>
+            <LoaderCircle
+              aria-hidden="true"
+              size={24}
+              strokeWidth={3}
+              className="animate-spin"
+            />
+            돌아가는 중
+          </>
+        ) : reward.specialEnding ? (
+          "엔딩 보기"
+        ) : (
+          "대화로 돌아가기"
+        )}
+      </button>
+    </>
   );
 }

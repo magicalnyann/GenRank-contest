@@ -20,22 +20,22 @@ const AI_RETRY_MESSAGE =
 const ERROR_SPECS: Record<AIErrorCode, ErrorSpec> = {
   INVALID_INPUT: {
     status: 400,
-    message: "요청 형식이 올바르지 않습니다.",
+    message: "보낸 내용을 읽지 못했습니다. 새로 고침한 뒤 다시 해 주세요.",
     retryable: false,
   },
   INVALID_SESSION: {
     status: 404,
-    message: "게임 세션을 찾을 수 없습니다.",
+    message: "이 판을 찾을 수 없습니다.",
     retryable: false,
   },
   SESSION_EXPIRED: {
     status: 410,
-    message: "게임 세션이 만료되었습니다.",
+    message: "60분 동안 말을 걸지 않아 이 판이 끝났습니다.",
     retryable: false,
   },
   INVALID_STAGE: {
     status: 400,
-    message: "존재하지 않는 스테이지입니다.",
+    message: "없는 상대입니다.",
     retryable: false,
   },
   AI_TIMEOUT: {
@@ -68,24 +68,29 @@ const ERROR_SPECS: Record<AIErrorCode, ErrorSpec> = {
     message: AI_RETRY_MESSAGE,
     retryable: true,
   },
+  INVALID_ALLY: {
+    status: 400,
+    message: "이번 판에서는 부를 수 없는 AI 지원군입니다.",
+    retryable: false,
+  },
   RATE_LIMIT: {
     status: 429,
-    message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    message: "너무 빠르게 여러 번 눌렀습니다. 잠시 후 다시 시도해 주세요.",
     retryable: true,
   },
   GAME_ALREADY_FINISHED: {
     status: 409,
-    message: "이미 종료된 게임입니다.",
+    message: "이미 끝난 판입니다.",
     retryable: false,
   },
   QUIZ_IN_PROGRESS: {
     status: 409,
-    message: "퀴즈가 진행 중입니다.",
+    message: "퀴즈를 먼저 풀어야 합니다.",
     retryable: false,
   },
   DUPLICATE_REQUEST: {
     status: 409,
-    message: "이전 메시지를 처리하는 중입니다.",
+    message: "앞서 보낸 말에 아직 대답하는 중입니다.",
     retryable: false,
   },
   INTERNAL_ERROR: {
@@ -142,6 +147,7 @@ const ENGINE_ERROR_CODES: Partial<Record<string, AIErrorCode>> = {
   INVALID_TABOO_ID: "INVALID_TABOO_ID",
   INVALID_REBUTTAL_ID: "INVALID_REBUTTAL_ID",
   INVALID_QUIZ_ID: "INVALID_QUIZ_ID",
+  INVALID_ALLY: "INVALID_ALLY",
 };
 
 export function toGameError(error: unknown): GameError {

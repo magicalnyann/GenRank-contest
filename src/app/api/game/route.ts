@@ -12,7 +12,7 @@ import { parseGameRequest } from "@/lib/server/requestSchemas";
    { action: "restore", sessionId, stageId, requestId }
    { action: "quit",    sessionId }
 
-   start 는 NPC 의 첫 대사를 만들기 위해 AI 를 한 번 호출한다.
+   start 는 이번 주 GenRank 데이터로 첫 대사, 시작 점수, AI 지원군을 정한다. AI 는 부르지 않는다.
    처음 온 사용자에게는 익명 ID 쿠키(ntr_uid)를 발급한다.
 
    게임 상태가 "quiz" 일 때는 아래 동작으로 퀴즈를 진행한다.
@@ -39,42 +39,44 @@ export async function POST(request: Request) {
   try {
     const body = parseGameRequest(await readJsonBody(request));
     const service = getGameService();
+    const client = getClientKey(request);
 
     switch (body.action) {
       case "start": {
-        assertRateLimit("start", getClientKey(request), RATE_LIMITS.start);
+        assertRateLimit("start", client, RATE_LIMITS.start);
 
         const started = await service.start({
           stageId: body.stageId,
           requestId: body.requestId,
           userId: readUserId(request),
+          client,
         });
 
         return ok(started.response, { cookie: userCookie(started.userId) });
       }
 
       case "restore":
-        assertRateLimit("read", getClientKey(request), RATE_LIMITS.read);
+        assertRateLimit("read", client, RATE_LIMITS.read);
 
         return ok(await service.restore(body));
 
       case "quit":
-        assertRateLimit("read", getClientKey(request), RATE_LIMITS.read);
+        assertRateLimit("read", client, RATE_LIMITS.read);
 
         return ok(await service.quit(body));
 
       case "quiz_start":
-        assertRateLimit("quiz", getClientKey(request), RATE_LIMITS.quiz);
+        assertRateLimit("quiz", client, RATE_LIMITS.quiz);
 
         return ok(await service.quizStart(body));
 
       case "quiz_answer":
-        assertRateLimit("quiz", getClientKey(request), RATE_LIMITS.quiz);
+        assertRateLimit("quiz", client, RATE_LIMITS.quiz);
 
         return ok(await service.quizAnswer(body));
 
       case "quiz_continue":
-        assertRateLimit("quiz", getClientKey(request), RATE_LIMITS.quiz);
+        assertRateLimit("quiz", client, RATE_LIMITS.quiz);
 
         return ok(await service.quizContinue(body));
     }

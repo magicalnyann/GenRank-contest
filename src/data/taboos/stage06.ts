@@ -592,11 +592,6 @@ export const stage06Strategy: AIStageStrategy = {
     "갤럭시를 잠깐 사용해 보겠다는 발언만으로 승리 선언",
   ],
 
-  openingDialogueGuide:
-    "맥북과 아이폰을 사용하며 업무를 처리하던 중 플레이어의 갤럭시 추천을 듣게 된다. 안경을 고쳐 쓰며 상대방이 애플 생태계와 기술적인 차이를 얼마나 이해하고 있는지 확인하려 한다. 자신감과 은근한 우월감을 드러내고 구체적인 대사는 매번 새롭게 생성한다.",
-
-  openingDialogueExamples: [],
-
   attachmentReasons: [
     "오랜 기간 구축한 애플 생태계",
     "기기 간 연동과 익숙한 사용 방식",

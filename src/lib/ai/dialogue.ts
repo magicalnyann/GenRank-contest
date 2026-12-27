@@ -3,12 +3,11 @@ import "server-only";
 import { getAIConfig } from "@/lib/server/config";
 import { GameError } from "@/lib/server/errors";
 
-import { openAIProvider } from "./client";
+import { assertOpenAIReady, openAIProvider } from "./client";
 import { mockProvider } from "./mock";
 import {
   parseAnalysis,
   parseEnding,
-  parseOpening,
   parseQuizReaction,
 } from "./schema";
 import { AIError } from "./types";
@@ -23,7 +22,6 @@ import type {
   TurnAnalysis,
   TurnInput,
 } from "./types";
-import type { AIOpeningRequest } from "@/types/ai";
 
 /* ========================================
    최애뺏기! - NPC 대화 생성
@@ -77,6 +75,12 @@ export function getNpcAIProvider(): NpcAIProvider {
     }
 
     return mockProvider;
+  }
+
+  try {
+    assertOpenAIReady();
+  } catch (error) {
+    throw toGameError(toAIError(error));
   }
 
   return openAIProvider;
@@ -211,43 +215,7 @@ export async function analyzeTurn(
 }
 
 /* ========================================
-   02. 첫 등장 대사
-
-   일시적인 실패는 준비된 대사로 대신해 게임을 시작한다.
-   설정 오류는 숨기지 않고 그대로 알린다.
-======================================== */
-
-export async function generateOpening(
-  provider: NpcAIProvider,
-  request: AIOpeningRequest,
-  deadline: Deadline,
-  fallback: NpcLine | null
-): Promise<NpcLine> {
-  try {
-    return await attempt(
-      "opening",
-      deadline,
-      2,
-      (options) => provider.generateOpening(request, options),
-      parseOpening
-    );
-  } catch (error) {
-    const aiError = toAIError(error);
-
-    if (aiError.failure === "CONFIG" || !fallback) {
-      throw toGameError(aiError);
-    }
-
-    console.warn(
-      `[ai] opening: ${aiError.failure} — 준비된 첫 대사로 대신합니다.`
-    );
-
-    return fallback;
-  }
-}
-
-/* ========================================
-   03. 엔딩 장면
+   02. 엔딩 장면
 
    승패는 이미 확정된 뒤이므로 실패해도 오류를 던지지 않는다.
 ======================================== */
@@ -264,7 +232,7 @@ export async function generateEnding(
       deadline,
       1,
       (options) => provider.generateEnding(request, options),
-      parseEnding
+      (raw) => parseEnding(raw, request)
     );
   } catch (error) {
     const aiError = toAIError(error);
@@ -279,7 +247,7 @@ export async function generateEnding(
 }
 
 /* ========================================
-   04. 퀴즈 결과 반응
+   03. 퀴즈 결과 반응
 
    채점과 보상은 이미 끝난 뒤이므로 실패해도 오류를 던지지 않는다.
 ======================================== */

@@ -545,11 +545,6 @@ export const stage04Strategy: AIStageStrategy = {
     "패션에 관심이 있다는 이유만으로 무조건 구매를 결정하는 행동",
   ],
 
-  openingDialogueGuide:
-    "샤넬 가방을 자연스럽게 착용하고 있는 상황에서 플레이어의 제안을 받는다. 자신의 취향과 패션 감각에 대한 자신감을 드러내고 롱샴을 선택해야 할 이유가 무엇인지 여유롭게 되묻는다. 구체적인 대사는 매번 새로운 상황에 맞게 생성한다.",
-
-  openingDialogueExamples: [],
-
   attachmentReasons: [
     "클래식한 디자인에 대한 선호",
     "브랜드가 가진 역사와 상징성",

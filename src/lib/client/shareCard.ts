@@ -4,6 +4,8 @@ import {
   ENDING_TYPE_LABELS,
   stageLabel,
 } from "@/lib/game/labels";
+import { dayLabel, rankLabel } from "@/lib/genrank/format";
+import { withJosa } from "@/lib/korean";
 
 import type { GameResultResponse } from "@/lib/server/contracts";
 import type { EndingType } from "@/types/taboo";
@@ -19,34 +21,64 @@ export const SHARE_WIDTH = 1080;
 export const SHARE_HEIGHT = 1350;
 
 const INK = "#100B19";
+const NAVY = "#17132E";
+const YELLOW = "#FFDF00";
 
-const TYPE_COLORS: Record<EndingType, string> = {
-  success: "#FFDF00",
-  failure: "#A9BCF5",
-  special: "#FF7AB8",
+const TAG_COLORS: Record<EndingType, { fill: string; text: string }> = {
+  success: { fill: YELLOW, text: INK },
+  failure: { fill: "#FFFFFF", text: INK },
+  special: { fill: "#DC004C", text: "#FFFFFF" },
 };
 
 /* 받는 사람이 바로 이어서 해 볼 수 있는 주소.
    숨겨진 스테이지는 첫 화면으로 보낸다. */
-export function sharePath(result: GameResultResponse): string {
+export function sharePath(result: Pick<GameResultResponse, "stageId">): string {
   return getStageById(result.stageId)?.isHidden
     ? "/"
     : `/stages/${result.stageId}`;
 }
 
-export function shareText(result: GameResultResponse): string {
+/* "AI 추천 순위는 신라면 1위, 진라면 25위" 와 출처 */
+function rankText({
+  matchup,
+}: Pick<GameResultResponse, "matchup">): string | null {
+  if (!matchup) return null;
+
+  const { current, target, weekStart } = matchup;
+
+  return `AI 추천 순위 ${current.label} ${rankLabel(current.rank)}, ${target.label} ${rankLabel(target.rank)} (GenRank.com, ${dayLabel(weekStart)} 주)`;
+}
+
+export function shareText(
+  result: Pick<
+    GameResultResponse,
+    "stageId" | "endingType" | "turnsUsed" | "matchup"
+  >
+): string {
   const stage = getStageById(result.stageId)!;
-  const place = stage.isHidden ? "히든 스테이지" : stageLabel(result.stageId);
+
+  /* 히든 스테이지의 상대와 브랜드는 받는 사람에게 알리지 않는다. */
+  if (stage.isHidden) {
+    const secret: Record<EndingType, string> = {
+      success: `대화 ${result.turnsUsed}번 만에 숨은 상대의 최애까지 바꿨습니다.`,
+      failure: "숨은 상대는 끝내 넘어오지 않았습니다.",
+      special: "숨은 상대의 역린을 밟고 말았습니다.",
+    };
+
+    return `[최애뺏기!] ${secret[result.endingType]}`;
+  }
+
   const who = CHARACTER_NAMES[result.stageId];
 
-  const outcome =
-    result.endingType === "success"
-      ? `대화 ${result.turnsUsed}번 만에 ${who} 설득 성공!`
-      : result.endingType === "failure"
-        ? `${who} 설득 실패.`
-        : `${who}의 특수 엔딩을 봤습니다.`;
+  const outcome: Record<EndingType, string> = {
+    success: `대화 ${result.turnsUsed}번 만에 ${who}의 최애를 ${withJosa(stage.targetBrand, "으로/로")} 바꿨습니다.`,
+    failure: `${withJosa(who, "은/는")} 끝까지 ${stage.currentBrand} 편이었습니다. 대신 설득해 주세요.`,
+    special: `${who}의 역린을 밟고 말았습니다. 대신 설득해 주세요.`,
+  };
 
-  return `[최애뺏기!] ${place} 「${result.ending.title}」 ${outcome}`;
+  return ["[최애뺏기!]", outcome[result.endingType], rankText(result)]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -116,7 +148,7 @@ function fitLines(
 
 export async function drawShareCard(result: GameResultResponse): Promise<Blob> {
   const stage = getStageById(result.stageId)!;
-  const color = TYPE_COLORS[result.endingType];
+  const tagColor = TAG_COLORS[result.endingType];
 
   const [art, logo] = await Promise.all([
     loadImage(result.ending.imagePath),
@@ -145,34 +177,34 @@ export async function drawShareCard(result: GameResultResponse): Promise<Blob> {
   context.drawImage(
     art,
     0,
-    Math.min(0, -(artHeight - SHARE_HEIGHT) * 0.4),
+    Math.min(0, -(artHeight - SHARE_HEIGHT) * 0.5),
     SHARE_WIDTH,
     artHeight
   );
 
   /* 로고 */
-  const logoWidth = 470;
+  const logoWidth = 450;
 
   context.drawImage(
     logo,
     34,
-    26,
+    22,
     logoWidth,
     (logo.naturalHeight / logo.naturalWidth) * logoWidth
   );
 
   /* 설명 상자 */
-  const box = { x: 44, y: 936, width: 992, height: 368 };
-  const inner = box.width - 96;
+  const box = { x: 40, y: 846, width: 1000, height: 390 };
+  const left = box.x + 46;
+  const inner = box.width - 92;
 
-  roundedBox(context, [box.x + 8, box.y + 14, box.width, box.height], 40, INK);
-  roundedBox(context, [box.x, box.y, box.width, box.height], 40, "#100B25", {
+  roundedBox(context, [box.x, box.y, box.width, box.height], 34, NAVY, {
     color: INK,
-    width: 26,
+    width: 30,
   });
-  roundedBox(context, [box.x, box.y, box.width, box.height], 40, "#100B25", {
+  roundedBox(context, [box.x, box.y, box.width, box.height], 34, NAVY, {
     color: "#FFFFFF",
-    width: 11,
+    width: 10,
   });
 
   context.textBaseline = "alphabetic";
@@ -182,16 +214,16 @@ export async function drawShareCard(result: GameResultResponse): Promise<Blob> {
 
   context.font = font(34);
 
-  const tagWidth = context.measureText(tag).width + 44;
+  const tagWidth = context.measureText(tag).width + 40;
 
-  roundedBox(context, [box.x + 48, box.y + 36, tagWidth, 58], 14, color);
-  context.fillStyle = INK;
-  context.fillText(tag, box.x + 70, box.y + 77);
+  roundedBox(context, [left, box.y + 36, tagWidth, 58], 12, tagColor.fill);
+  context.fillStyle = tagColor.text;
+  context.fillText(tag, left + 20, box.y + 77);
 
   context.fillStyle = "#FFFFFF";
   context.fillText(
     `${stage.isHidden ? "HIDDEN STAGE" : stageLabel(result.stageId)}  ${stage.title}`,
-    box.x + 48 + tagWidth + 22,
+    left + tagWidth + 22,
     box.y + 77,
     inner - tagWidth - 22
   );
@@ -202,40 +234,52 @@ export async function drawShareCard(result: GameResultResponse): Promise<Blob> {
   ]);
 
   context.font = font(title.size);
-  context.fillStyle = color;
+  context.fillStyle = YELLOW;
 
   const firstLine =
-    title.lines.length === 1 ? box.y + 190 : box.y + 106 + title.size;
+    title.lines.length === 1 ? box.y + 188 : box.y + 104 + title.size;
 
   title.lines.forEach((line, index) => {
-    context.fillText(
-      line,
-      box.x + 48,
-      firstLine + index * title.size * 1.14,
-      inner
-    );
+    context.fillText(line, left, firstLine + index * title.size * 1.12, inner);
   });
 
   /* 기록 */
   const record = [
     `대화 ${result.turnsUsed}/${result.maxTurns}`,
     `설득력 ${result.finalPersuasion}%`,
-    ...(result.score === null ? [] : [`${result.score.toLocaleString()} P`]),
+    ...(result.score === null
+      ? []
+      : [`${result.score.toLocaleString("ko-KR")}점`]),
   ].join("   ");
 
   context.font = font(38);
   context.fillStyle = "#FFFFFF";
-  context.fillText(record, box.x + 48, box.y + 326);
+  context.fillText(record, left, box.y + 300, inner);
+
+  /* 이번 주 순위와 출처 */
+  const ranks = rankText(result);
+
+  if (ranks) {
+    context.font = font(28);
+    context.fillText(ranks, left, box.y + 350, inner);
+  }
 
   /* 주소 */
-  context.font = font(28);
-  context.textAlign = "right";
-  context.fillStyle = "rgba(255,255,255,0.75)";
+  const strip = { y: 1264, height: SHARE_HEIGHT - 1264 };
+
+  context.fillStyle = INK;
+  context.fillRect(0, strip.y - 10, SHARE_WIDTH, 10);
+  context.fillStyle = YELLOW;
+  context.fillRect(0, strip.y, SHARE_WIDTH, strip.height);
+
+  context.font = font(38);
+  context.textAlign = "center";
+  context.fillStyle = INK;
   context.fillText(
     window.location.host,
-    box.x + box.width - 48,
-    box.y + 324,
-    360
+    SHARE_WIDTH / 2,
+    strip.y + 57,
+    SHARE_WIDTH - 80
   );
 
   return new Promise((resolve, reject) => {

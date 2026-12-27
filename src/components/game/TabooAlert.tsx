@@ -4,12 +4,9 @@ import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Zap } from "lucide-react";
 
+import { TabooLevelTag } from "@/components/common/Tags";
 import { playSound } from "@/lib/client/sound";
-import {
-  cardNumber,
-  TABOO_LEVEL_COLORS,
-  TABOO_LEVEL_LABELS,
-} from "@/lib/game/labels";
+import { cardNumber } from "@/lib/game/labels";
 
 import type { TriggeredTaboo } from "@/store/gameStore";
 
@@ -53,11 +50,7 @@ export default function TabooAlert({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="absolute inset-0 z-50 flex items-center overflow-hidden"
-          style={{
-            background:
-              "radial-gradient(ellipse at 50% 45%, transparent 25%, rgba(190,0,40,0.72) 100%)",
-          }}
+          className="absolute inset-0 z-50 flex items-center overflow-hidden bg-game-black/55"
         >
           <motion.div
             initial={{ x: "-110%", rotate: -4 }}
@@ -66,14 +59,14 @@ export default function TabooAlert({
             className="
               w-[108%] shrink-0
               border-y-[6px] border-game-black
-              bg-[#FF1744] py-4 pl-9 pr-10
+              bg-game-rose py-4 pl-9 pr-10
             "
             style={{
               boxShadow: "0 -5px 0 #FFFFFF, 0 5px 0 #FFFFFF, 0 13px 0 #100B19",
             }}
           >
             <p
-              className="flex items-center gap-2 text-4xl font-black italic text-white"
+              className="flex items-center gap-2 text-4xl font-black text-white"
               style={{
                 WebkitTextStroke: "1.5px #100B19",
                 textShadow: "3px 4px 0 #100B19",
@@ -93,12 +86,7 @@ export default function TabooAlert({
             </p>
 
             <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-black text-game-black">
-              <span
-                className="rounded-md border-2 border-game-black px-2 py-0.5"
-                style={{ backgroundColor: TABOO_LEVEL_COLORS[taboo.level] }}
-              >
-                {TABOO_LEVEL_LABELS[taboo.level]}
-              </span>
+              <TabooLevelTag level={taboo.level} />
 
               {isNew && (
                 <span className="rounded-md border-2 border-game-black bg-white px-2 py-0.5">

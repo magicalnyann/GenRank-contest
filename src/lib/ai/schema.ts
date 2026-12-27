@@ -8,7 +8,9 @@ import type {
   AIAnalysisRequest,
   AIDecision,
   AIEmotion,
+  AIEndingRequest,
   AIInvalidDecision,
+  AIVerdict,
   PersuasionGrade,
 } from "@/types/ai";
 
@@ -88,6 +90,7 @@ const MAX_SUMMARY = 200;
 const MAX_CLUE = 120;
 const MAX_NARRATION_LINES = 6;
 const MAX_NARRATION_LINE = 300;
+const MAX_TURNING_POINT = 60;
 
 type JsonSchema = Record<string, unknown>;
 
@@ -432,10 +435,10 @@ export function parseAnalysis(
 }
 
 /* ========================================
-   02. 첫 등장 대사
+   02. 퀴즈 결과 반응
 ======================================== */
 
-export const OPENING_JSON_SCHEMA: JsonSchema = strictObject({
+export const QUIZ_REACTION_JSON_SCHEMA: JsonSchema = strictObject({
   emotion: emotionField,
   voice: voiceField,
   npcMessage: npcMessageField,
@@ -446,28 +449,6 @@ const lineOutputSchema = z.object({
   voice: voiceSchema,
   npcMessage: z.string(),
 });
-
-export function parseOpening(raw: unknown): NpcLine {
-  const parsed = lineOutputSchema.safeParse(raw);
-
-  if (!parsed.success) {
-    throw invalid("첫 대사 응답 형식이 올바르지 않습니다.", parsed.error);
-  }
-
-  return {
-    npcMessage: requireNpcMessage(parsed.data.npcMessage),
-    emotion: parsed.data.emotion,
-    voice: parsed.data.voice,
-  };
-}
-
-/* ========================================
-   03. 퀴즈 결과 반응
-
-   첫 대사와 같은 형태(표정, 음성, 대사)다.
-======================================== */
-
-export const QUIZ_REACTION_JSON_SCHEMA: JsonSchema = OPENING_JSON_SCHEMA;
 
 export function parseQuizReaction(raw: unknown): NpcLine {
   const parsed = lineOutputSchema.safeParse(raw);
@@ -484,28 +465,73 @@ export function parseQuizReaction(raw: unknown): NpcLine {
 }
 
 /* ========================================
-   04. 엔딩 장면
+   03. 엔딩 장면
 ======================================== */
 
-export const ENDING_JSON_SCHEMA: JsonSchema = strictObject({
-  narration: {
-    type: "array",
-    items: { type: "string" },
-    description: "엔딩 장면을 묘사하는 지문. 짧은 문장 2~4개.",
-  },
-  emotion: emotionField,
-  voice: voiceField,
-  npcMessage: {
-    ...npcMessageField,
-    description: "캐릭터의 마지막 대사. 한국어. 지문 없이 말하는 내용만.",
-  },
-});
+type VerdictInput = Pick<AIEndingRequest, "aiAnswers" | "bestLine">;
+
+/* 견줄 답변의 이름만 고를 수 있게 한다. */
+export function buildEndingJsonSchema({
+  aiAnswers,
+}: Pick<VerdictInput, "aiAnswers">): JsonSchema {
+  return strictObject({
+    narration: {
+      type: "array",
+      items: { type: "string" },
+      description: "엔딩 장면을 묘사하는 지문. 짧은 문장 2~4개.",
+    },
+    emotion: emotionField,
+    voice: voiceField,
+    npcMessage: {
+      ...npcMessageField,
+      description: "캐릭터의 마지막 대사. 한국어. 지문 없이 말하는 내용만.",
+    },
+    turningPoint: {
+      type: "string",
+      description: "best_player_line 에 담긴 추천 이유. 40자 이내의 명사구",
+    },
+    sameService: {
+      ...nullableEnum(aiAnswers.map((answer) => answer.service)),
+      description:
+        "ai_answers 가운데 turningPoint 와 같은 이유를 든 답변의 service. 없으면 null",
+    },
+  });
+}
 
 const endingOutputSchema = lineOutputSchema.extend({
   narration: z.array(z.string()).catch([]),
+  turningPoint: z.string().catch(""),
+  sameService: z.string().nullish().catch(undefined),
 });
 
-export function parseEnding(raw: unknown): EndingScene {
+/* 통한 말이 없었다면 이유도 없다.
+   견줄 답변이 없거나 판정을 읽지 못했으면 같은지 다른지 말하지 않는다. */
+function readVerdict(
+  output: z.infer<typeof endingOutputSchema>,
+  { aiAnswers, bestLine }: VerdictInput
+): AIVerdict | null {
+  const turningPoint = cleanLine(output.turningPoint, MAX_TURNING_POINT);
+
+  if (!bestLine || !turningPoint || FOREIGN_LETTERS.test(turningPoint)) {
+    return null;
+  }
+
+  const sameService =
+    aiAnswers.find((answer) => answer.service === output.sameService)
+      ?.service ?? null;
+
+  const judged =
+    aiAnswers.length > 0 &&
+    (sameService !== null || output.sameService === null);
+
+  return {
+    turningPoint,
+    sameAsAI: judged ? sameService !== null : null,
+    sameService,
+  };
+}
+
+export function parseEnding(raw: unknown, request: VerdictInput): EndingScene {
   const parsed = endingOutputSchema.safeParse(raw);
 
   if (!parsed.success) {
@@ -520,5 +546,6 @@ export function parseEnding(raw: unknown): EndingScene {
       .map((line) => cleanLine(line, MAX_NARRATION_LINE))
       .filter((line) => line && !FOREIGN_LETTERS.test(line))
       .slice(0, MAX_NARRATION_LINES),
+    verdict: readVerdict(parsed.data, request),
   };
 }

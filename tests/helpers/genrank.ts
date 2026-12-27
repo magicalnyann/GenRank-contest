@@ -600,3 +600,28 @@ export function stage5Snapshot(
     ...overrides,
   };
 }
+
+/* 같은 답변 집계를 다른 스테이지의 브랜드로 옮긴 스냅샷 */
+export function snapshotOf(stageId: StageId): GenRankStageSnapshot {
+  const source = GENRANK_STAGE_SOURCES[stageId];
+  const base = stage5Snapshot();
+
+  return {
+    ...base,
+    stageId,
+    category: { ...base.category, key: source.categoryKey },
+    question: { ...base.question!, slug: source.questionSlug },
+    current: {
+      ...base.current,
+      entityId: source.current.id,
+      slug: source.current.slug,
+      name: ENTITY_NAMES[stageId].current,
+    },
+    target: {
+      ...base.target,
+      entityId: source.target.id,
+      slug: source.target.slug,
+      name: ENTITY_NAMES[stageId].target,
+    },
+  };
+}

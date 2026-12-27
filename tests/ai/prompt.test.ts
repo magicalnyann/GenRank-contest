@@ -8,7 +8,6 @@ import {
 import {
   buildAnalysisPrompt,
   buildEndingPrompt,
-  buildOpeningPrompt,
   buildQuizReactionPrompt,
 } from "@/lib/ai/prompt";
 import { toAIGenRankData } from "@/lib/genrank/view";
@@ -242,38 +241,6 @@ describe("buildAnalysisPrompt", () => {
   });
 });
 
-describe("buildOpeningPrompt", () => {
-  it("첫 대사 지침은 넣고 공략 정보는 넣지 않는다", () => {
-    const request = analysisRequest({});
-    const { strategy } = request.character;
-
-    const { system, user } = buildOpeningPrompt({
-      character: request.character,
-      genRankData: null,
-      isRetry: true,
-      attemptCount: 3,
-    });
-
-    expect(system).toContain(strategy.openingDialogueGuide);
-    expect(system).not.toContain(strategy.hiddenWeakness);
-    expect(system).not.toContain("S05_T01");
-    expect(system).toContain("이번 판에는 제공되지 않았다");
-    expect(JSON.parse(user)).toEqual({ isRetry: true, attemptCount: 3 });
-  });
-
-  it("GenRank 데이터가 있으면 첫 대사를 쓸 때도 알려 준다", () => {
-    const { system } = buildOpeningPrompt({
-      character: analysisRequest({}).character,
-      genRankData: toAIGenRankData(stage5Snapshot(), bundleOf(5).stage),
-      isRetry: false,
-      attemptCount: 1,
-    });
-
-    expect(system).toContain("- Xbox Series X: 카테고리 순위 50위, GenRank 점수 9");
-    expect(system).not.toContain("이번 판에는 제공되지 않았다");
-  });
-});
-
 describe("buildEndingPrompt", () => {
   it("확정된 엔딩과 발동 역린을 담는다", () => {
     const { character } = bundleOf(5);
@@ -291,6 +258,8 @@ describe("buildEndingPrompt", () => {
       triggeredTabooId: taboo.id,
       triggeredTaboo: toAITabooContext(taboo),
       quizOutcome: null,
+      aiAnswers: [],
+      bestLine: null,
     });
 
     expect(system).toContain("입영통지서");
@@ -315,6 +284,8 @@ describe("buildEndingPrompt", () => {
       triggeredTabooId: null,
       triggeredTaboo: null,
       quizOutcome: { category: "worldHistory", totalCount: 5, correctCount: 0 },
+      aiAnswers: [],
+      bestLine: null,
     });
 
     expect(JSON.parse(user).game_state.quiz).toEqual({

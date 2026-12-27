@@ -8,6 +8,9 @@ import type {
   AIGameStatus,
 } from "@/types/ai";
 
+import type { Ally } from "@/lib/game/allies";
+import type { TurnGain } from "@/lib/game/gameEngine";
+import type { Matchup } from "@/lib/genrank/matchup";
 import type { StageId } from "@/types/game";
 import type {
   QuizSession,
@@ -75,6 +78,19 @@ export interface GameChatMessage {
   content: string;
   emotion?: GameEmotion;
   timestamp: number;
+
+  /* 플레이어가 발언에 붙여 내민 AI 서비스의 답변 */
+  testimony?: Ally;
+}
+
+/* 이번 판에서 부른 AI 지원군 */
+
+export interface UsedAlly {
+  modelId: string;
+  points: number;
+
+  /* 몇 번째 대화에서 불렀는지 */
+  turn: number;
 }
 
 /* ========================================
@@ -148,6 +164,17 @@ export interface GameServerResponse
 
   /* 이번 발언이 앞에서 한 주장의 되풀이라 점수가 오르지 않았는지 */
   repeatedArgument: boolean;
+
+  /* 이 판에 고정한 이번 주 GenRank 데이터. 받아 둔 것이 없으면 null */
+  matchup: Matchup | null;
+
+  usedAllies: UsedAlly[];
+
+  /* 지금 설득도가 넘을 수 없는 선. 지원군을 부르면 null 이 된다. */
+  proofLimit: number | null;
+
+  /* 이번 턴에 설득도가 바뀐 까닭. 화면을 복구할 때는 null */
+  turnGain: TurnGain | null;
 
   quizUsed: boolean;
 
@@ -245,6 +272,16 @@ interface GameState {
 
   newClueId: string | null;
 
+  /* 이번 주 GenRank 데이터와 AI 지원군 */
+
+  matchup: Matchup | null;
+
+  usedAllies: UsedAlly[];
+
+  proofLimit: number | null;
+
+  turnGain: TurnGain | null;
+
   /* 퀴즈 */
 
   quizTriggerId: string | null;
@@ -279,6 +316,10 @@ interface GameState {
 
   isLoading: boolean;
 
+  /* 게임을 만드는 중. 첫 대사는 화면에 이미 있으므로 기다리는 표시를 하지 않는다. */
+
+  isStarting: boolean;
+
   isPaused: boolean;
 
   isRestoring: boolean;
@@ -292,6 +333,10 @@ interface GameState {
   pendingRequestId: string | null;
 
   pendingMessage: string | null;
+
+  /* 보내는 중인 발언에 붙인 AI 지원군 */
+
+  pendingAllyId: string | null;
 }
 
 /* ========================================
@@ -312,7 +357,14 @@ interface GameActions {
 
   startGame: (stageId: StageId) => Promise<void>;
 
-  sendMessage: (message: string) => Promise<void>;
+  /* 하던 게임이 없을 때만 새로 만든다. 이어서 말할 수 있으면 true */
+  ensureSession: (stageId: StageId) => Promise<boolean>;
+
+  /* allyId 를 주면 그 AI 서비스의 답변을 발언에 붙여 내민다. */
+  sendMessage: (
+    message: string,
+    allyId?: string | null
+  ) => Promise<void>;
 
   retryMessage: () => Promise<void>;
 
@@ -402,6 +454,14 @@ const createInitialState = (): GameState => ({
 
   newClueId: null,
 
+  matchup: null,
+
+  usedAllies: [],
+
+  proofLimit: null,
+
+  turnGain: null,
+
   quizTriggerId: null,
 
   quizUsed: false,
@@ -426,6 +486,8 @@ const createInitialState = (): GameState => ({
 
   isLoading: false,
 
+  isStarting: false,
+
   isPaused: false,
 
   isRestoring: false,
@@ -435,6 +497,8 @@ const createInitialState = (): GameState => ({
   pendingRequestId: null,
 
   pendingMessage: null,
+
+  pendingAllyId: null,
 });
 
 /* ========================================
@@ -561,9 +625,69 @@ class GameApiError extends Error {
   }
 }
 
+/* 브라우저가 알려 주는 연결 오류는 영어이고 까닭도 알 수 없다.
+   ("Failed to fetch") 화면에는 무엇을 하면 되는지 적는다. */
+
+const TIMEOUT_MESSAGE =
+  "서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.";
+
+const BROKEN_MESSAGE =
+  "서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.";
+
+const OFFLINE_MESSAGE =
+  "서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+
 /* ========================================
    15. 공통 API 요청
 ======================================== */
+
+/* 응답을 끝까지 받아 읽는다. 게임 서버가 보낸 응답이 아니면 오류로 알린다. */
+
+async function postJson(
+  url: string,
+  body: Record<string, unknown>,
+  signal: AbortSignal
+): Promise<{ ok: boolean; result: GameApiResult }> {
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify(body),
+
+      signal,
+
+      cache: "no-store",
+    });
+
+    const contentType =
+      response.headers.get("content-type");
+
+    if (!contentType?.includes("application/json")) {
+      throw new GameApiError(
+        "NO_SERVER",
+        "게임 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        true
+      );
+    }
+
+    return {
+      ok: response.ok,
+      result: (await response.json()) as GameApiResult,
+    };
+  } catch (error) {
+    if (error instanceof GameApiError) throw error;
+
+    throw new GameApiError(
+      "NETWORK",
+      signal.aborted ? TIMEOUT_MESSAGE : OFFLINE_MESSAGE,
+      true
+    );
+  }
+}
 
 async function requestGameApi(
   url: string,
@@ -576,31 +700,11 @@ async function requestGameApi(
   }, 60000);
 
   try {
-    const response = await fetch(url, {
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-      },
-
-      body: JSON.stringify(body),
-
-      signal: controller.signal,
-
-      cache: "no-store",
-    });
-
-    const contentType =
-      response.headers.get("content-type");
-
-    if (!contentType?.includes("application/json")) {
-      throw new Error(
-        "게임 서버에 연결할 수 없습니다."
-      );
-    }
-
-    const result =
-      (await response.json()) as GameApiResult;
+    const { ok, result } = await postJson(
+      url,
+      body,
+      controller.signal
+    );
 
     if (!result.success) {
       throw new GameApiError(
@@ -610,10 +714,8 @@ async function requestGameApi(
       );
     }
 
-    if (!response.ok) {
-      throw new Error(
-        "서버 요청 처리에 실패했습니다."
-      );
+    if (!ok) {
+      throw new Error(BROKEN_MESSAGE);
     }
 
     const data = result.data;
@@ -624,14 +726,13 @@ async function requestGameApi(
       !Array.isArray(data.conversationHistory) ||
       !Array.isArray(data.triggeredTabooIds) ||
       !Array.isArray(data.clues?.found) ||
+      !Array.isArray(data.usedAllies) ||
       !Number.isFinite(data.persuasion) ||
       !Number.isInteger(data.remainingTurns) ||
       !Number.isFinite(data.expiresAt) ||
       !Number.isFinite(data.serverTime)
     ) {
-      throw new Error(
-        "게임 서버의 응답 형식이 올바르지 않습니다."
-      );
+      throw new Error(BROKEN_MESSAGE);
     }
 
     /* 만료 시각은 서버 시계 기준이다. 기기 시계와 어긋난 만큼 더해 두면
@@ -659,6 +760,51 @@ async function requestGameApi(
 ======================================== */
 
 let requestVersion = 0;
+
+/* 진행 중인 게임 시작. 입력창을 누를 때와 첫마디를 보낼 때
+   모두 시작을 부르므로 한 번만 만들도록 함께 기다린다. */
+
+let starting: {
+  stageId: StageId;
+  promise: Promise<boolean>;
+} | null = null;
+
+/* 다른 화면에서 쓴 첫마디. 게임 화면이 열리면 바로 보낸다. */
+
+let queued: { stageId: StageId; message: string } | null =
+  null;
+
+export function queueFirstMessage(
+  stageId: StageId,
+  message: string
+) {
+  queued = { stageId, message };
+}
+
+export function takeFirstMessage(
+  stageId: StageId
+): string | null {
+  if (queued?.stageId !== stageId) return null;
+
+  const { message } = queued;
+
+  queued = null;
+
+  return message;
+}
+
+function canContinue(
+  state: GameState,
+  stageId: StageId
+): boolean {
+  return (
+    state.sessionId !== null &&
+    state.stageId === stageId &&
+    !state.isSessionExpired &&
+    (state.gameStatus === "playing" ||
+      state.gameStatus === "quiz")
+  );
+}
 
 /* ========================================
    17. Zustand 게임 Store
@@ -707,6 +853,8 @@ export const useGameStore = create<GameStore>(
         stageId,
 
         isLoading: true,
+
+        isStarting: true,
       });
 
       try {
@@ -722,9 +870,7 @@ export const useGameStore = create<GameStore>(
         if (version !== requestVersion) return;
 
         if (response.stageId !== stageId) {
-          throw new Error(
-            "스테이지 정보가 일치하지 않습니다."
-          );
+          throw new Error(BROKEN_MESSAGE);
         }
 
         get().applyServerResponse(response);
@@ -734,19 +880,58 @@ export const useGameStore = create<GameStore>(
         set({
           isLoading: false,
 
+          isStarting: false,
+
           error:
             error instanceof Error
               ? error.message
-              : "게임 시작에 실패했습니다.",
+              : "판을 시작하지 못했습니다. 다시 시도해 주세요.",
         });
       }
+    },
+
+    ensureSession: (stageId) => {
+      if (canContinue(get(), stageId)) {
+        return Promise.resolve(true);
+      }
+
+      if (starting?.stageId === stageId) {
+        return starting.promise;
+      }
+
+      const open = async () => {
+        /* 연결이 끊겨 이어 하지 못한 판이 있으면
+           새로 만들지 않고 다시 이어 본다. */
+
+        if (loadSession()?.stageId === stageId) {
+          await get().restoreSession(stageId);
+
+          if (canContinue(get(), stageId)) return true;
+
+          if (!get().isSessionExpired) return false;
+        }
+
+        await get().startGame(stageId);
+
+        return canContinue(get(), stageId);
+      };
+
+      const promise = open().finally(() => {
+        if (starting?.promise === promise) {
+          starting = null;
+        }
+      });
+
+      starting = { stageId, promise };
+
+      return promise;
     },
 
     /* ====================================
        플레이어 메시지 전송
     ==================================== */
 
-    sendMessage: async (message) => {
+    sendMessage: async (message, allyId = null) => {
       const state = get();
 
       if (
@@ -764,7 +949,7 @@ export const useGameStore = create<GameStore>(
 
       if (!text) {
         set({
-          error: "메시지를 입력해 주세요.",
+          error: "할 말을 적어 주세요.",
         });
 
         return;
@@ -772,7 +957,7 @@ export const useGameStore = create<GameStore>(
 
       if (text.length > 500) {
         set({
-          error: "메시지는 500자까지 입력할 수 있습니다.",
+          error: "한 번에 500자까지 말할 수 있습니다.",
         });
 
         return;
@@ -780,11 +965,12 @@ export const useGameStore = create<GameStore>(
 
       if (
         state.pendingMessage &&
-        state.pendingMessage !== text
+        (state.pendingMessage !== text ||
+          state.pendingAllyId !== allyId)
       ) {
         set({
           error:
-            "이전 메시지의 처리 결과를 먼저 확인해 주세요.",
+            "앞서 보낸 말의 대답을 먼저 받아야 합니다.",
         });
 
         return;
@@ -813,9 +999,13 @@ export const useGameStore = create<GameStore>(
 
         newClueId: null,
 
+        turnGain: null,
+
         pendingRequestId: requestId,
 
         pendingMessage: text,
+
+        pendingAllyId: allyId,
       });
 
       try {
@@ -829,6 +1019,8 @@ export const useGameStore = create<GameStore>(
             playerMessage: text,
 
             requestId,
+
+            ...(allyId ? { allyId } : {}),
           }
         );
 
@@ -838,9 +1030,7 @@ export const useGameStore = create<GameStore>(
           response.sessionId !== state.sessionId ||
           response.requestId !== requestId
         ) {
-          throw new Error(
-            "게임 응답 정보가 일치하지 않습니다."
-          );
+          throw new Error(BROKEN_MESSAGE);
         }
 
         get().applyServerResponse(response);
@@ -872,10 +1062,14 @@ export const useGameStore = create<GameStore>(
             ? text
             : null,
 
+          pendingAllyId: retryable
+            ? allyId
+            : null,
+
           error:
             error instanceof Error
               ? error.message
-              : "메시지 전송에 실패했습니다.",
+              : "말을 전하지 못했습니다. 다시 시도해 주세요.",
         });
       }
     },
@@ -897,7 +1091,8 @@ export const useGameStore = create<GameStore>(
       }
 
       await get().sendMessage(
-        state.pendingMessage
+        state.pendingMessage,
+        state.pendingAllyId
       );
     },
 
@@ -1014,6 +1209,14 @@ export const useGameStore = create<GameStore>(
 
         newClueId: response.newClueId,
 
+        matchup: response.matchup,
+
+        usedAllies: response.usedAllies,
+
+        proofLimit: response.proofLimit,
+
+        turnGain: response.turnGain,
+
         quizTriggerId:
           response.quizTriggerId,
 
@@ -1041,6 +1244,8 @@ export const useGameStore = create<GameStore>(
 
         isLoading: false,
 
+        isStarting: false,
+
         isRestoring: false,
 
         error: null,
@@ -1048,6 +1253,8 @@ export const useGameStore = create<GameStore>(
         pendingRequestId: null,
 
         pendingMessage: null,
+
+        pendingAllyId: null,
       });
 
       if (isFinished) {
@@ -1109,9 +1316,7 @@ export const useGameStore = create<GameStore>(
           response.sessionId !== saved.sessionId ||
           response.stageId !== stageId
         ) {
-          throw new Error(
-            "복구할 게임 정보가 일치하지 않습니다."
-          );
+          throw new Error(BROKEN_MESSAGE);
         }
 
         get().applyServerResponse(response);
@@ -1140,7 +1345,7 @@ export const useGameStore = create<GameStore>(
           error:
             error instanceof Error
               ? error.message
-              : "게임 복구에 실패했습니다.",
+              : "하던 판을 불러오지 못했습니다. 다시 시도해 주세요.",
         });
 
         return false;
@@ -1217,7 +1422,7 @@ export const useGameStore = create<GameStore>(
         isSessionExpired: true,
 
         error:
-          "60분 동안 활동이 없어 게임 세션이 만료되었습니다.",
+          "60분 동안 말을 걸지 않아 이 판이 끝났습니다.",
       });
     },
 
@@ -1302,37 +1507,26 @@ export const useGameStore = create<GameStore>(
       });
 
       try {
-        const response = await fetch(GAME_API, {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          body: JSON.stringify({
+        const { result } = await postJson(
+          GAME_API,
+          {
             action: "quit",
 
             sessionId: state.sessionId,
 
             requestId: generateRequestId(),
-          }),
-
-          signal: AbortSignal.timeout(15000),
-        });
-
-        const result = await response.json();
+          },
+          AbortSignal.timeout(15000)
+        );
 
         if (version !== requestVersion) return;
 
         if (
           !result.success &&
-          result.error?.code !== "SESSION_EXPIRED" &&
-          result.error?.code !== "INVALID_SESSION"
+          result.error.code !== "SESSION_EXPIRED" &&
+          result.error.code !== "INVALID_SESSION"
         ) {
-          throw new Error(
-            result.error?.message ??
-              "게임 종료에 실패했습니다."
-          );
+          throw new Error(result.error.message);
         }
 
         get().resetGame();
@@ -1345,7 +1539,7 @@ export const useGameStore = create<GameStore>(
           error:
             error instanceof Error
               ? error.message
-              : "게임 종료에 실패했습니다.",
+              : "판을 그만두지 못했습니다. 다시 시도해 주세요.",
         });
       }
     },
@@ -1417,65 +1611,7 @@ export const useGameStore = create<GameStore>(
 );
 
 /* ========================================
-   18. 캐릭터 감정별 이미지 경로
-======================================== */
-
-const CHARACTER_IMAGE_MAP: Record<GameEmotion, string> = {
-  normal: "메인",
-  smile: "미소",
-  doubt: "의심",
-  angry: "분노",
-  surprised: "당황",
-  defeat: "함락",
-};
-
-export function getCharacterImagePath(
-  stageId: StageId,
-  emotion: GameEmotion = "normal"
-): string {
-  let imageName = CHARACTER_IMAGE_MAP[emotion] ?? "메인";
-
-  // STAGE 05 콘솔 게이머 전용 이미지
-  if (stageId === 5) {
-    if (emotion === "smile") imageName = "비웃음";
-    if (emotion === "doubt") imageName = "째려보기";
-  }
-
-  /* 한글 파일 이름을 그대로 두면 이미지 미리 불러오기 헤더(Link)에 넣을 수 없다. */
-  return encodeURI(
-    `/images/characters/${stageId}_${imageName}.webp`
-  );
-}
-
-/* 한 스테이지에서 쓰는 표정 전부. 게임을 시작할 때 미리 받아 둔다. */
-
-export function getCharacterImagePaths(
-  stageId: StageId
-): string[] {
-  const emotions = Object.keys(
-    CHARACTER_IMAGE_MAP
-  ) as GameEmotion[];
-
-  return emotions.map((emotion) =>
-    getCharacterImagePath(stageId, emotion)
-  );
-}
-
-/* ========================================
-   19. 캐릭터 보이스 경로
-======================================== */
-
-export function getVoicePath(
-  stageId: StageId,
-  voice: GameVoice
-): string {
-  return encodeURI(
-    `/audio/voices/${stageId}_${voice}.wav`
-  );
-}
-
-/* ========================================
-   20. 게임 종료 여부
+   18. 게임 종료 여부
 ======================================== */
 
 export function isGameFinished(
@@ -1538,9 +1674,7 @@ function readQuiz(
     response.stageId !== 5 ||
     !response.quizTriggerId
   ) {
-    throw new Error(
-      "퀴즈 발동 정보가 누락되었습니다."
-    );
+    throw new Error(BROKEN_MESSAGE);
   }
 
   const quiz = response.quizSession;
@@ -1574,9 +1708,7 @@ function readQuiz(
     quiz.questions.length === 0 ||
     !Array.isArray(quiz.answers)
   ) {
-    throw new Error(
-      "퀴즈 세션이 일치하지 않습니다."
-    );
+    throw new Error(BROKEN_MESSAGE);
   }
 
   /* 퀴즈 종료 */
@@ -1615,9 +1747,7 @@ function readQuiz(
     };
   }
 
-  throw new Error(
-    "문제 또는 채점 결과를 확인할 수 없습니다."
-  );
+  throw new Error(BROKEN_MESSAGE);
 }
 
 /* ========================================
@@ -1762,9 +1892,7 @@ async function runQuiz(
       response.stageId !== state.stageId ||
       !response.quizUsed
     ) {
-      throw new Error(
-        "퀴즈 응답 정보가 일치하지 않습니다."
-      );
+      throw new Error(BROKEN_MESSAGE);
     }
 
     /* 트리거 검증 */
@@ -1774,9 +1902,7 @@ async function runQuiz(
       response.quizTriggerId !==
         state.quizTriggerId
     ) {
-      throw new Error(
-        "퀴즈 트리거가 일치하지 않습니다."
-      );
+      throw new Error(BROKEN_MESSAGE);
     }
 
     /* 첫 번째 문제 검증 */
@@ -1789,7 +1915,7 @@ async function runQuiz(
       )
     ) {
       throw new Error(
-        "퀴즈를 시작할 수 없습니다."
+        "퀴즈를 시작하지 못했습니다. 다시 시도해 주세요."
       );
     }
 
@@ -1803,9 +1929,7 @@ async function runQuiz(
         nextQuiz.questions.length !==
           quiz.questions.length
       ) {
-        throw new Error(
-          "퀴즈 세션이 일치하지 않습니다."
-        );
+        throw new Error(BROKEN_MESSAGE);
       }
 
       const isLastQuestion =
@@ -1814,9 +1938,7 @@ async function runQuiz(
 
       if (isLastQuestion) {
         if (next.quizPhase !== "finished") {
-          throw new Error(
-            "퀴즈 결과를 확인할 수 없습니다."
-          );
+          throw new Error(BROKEN_MESSAGE);
         }
       } else {
         if (
@@ -1824,9 +1946,7 @@ async function runQuiz(
           nextQuiz.currentIndex !==
             quiz.currentIndex + 1
         ) {
-          throw new Error(
-            "다음 문제를 불러올 수 없습니다."
-          );
+          throw new Error(BROKEN_MESSAGE);
         }
       }
     }
@@ -1838,9 +1958,7 @@ async function runQuiz(
       response.gameStatus !== "playing" &&
       !isGameFinished(response.gameStatus)
     ) {
-      throw new Error(
-        "게임 진행 상태를 확인할 수 없습니다."
-      );
+      throw new Error(BROKEN_MESSAGE);
     }
 
     /* 서버에서 계산한 게임 상태 반영 */
@@ -1872,7 +1990,7 @@ async function runQuiz(
       quizError:
         error instanceof Error
           ? error.message
-          : "퀴즈 요청에 실패했습니다.",
+          : "퀴즈를 불러오지 못했습니다. 다시 시도해 주세요.",
     });
 
     /* 답안 재전송 토스트 연결 */

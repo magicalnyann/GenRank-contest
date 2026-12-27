@@ -1,4 +1,8 @@
+import { PROOF_LIMIT } from "@/lib/game/allies";
+
+import type { Ally } from "@/lib/game/allies";
 import type { GameState as EngineState } from "@/lib/game/gameEngine";
+import type { GenRankStageSnapshot } from "@/lib/genrank/types";
 import type { GameChatMessage } from "@/store/gameStore";
 import type {
   AICharacterData,
@@ -10,7 +14,9 @@ import type {
   AIHiddenNeed,
   AIQuizTriggerContext,
   AIRebuttalContext,
+  AIServiceAnswer,
   AITabooContext,
+  AITestimony,
 } from "@/types/ai";
 import type { StageNeed } from "@/types/need";
 import type { QuizTrigger } from "@/types/quiz";
@@ -165,12 +171,32 @@ function countStalledTurns(state: EngineState): number {
   return state.turns.length - 1 - lastGain;
 }
 
+/* 캐릭터가 순위나 AI 의 답변을 꺼낸 대사인지 */
+const RANK_TALK = /GenRank|젠랭크|순위|\d+\s*위|AI/i;
+
+/* 캐릭터가 마지막으로 순위 이야기를 한 뒤 지난 대화 수 */
+export function countTurnsSinceRankTalk(
+  conversation: Array<Pick<GameChatMessage, "role" | "content">>
+): number {
+  const lines = conversation.filter((message) => message.role === "npc");
+
+  return (
+    lines.length - 1 - lines.findLastIndex((line) => RANK_TALK.test(line.content))
+  );
+}
+
+/* 이만큼 설득되면 캐릭터가 근거를 보여 달라고 한다. */
+const PROOF_TALK_FROM = PROOF_LIMIT - 15;
+
 export function buildGameContext(
   state: EngineState,
   character: StageCharacterData,
   needs: StageNeed[],
   currentEmotion: AIEmotion,
-  options: { turnInProgress: boolean }
+  options: {
+    turnInProgress: boolean;
+    conversation: Array<Pick<GameChatMessage, "role" | "content">>;
+  }
 ): AIGameContext {
   const decisions = state.turns.map((turn) => turn.analysis.decision);
 
@@ -214,7 +240,44 @@ export function buildGameContext(
 
     hiddenNeeds: toAIHiddenNeeds(state, needs),
     stalledTurns: countStalledTurns(state),
+
+    attempt: state.attempt ?? 1,
+    turnsSinceRankTalk: countTurnsSinceRankTalk(options.conversation),
+
+    needsProof:
+      state.proofRequired === true &&
+      !state.allies?.length &&
+      state.persuasion >= PROOF_TALK_FROM,
   };
+}
+
+/* ========================================
+   AI 지원군
+
+   플레이어가 내민 AI 서비스의 답변을 GenRank 가 잰 그대로 옮긴다.
+======================================== */
+
+export function toAITestimony(
+  ally: Ally,
+  snapshot: GenRankStageSnapshot
+): AITestimony {
+  return {
+    service: ally.label,
+    question: snapshot.question?.text ?? "",
+    trials: ally.trials,
+    mentions: ally.mentions,
+    meanRank: ally.meanRank,
+    ahead: ally.ahead,
+    quote: ally.quote,
+    week: snapshot.weekStart,
+  };
+}
+
+/* 목표 브랜드가 나온 이번 주 답변의 발췌 */
+export function toAIServiceAnswers(allies: Ally[]): AIServiceAnswer[] {
+  return allies.flatMap((ally) =>
+    ally.quote ? [{ service: ally.label, quote: ally.quote }] : []
+  );
 }
 
 /* 화면용 대화 기록 → AI 용 대화 기록.
@@ -230,6 +293,9 @@ export function toAIHistory(conversation: GameChatMessage[]): AIChatMessage[] {
       content: message.content,
       turn,
       ...(message.emotion ? { emotion: message.emotion } : {}),
+      ...(message.testimony
+        ? { testimony: `${message.testimony.label}의 답변을 내밀었다.` }
+        : {}),
     };
   });
 }

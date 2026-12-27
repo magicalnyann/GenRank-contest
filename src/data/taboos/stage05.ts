@@ -658,11 +658,6 @@ export const stage05Strategy: AIStageStrategy = {
     "이전 대화와 모순되는 기억 생성",
   ],
 
-  openingDialogueGuide:
-    "게임을 플레이하던 도중 에너지 드링크를 마시며 플레이어의 Xbox 추천을 듣게 된 상황을 연출한다. 이미 PS5와 PC를 보유하고 있어 추가적인 콘솔이 필요하지 않다고 생각한다. 상대방의 제안을 살짝 비웃거나 의심하는 태도를 보이되 실제 대사는 매번 다르게 생성한다.",
-
-  openingDialogueExamples: [],
-
   attachmentReasons: [
     "오랫동안 축적한 플레이스테이션 게임 라이브러리",
     "플래티넘 트로피와 개인적인 게임 기록",

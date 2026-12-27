@@ -4,8 +4,18 @@ import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
 
 import { ROOT } from "./lib/env.mjs";
-import { composeBadge, composeEnding, composeOg } from "./lib/artwork.mjs";
-import { ENDINGS, OG_DEFAULT, STAGES } from "./lib/artwork-plan.mjs";
+import {
+  composeBadge,
+  composeEnding,
+  composeHead,
+  composeOg,
+} from "./lib/artwork.mjs";
+import {
+  ENDINGS,
+  OG_CARDS,
+  OG_DEFAULT,
+  STAGES,
+} from "./lib/artwork-plan.mjs";
 import { composeAppleIcon, composeFavicon, composeIcon } from "./lib/icons.mjs";
 
 /* ========================================
@@ -147,14 +157,38 @@ for (const stage of STAGES) {
       )
     );
   }
+
+  /* 홈과 소개 화면의 대결 목록에 쓰는 얼굴 */
+  tasks.push(() =>
+    build(
+      join(OUTPUT, `characters/stage0${stage.id}_head.webp`),
+      [load(stage.face.file), ...PLAN_FILES],
+      async (output) => webp(await composeHead(sharp, stage, load), 86).toFile(output)
+    )
+  );
 }
+
+/* 첫 화면 위쪽에 쓰는 포스터. 상대들이 모인 자리만 잘라 낸다. */
+const POSTER = "backgrounds/main.png";
+
+tasks.push(() =>
+  build(
+    join(OUTPUT, "backgrounds/crowd.webp"),
+    [load(POSTER), PLAN_FILES[0]],
+    (output) =>
+      webp(
+        sharp(load(POSTER)).extract({ left: 0, top: 36, width: 941, height: 540 }),
+        84
+      ).toFile(output)
+  )
+);
 
 /* 링크 미리보기 그림. WebP 를 읽지 못하는 메신저가 있어 JPEG 로 만든다.
    글자는 나눔스퀘어 글꼴이 설치된 컴퓨터에서 만들어야 같은 모양이 나온다. */
-for (const card of [OG_DEFAULT, ...STAGES.filter((stage) => stage.og)]) {
+for (const card of [OG_DEFAULT, ...OG_CARDS]) {
   tasks.push(() =>
     build(
-      join(OUTPUT, "og", card.id ? `stage0${card.id}.jpg` : "default.jpg"),
+      join(OUTPUT, "og", `${card.file}.jpg`),
       PLAN_FILES,
       async (output) =>
         (await composeOg(sharp, card, load))

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { buttonStyle } from "@/components/common/buttonStyle";
 import NoticeScreen from "@/components/common/NoticeScreen";
 
 /* ========================================
@@ -21,14 +22,14 @@ export default function ErrorScreen({
 
   return (
     <NoticeScreen
-      image="/images/characters/stage03_sd.webp"
+      stageId={3}
       title="화면을 불러오지 못했습니다"
-      message="잠시 뒤에 다시 시도해 주세요."
+      message="잠시 뒤에 다시 시도해 주세요. 하던 판은 60분 동안 남아 있습니다."
     >
       <button
         type="button"
         onClick={retry}
-        className="game-button rounded-xl border-4 border-game-black bg-[#00E5FF] px-5 py-3 font-black text-game-black"
+        className={buttonStyle("yellow")}
       >
         다시 시도
       </button>

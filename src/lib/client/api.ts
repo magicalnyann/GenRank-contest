@@ -18,6 +18,8 @@ export class ApiError extends Error {
   }
 }
 
+const UNREADABLE = "서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.";
+
 export async function fetchApi<T>(
   path: string,
   signal?: AbortSignal
@@ -35,13 +37,16 @@ export async function fetchApi<T>(
   } catch (error) {
     if (signal?.aborted) throw error;
 
-    throw new ApiError("NETWORK", "서버에 연결할 수 없습니다.");
+    throw new ApiError(
+      "NETWORK",
+      "서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요."
+    );
   }
 
   if (!body.success || body.data === undefined) {
     throw new ApiError(
       body.error?.code ?? "UNKNOWN",
-      body.error?.message ?? "데이터를 불러오지 못했습니다."
+      body.error?.message ?? UNREADABLE
     );
   }
 
@@ -85,7 +90,7 @@ export function useApi<T>(path: string | null): ApiState<T> {
           error:
             error instanceof ApiError
               ? error
-              : new ApiError("UNKNOWN", "데이터를 불러오지 못했습니다."),
+              : new ApiError("UNKNOWN", UNREADABLE),
         });
       }
     );

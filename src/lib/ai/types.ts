@@ -4,9 +4,9 @@ import type {
   AIAnalysisResult,
   AIEmotion,
   AIEndingRequest,
-  AIOpeningRequest,
   AIQuizReactionRequest,
   AITabooContext,
+  AIVerdict,
 } from "@/types/ai";
 import type { QuizCategory } from "@/types/quiz";
 
@@ -62,11 +62,6 @@ export interface NpcAIProvider {
 
   analyzeTurn(request: TurnInput, options: AICallOptions): Promise<unknown>;
 
-  generateOpening(
-    request: AIOpeningRequest,
-    options: AICallOptions
-  ): Promise<unknown>;
-
   generateEnding(
     request: EndingInput,
     options: AICallOptions
@@ -101,6 +96,9 @@ export interface NpcLine {
 export interface EndingScene extends NpcLine {
   /* 엔딩 장면 지문 */
   narration: string[];
+
+  /* 무엇이 마음을 움직였는지. 정리하지 못했으면 null */
+  verdict: AIVerdict | null;
 }
 
 /* ========================================

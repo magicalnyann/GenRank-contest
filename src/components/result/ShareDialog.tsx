@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Download, Link2, LoaderCircle, Share2 } from "lucide-react";
 
+import { buttonStyle } from "@/components/common/buttonStyle";
 import GameDialog from "@/components/common/GameDialog";
 import {
   drawShareCard,
@@ -110,20 +111,23 @@ export default function ShareDialog({
             className="h-full w-full object-contain"
           />
         ) : failed ? (
-          <p className="px-6 text-center text-sm font-bold text-white/80">
+          <p className="px-6 text-center text-[15px] font-bold leading-relaxed">
             이 브라우저에서는 이미지를 만들 수 없습니다. 링크로 공유해 주세요.
           </p>
         ) : (
-          <LoaderCircle
-            size={38}
-            role="status"
-            aria-label="공유 이미지 만드는 중"
-            className="animate-spin text-cyan-300"
-          />
+          <p role="status" className="flex items-center gap-2 text-[15px] font-black">
+            <LoaderCircle
+              aria-hidden="true"
+              size={22}
+              strokeWidth={3}
+              className="animate-spin"
+            />
+            이미지를 그리는 중입니다
+          </p>
         )}
       </div>
 
-      <p className="mt-2 text-center text-xs font-bold text-white/70">
+      <p className="mt-2 text-center text-[13px] font-bold leading-snug text-white/85">
         이미지에는 게임 결과만 들어갑니다. 길게 눌러 저장할 수도 있습니다.
       </p>
 
@@ -131,7 +135,7 @@ export default function ShareDialog({
         type="button"
         disabled={!card && !failed}
         onClick={share}
-        className="game-button mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-xl border-4 border-game-black bg-[#FF5C93] text-lg font-black text-game-black"
+        className={`${buttonStyle("yellow", "large")} mt-3 w-full`}
       >
         <Share2 size={22} strokeWidth={3} />
         공유하기
@@ -143,13 +147,13 @@ export default function ShareDialog({
             href={card.url}
             download={card.file.name}
             onClick={() => setNotice("이미지를 저장했습니다.")}
-            className="game-button flex h-12 items-center justify-center gap-1.5 rounded-xl border-[3px] border-game-black bg-[#00E5FF] text-sm font-black text-game-black"
+            className={buttonStyle("white")}
           >
             <Download size={19} strokeWidth={3} />
             이미지 저장
           </a>
         ) : (
-          <span className="flex h-12 items-center justify-center rounded-xl border-[3px] border-game-black bg-white/20 text-sm font-black text-white/60">
+          <span aria-hidden="true" className={`${buttonStyle("white")} opacity-50`}>
             이미지 저장
           </span>
         )}
@@ -157,7 +161,7 @@ export default function ShareDialog({
         <button
           type="button"
           onClick={copyLink}
-          className="game-button flex h-12 items-center justify-center gap-1.5 rounded-xl border-[3px] border-game-black bg-game-yellow text-sm font-black text-game-black"
+          className={buttonStyle("white")}
         >
           <Link2 size={19} strokeWidth={3} />
           링크 복사
@@ -167,7 +171,7 @@ export default function ShareDialog({
       {notice && (
         <p
           role="status"
-          className="mt-3 flex items-center justify-center gap-1.5 break-all text-center text-sm font-bold text-[#67FFBB]"
+          className="mt-3 flex items-center justify-center gap-1.5 break-all text-center text-sm font-bold text-game-mint"
         >
           <Check size={17} strokeWidth={3.5} className="shrink-0" />
           {notice}
