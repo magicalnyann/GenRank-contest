@@ -1189,7 +1189,9 @@ export const useGameStore = create<GameStore>(
         voice:
           response.gameStatus === "success"
             ? "항복"
-            : selectedVoice,
+            : response.gameStatus === "failure"
+              ? "거절"
+              : selectedVoice,
 
         /* 퀴즈를 푸는 동안에는 새 대사가 없으므로
            보이스를 다시 재생하지 않는다. */
