@@ -20,6 +20,11 @@ export class ApiError extends Error {
 
 const UNREADABLE = "서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.";
 
+/* 호스팅의 방화벽은 요청이 게임 서버에 닿기 전에 막는다. (429, JSON 이 아닌 글)
+   1분 동안 막으므로 바로 다시 눌러도 소용이 없다. */
+export const CROWDED_MESSAGE =
+  "요청이 몰려 잠시 막혔습니다. 1분 뒤에 다시 시도해 주세요.";
+
 export async function fetchApi<T>(
   path: string,
   signal?: AbortSignal
@@ -33,9 +38,16 @@ export async function fetchApi<T>(
   try {
     const response = await fetch(path, { signal, cache: "no-store" });
 
+    if (!response.headers.get("content-type")?.includes("application/json")) {
+      throw new ApiError(
+        "NO_SERVER",
+        response.status === 429 ? CROWDED_MESSAGE : UNREADABLE
+      );
+    }
+
     body = await response.json();
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (signal?.aborted || error instanceof ApiError) throw error;
 
     throw new ApiError(
       "NETWORK",

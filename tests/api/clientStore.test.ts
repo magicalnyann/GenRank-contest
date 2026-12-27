@@ -326,6 +326,23 @@ describe("판 열기", () => {
 
     expect(store().error).toMatch(/^게임 서버에 연결할 수 없습니다/);
   });
+
+  it("방화벽이 막으면 1분 뒤에 하라고 알리고, 풀린 뒤 이어서 할 수 있다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () => new Response("Too Many Requests\n", { status: 429 })
+    );
+
+    expect(await store().ensureSession(5)).toBe(false);
+    expect(store().error).toBe(
+      "요청이 몰려 잠시 막혔습니다. 1분 뒤에 다시 시도해 주세요."
+    );
+
+    vi.stubGlobal("fetch", browserFetch);
+
+    expect(await store().ensureSession(5)).toBe(true);
+    expect(store()).toMatchObject({ error: null, gameStatus: "playing" });
+  });
 });
 
 describe("AI 지원군", () => {

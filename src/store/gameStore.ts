@@ -8,6 +8,7 @@ import type {
   AIGameStatus,
 } from "@/types/ai";
 
+import { CROWDED_MESSAGE } from "@/lib/client/api";
 import type { Ally } from "@/lib/game/allies";
 import type { TurnGain } from "@/lib/game/gameEngine";
 import type { Matchup } from "@/lib/genrank/matchup";
@@ -669,7 +670,9 @@ async function postJson(
     if (!contentType?.includes("application/json")) {
       throw new GameApiError(
         "NO_SERVER",
-        "게임 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        response.status === 429
+          ? CROWDED_MESSAGE
+          : "게임 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
         true
       );
     }

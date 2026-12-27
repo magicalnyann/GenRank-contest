@@ -197,7 +197,7 @@ npm run dev                  # http://localhost:3000
 | 막는 것 | 방법 | 코드 |
 | --- | --- | --- |
 | 키 유출 | OpenAI, GenRank, Supabase 키는 서버 환경변수에만 둡니다. 키를 읽는 파일은 `server-only`로 표시해 브라우저 코드에서 불러오면 빌드가 실패합니다. | [config.ts](src/lib/server/config.ts) |
-| 요청 폭주와 비용 | 접속 주소마다 분 단위로 제한하고, 하루 한도는 주소별, 사용자별, 사이트 전체로 DB에서 셉니다. 쿠키를 지워 새 사용자가 되어도 주소별 한도는 그대로입니다. | [rateLimit.ts](src/lib/server/rateLimit.ts) |
+| 요청 폭주와 비용 | 짧은 시간에 몰려온 요청은 Vercel 방화벽이 서버에 닿기 전에 막습니다. (접속 주소마다 `/api` 1분 300번) 서버에서도 분 단위로 제한하고, 하루 한도는 주소별, 사용자별, 사이트 전체로 DB에서 셉니다. 쿠키를 지워 새 사용자가 되어도 주소별 한도는 그대로입니다. | [rateLimit.ts](src/lib/server/rateLimit.ts) |
 | 다른 사이트의 스크립트와 틀 | 콘텐츠 보안 정책(CSP)으로 이 사이트의 파일만 쓰고, 다른 사이트가 게임을 자기 화면 틀 안에 넣지 못하게 합니다. (genrank.com만 예외) | [next.config.ts](next.config.ts) |
 | DB 직접 접근 | 모든 테이블에 RLS를 켜고 정책을 두지 않았습니다. 공개 키로는 아무것도 읽거나 쓸 수 없습니다. | [migrations](supabase/migrations) |
 | 점수 조작 | 설득력, 퀴즈 채점, 제한 시간은 서버가 계산합니다. 아직 못 찾은 속사정과 퀴즈 정답은 브라우저로 보내지 않습니다. | [gameService.ts](src/lib/server/gameService.ts) |
@@ -214,6 +214,7 @@ npm run dev                  # http://localhost:3000
 | 브랜드가 순위표에 없을 때 | "순위 없음"으로 두고 숫자를 지어내지 않습니다. | [snapshot.ts](src/lib/genrank/snapshot.ts) |
 | 새로 고치거나 창을 닫았을 때 | 60분 안에 돌아오면 하던 판을 이어서 합니다. | [gameStore.ts](src/store/gameStore.ts) |
 | 하루 한도를 넘었을 때 | 오늘은 더 할 수 없다고 알립니다. 순위와 도감 화면은 계속 열립니다. | [gameService.ts](src/lib/server/gameService.ts) |
+| 한곳에서 요청이 몰려 방화벽이 막았을 때 | 1분 뒤에 다시 하라고 알립니다. 대결, 브랜드, 질문 페이지는 그동안에도 열립니다. | [api.ts](src/lib/client/api.ts), [gameStore.ts](src/store/gameStore.ts) |
 | 없는 주소로 왔거나 화면이 깨졌을 때 | 안내 화면에서 다시 시도하거나 상대 고르기로 갑니다. | [error.tsx](src/app/error.tsx), [not-found.tsx](src/app/not-found.tsx) |
 
 ## 만드는 데 쓴 AI 도구
@@ -364,6 +365,15 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 
    ```bash
    curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<배포 주소>/api/internal/genrank/sync
+   ```
+
+5. 방화벽 규칙은 코드가 아니라 Vercel 프로젝트에 저장됩니다. 새 프로젝트에 올릴 때 한 번 만듭니다.
+
+   ```bash
+   vercel firewall rules add "Rate limit API" --action rate_limit \
+     --condition '{"type":"path","op":"pre","value":"/api"}' \
+     --rate-limit-requests 300 --rate-limit-window 60 --rate-limit-keys ip --yes
+   vercel firewall publish
    ```
 
 `.env` 파일과 그림 원본, 테스트는 [.vercelignore](.vercelignore)에 적어 두어 명령어로 배포해도 올라가지 않습니다.
