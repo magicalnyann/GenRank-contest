@@ -37,6 +37,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# 목소리와 효과음. 파일만 다시 나눠 줄 수 없는 소재라 저장소에 넣지 않는다. (README 의 "출처")
+/assets/audio/
+/public/audio/voices/
+/public/audio/sfx/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

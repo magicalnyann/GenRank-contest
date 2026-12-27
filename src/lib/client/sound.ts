@@ -4,6 +4,8 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { assetUrl } from "@/lib/assetUrl";
 
+import { fetchSound } from "./soundFile";
+
 /* ========================================
    최애뺏기! - 소리
 
@@ -145,7 +147,7 @@ interface Tone {
   gain?: number;
 }
 
-/* public/audio/sfx 에 있는 WAV 파일 */
+/* public/audio/sfx 에 있는 파일. scripts/build-audio.mjs 가 만든다. */
 interface Recording {
   file: string;
   gain: number;
@@ -213,14 +215,10 @@ function loadRecording(file: string): Promise<AudioBuffer> {
 
   if (loaded) return loaded;
 
-  const loading = fetch(assetUrl(getSoundPath(file)))
-    .then((response) => {
-      if (!response.ok) throw new Error(`소리를 받지 못했습니다: ${file}`);
-
-      return response.arrayBuffer();
-    })
-    /* 화면을 누르기 전에는 소리를 내는 AudioContext 를 만들 수 없어 따로 푼다. */
-    .then((data) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(data));
+  /* 화면을 누르기 전에는 소리를 내는 AudioContext 를 만들 수 없어 따로 푼다. */
+  const loading = fetchSound(getSoundPath(file)).then((data) =>
+    new OfflineAudioContext(1, 1, 44100).decodeAudioData(data)
+  );
 
   recordings.set(file, loading);
   loading.catch(() => recordings.delete(file));
@@ -229,7 +227,7 @@ function loadRecording(file: string): Promise<AudioBuffer> {
 }
 
 export function getSoundPath(file: string): string {
-  return encodeURI(`/audio/sfx/${file}.wav`);
+  return encodeURI(`/audio/sfx/${file}.bin`);
 }
 
 /* 효과음 파일의 주소 전부 */

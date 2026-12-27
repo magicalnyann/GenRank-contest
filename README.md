@@ -86,6 +86,8 @@ npm run dev                  # http://localhost:3000
 
 값마다 붙인 설명은 [.env.example](.env.example)에 있습니다. `npm test`는 외부 서비스를 부르지 않아 키가 없어도 돌아갑니다.
 
+캐릭터 목소리와 효과음은 다시 나눠 줄 수 없는 소재라 이 저장소에 없습니다. ([출처](#출처)) 저장소만 받아 실행하면 배경 음악만 나오고 나머지는 그대로 됩니다. 목소리는 [공개 사이트](https://choeae-ppaetgi.vercel.app)에서 들을 수 있습니다.
+
 ## 이기는 법
 
 <table>
@@ -241,6 +243,7 @@ npm run dev                  # http://localhost:3000
 | `npm run test:db` | 로컬 DB에 실제로 읽고 쓰는 테스트 |
 | `npm run test:live` | 실제 모델과 실제 GenRank 데이터로 점검합니다. OpenAI 사용료가 듭니다. `npm run test:live -- judge`처럼 `genrank`, `judge`, `games`, `stages`, `quiz`, `verdict`, `balance` 중 하나만 돌릴 수 있습니다. `genrank`는 GenRank 연동만 확인하고 OpenAI를 쓰지 않습니다. `balance`는 AI가 플레이어를 맡아 난이도를 잽니다. |
 | `npm run images` | `assets/images`의 원본 그림으로 화면에 쓰는 WebP, 링크 미리보기 그림, 앱 아이콘을 만듭니다. |
+| `npm run audio` | `assets/audio`의 원본 소리로 게임에 쓰는 목소리와 효과음 파일을 만듭니다. ffmpeg가 필요합니다. |
 | `npm run db:migrate` | `supabase/migrations`의 SQL을 Supabase 프로젝트에 적용합니다. `-- --status`를 붙이면 적용 여부만 보여 줍니다. |
 
 `AI_PROVIDER=mock`일 때 입력 맨 앞에 `/grade veryEffective`, `/taboo S05_T03`, `/need` 같은 명령을 쓰면 판정을 직접 정할 수 있습니다. 목록은 [src/lib/ai/mock.ts](src/lib/ai/mock.ts)에 있습니다.
@@ -262,8 +265,8 @@ npm run dev                  # http://localhost:3000
 | `src/lib/client` | 브라우저에서 쓰는 API 호출, 소리, 공유 이미지 |
 | `supabase/migrations` | DB 테이블과 함수 |
 | `assets` | 그림 원본(PNG)과 README 화면. 배포에는 올라가지 않습니다. |
-| `public` | 화면에 쓰는 그림(WebP)과 소리 |
-| `scripts`, `tests` | 로컬 DB, 마이그레이션, 그림 변환, 실제 모델 점검 스크립트와 테스트 |
+| `public` | 화면에 쓰는 그림(WebP)과 배경 음악 |
+| `scripts`, `tests` | 로컬 DB, 마이그레이션, 그림과 소리 변환, 실제 모델 점검 스크립트와 테스트 |
 
 | 화면 | 주소 |
 | --- | --- |
@@ -363,13 +366,14 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
    - 필요하면 `AI_DAILY_REQUEST_LIMIT`, `IP_DAILY_REQUEST_LIMIT`, `IP_DAILY_GAME_LIMIT`, `USER_DAILY_GAME_LIMIT`, `DATA_RETENTION_DAYS`
 2. [vercel.json](vercel.json)이 함수 리전과 정기 작업 일정을 정합니다. 한 번의 요청이 DB를 여러 번 읽으므로 함수는 DB와 같은 지역에 둡니다. 지금은 DB가 아일랜드에 있어 더블린(`dub1`)입니다. GenRank 갱신은 매일 03:00 KST 무렵, 기록 정리는 04:00 KST 무렵입니다.
 3. 새 마이그레이션이 있으면 배포하기 전에 `npm run db:migrate`로 먼저 적용합니다. 프로덕션에서는 Supabase 설정이 없으면 게임 API가 오류를 냅니다.
-4. 배포한 뒤 GenRank 데이터를 바로 채우려면 정기 갱신을 한 번 직접 실행합니다.
+4. 목소리와 효과음은 저장소에 없으므로, 배포할 폴더의 `public/audio`에 `npm run audio`로 만든 `voices`와 `sfx` 폴더를 넣고 `vercel deploy --prod`로 올립니다. 빠뜨리면 배경 음악만 나옵니다.
+5. 배포한 뒤 GenRank 데이터를 바로 채우려면 정기 갱신을 한 번 직접 실행합니다.
 
    ```bash
    curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<배포 주소>/api/internal/genrank/sync
    ```
 
-5. 방화벽 규칙은 코드가 아니라 Vercel 프로젝트에 저장됩니다. 새 프로젝트에 올릴 때 한 번 만듭니다.
+6. 방화벽 규칙은 코드가 아니라 Vercel 프로젝트에 저장됩니다. 새 프로젝트에 올릴 때 한 번 만듭니다.
 
    ```bash
    vercel firewall rules add "Rate limit API" --action rate_limit \
@@ -378,7 +382,7 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
    vercel firewall publish
    ```
 
-`.env` 파일과 그림 원본, 테스트는 [.vercelignore](.vercelignore)에 적어 두어 명령어로 배포해도 올라가지 않습니다.
+`.env` 파일과 그림·소리 원본, 테스트는 [.vercelignore](.vercelignore)에 적어 두어 명령어로 배포해도 올라가지 않습니다.
 
 </details>
 
@@ -388,7 +392,8 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 - 그림을 바꿀 때는 `assets/images`의 PNG를 바꾸고 `npm run images`를 실행합니다. `public/images`의 파일은 이 명령이 만드는 결과물이라 직접 고치지 않습니다.
 - 도감 그림은 `assets/images/endings/stage01_success.png`(`failure`, `special`도 같습니다)와 `assets/images/taboos/stage01_taboo01.png`처럼 이름을 붙입니다. 목록에 쓰는 작은 카드와, 못 찾았을 때 보이는 모자이크도 함께 만들어집니다.
 - 원본이 아직 없는 도감 그림은 [scripts/lib/artwork-plan.mjs](scripts/lib/artwork-plan.mjs)의 `STAND_INS`에 적어 두면 캐릭터 그림으로 대신 만듭니다. 원본을 넣으면 그 항목을 지웁니다.
-- 효과음은 `public/audio/sfx`, 배경 음악은 `public/audio/bgm`에 있고, 어디에서 쓰는지는 [src/lib/client/sound.ts](src/lib/client/sound.ts)에 있습니다.
+- 목소리와 효과음을 바꿀 때는 `assets/audio/voices`(`5_기본.wav`처럼 스테이지 번호와 목소리 이름)와 `assets/audio/sfx`의 WAV를 바꾸고 `npm run audio`를 실행합니다. 원본과 결과물은 git에 넣지 않습니다. 결과물은 바이트를 섞어 두어 그 파일만 내려받아서는 재생되지 않습니다.
+- 배경 음악은 `public/audio/bgm`에 있습니다. 소리를 어디에서 쓰는지는 [src/lib/client/sound.ts](src/lib/client/sound.ts)에 있습니다.
 - 링크 미리보기 그림의 글자는 나눔스퀘어 글꼴이 설치된 컴퓨터에서 만들어야 같은 모양으로 나옵니다.
 
 </details>
@@ -399,6 +404,6 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 - 여자 캐릭터 목소리: あみたろの声素材工房 (Amitaro's Voice Material Studio, https://amitaro.net/), [이용 규약](https://amitaro.net/voice/voice_rule/)
 - 남자 캐릭터 목소리: ユーフルカ (YouFulca, https://youfulca.com/), [이용 규약](https://youfulca.com/kiyaku_jp/)
 - 효과음: [Pixabay](https://pixabay.com/sound-effects/), [Mixkit](https://mixkit.co/free-sound-effects/)
-- 목소리와 효과음 파일은 이 게임에서 떼어 내 쓰거나 다시 나눠 줄 수 없습니다. 필요하면 위의 원래 사이트에서 받아 주세요.
+- 목소리와 효과음 파일은 다시 나눠 줄 수 없어 이 저장소에 넣지 않았습니다. 필요하면 위의 원래 사이트에서 받아 주세요.
 - 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), [SIL Open Font License 1.1](src/app/fonts/LICENSE)
 - 게임에 나오는 상표와 제품 이름의 권리는 각 회사에 있습니다. 등장인물과 대화는 지어낸 것이고, 이 게임은 특정 브랜드를 추천하지 않으며 등장하는 회사와 관계가 없습니다.

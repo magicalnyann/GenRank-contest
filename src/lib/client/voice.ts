@@ -2,9 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-import { assetUrl } from "@/lib/assetUrl";
-
 import { isMuted, useMuted } from "./sound";
+import { fetchSound } from "./soundFile";
 
 /* ========================================
    최애뺏기! - 캐릭터 목소리
@@ -23,12 +22,13 @@ export function useVoice(src: string | null, lineKey: string) {
   useEffect(() => {
     if (!src) return;
 
-    const audio = new Audio(assetUrl(src));
+    const audio = new Audio();
 
     audio.volume = 0.8;
-    audio.preload = "auto";
     audio.muted = isMuted();
     audioRef.current = audio;
+
+    let url: string | null = null;
 
     const stopWaiting = () => {
       FIRST_INPUTS.forEach((name) => window.removeEventListener(name, play));
@@ -36,21 +36,31 @@ export function useVoice(src: string | null, lineKey: string) {
 
     function play() {
       stopWaiting();
-
-      /* 등록되지 않은 목소리여도 게임은 이어진다. */
       audio.play().catch(() => {});
     }
 
-    audio.play().catch(() => {
-      if (audioRef.current !== audio) return;
+    fetchSound(src)
+      .then((data) => {
+        if (audioRef.current !== audio) return;
 
-      FIRST_INPUTS.forEach((name) => window.addEventListener(name, play));
-    });
+        url = URL.createObjectURL(new Blob([data], { type: "audio/mpeg" }));
+        audio.src = url;
+
+        audio.play().catch(() => {
+          if (audioRef.current !== audio) return;
+
+          FIRST_INPUTS.forEach((name) => window.addEventListener(name, play));
+        });
+      })
+      /* 등록되지 않은 목소리여도 게임은 이어진다. */
+      .catch(() => {});
 
     return () => {
       stopWaiting();
       audio.pause();
       audioRef.current = null;
+
+      if (url) URL.revokeObjectURL(url);
     };
   }, [src, lineKey]);
 

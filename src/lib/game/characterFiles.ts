@@ -42,6 +42,7 @@ export function getCharacterImagePaths(stageId: StageId): string[] {
   );
 }
 
+/* scripts/build-audio.mjs 가 만드는 파일. soundFile.ts 로 읽어야 들을 수 있다. */
 export function getVoicePath(stageId: StageId, voice: GameVoice): string {
-  return encodeURI(`/audio/voices/${stageId}_${voice}.wav`);
+  return encodeURI(`/audio/voices/${stageId}_${voice}.bin`);
 }

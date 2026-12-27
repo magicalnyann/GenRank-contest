@@ -1,9 +1,10 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stages } from "@/data/stages";
+import { VOICES } from "@/lib/ai/schema";
 import { assetUrl } from "@/lib/assetUrl";
 import { SOUND_PATHS } from "@/lib/client/sound";
 import {
@@ -17,6 +18,7 @@ import {
   lockedTabooArt,
   tabooImagePath,
 } from "@/lib/game/collectionArt";
+import { scramble } from "@/lib/game/scramble";
 import { getStageBundle } from "@/lib/server/characters";
 import { DEFAULT_VOICE_MAP, type GameEmotion } from "@/store/gameStore";
 
@@ -32,6 +34,9 @@ const missing = (paths: string[]) =>
   paths.filter(
     (path) => !existsSync(join(process.cwd(), "public", decodeURI(path)))
   );
+
+/* 목소리와 효과음은 저장소에 없다. (README 의 "출처") 받아 둔 컴퓨터에서만 확인한다. */
+const hasSounds = existsSync(join(process.cwd(), "public/audio/voices"));
 
 describe("그림과 소리 파일", () => {
   it.each(stages.map((stage) => [stage.id, stage] as const))(
@@ -53,9 +58,6 @@ describe("그림과 소리 파일", () => {
           stage.backgroundImage,
           `/audio/bgm/st${stageId}bgm.mp3`,
           ...EMOTIONS.map((emotion) => getCharacterImagePath(stageId, emotion)),
-          ...EMOTIONS.map((emotion) =>
-            getVoicePath(stageId, DEFAULT_VOICE_MAP[emotion])
-          ),
           ...pictures,
           ...pictures.map(cardImagePath),
           ...endings.map((ending) => ending.bgmPath),
@@ -64,17 +66,42 @@ describe("그림과 소리 파일", () => {
     }
   );
 
-  it("도감의 모자이크와 효과음, 퀴즈 음악이 있다", () => {
-    expect(SOUND_PATHS.length).toBeGreaterThan(0);
-
+  it("도감의 모자이크와 퀴즈 음악이 있다", () => {
     expect(
       missing([
         "/images/endings/locked.webp",
         "/images/taboos/locked.webp",
         "/audio/bgm/quiz.mp3",
-        ...SOUND_PATHS,
       ])
     ).toEqual([]);
+  });
+
+  it.skipIf(!hasSounds)("목소리와 효과음이 모두 있고, 되돌리면 들을 수 있다", () => {
+    const voices = stages.flatMap((stage) =>
+      VOICES.map((voice) => getVoicePath(stage.id, voice))
+    );
+
+    expect(SOUND_PATHS.length).toBeGreaterThan(0);
+    expect(missing([...voices, ...SOUND_PATHS])).toEqual([]);
+
+    const start = (path: string) => {
+      const file = readFileSync(join(process.cwd(), "public", decodeURI(path)));
+
+      return Buffer.from(scramble(new Uint8Array(file))).toString("latin1", 0, 4);
+    };
+
+    /* 목소리는 MP3, 효과음은 WAV 다. */
+    for (const path of voices) {
+      expect(start(path)).toMatch(/^(ID3|\xff[\xe0-\xff])/);
+    }
+    for (const path of SOUND_PATHS) expect(start(path)).toBe("RIFF");
+  });
+
+  it("섞은 소리는 한 번 더 섞으면 원래대로 돌아온다", () => {
+    const sound = Uint8Array.from({ length: 600 }, (_, index) => index % 251);
+
+    expect(scramble(sound.slice())).not.toEqual(sound);
+    expect(scramble(scramble(sound.slice()))).toEqual(sound);
   });
 
   it("역린 ID 로 그림 파일을 찾는다", () => {
