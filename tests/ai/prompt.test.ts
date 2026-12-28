@@ -10,6 +10,7 @@ import {
   buildEndingPrompt,
   buildQuizReactionPrompt,
 } from "@/lib/ai/prompt";
+import { EMOTIONS, VOICES } from "@/lib/ai/schema";
 import { toAIGenRankData } from "@/lib/genrank/view";
 import { ALL_STAGE_IDS } from "@/lib/server/characters";
 
@@ -406,5 +407,70 @@ describe("buildQuizReactionPrompt", () => {
     for (const ending of Object.values(character.strategy.endings)) {
       expect(system).not.toContain(ending.title);
     }
+  });
+});
+
+describe("표정과 목소리", () => {
+  const { character } = bundleOf(5);
+  const strategy = toAICharacterStrategy(character);
+
+  const analysis = () => buildAnalysisPrompt(analysisRequest({})).system;
+
+  const ending = (type: "success" | "failure" | "special") =>
+    buildEndingPrompt({
+      character: strategy,
+      ending: toAIEndingContext(character.strategy.endings[type]),
+      gameContext: analysisRequest({}).gameContext,
+      conversationHistory: [],
+      lastPlayerMessage: "오늘 같이 해 봐요.",
+      triggeredTabooId: null,
+      triggeredTaboo: null,
+      quizOutcome: null,
+      aiAnswers: [],
+      bestLine: null,
+    }).system;
+
+  const quizReaction = () =>
+    buildQuizReactionPrompt({
+      character: strategy,
+      quizTriggerId: "Q01",
+      category: "worldHistory",
+      totalCount: 5,
+      correctCount: 3,
+      score: 60,
+      conversationHistory: [],
+      reward: { turnChange: 0, persuasionChange: 0 },
+      gameContinues: true,
+      referenceLine: "세 개라…",
+    }).system;
+
+  /* 제목부터 다음 제목 앞까지 */
+  const rulesIn = (system: string) => {
+    const parts = system.split("## 표정과 목소리\n");
+
+    expect(parts).toHaveLength(2);
+
+    return parts[1].split("\n\n")[0];
+  };
+
+  it("모든 지시문에 표정과 목소리의 짝을 따로 한 번만 적는다", () => {
+    for (const system of [analysis(), ending("special"), quizReaction()]) {
+      const rules = rulesIn(system);
+
+      for (const name of [...EMOTIONS, ...VOICES]) expect(rules).toContain(name);
+
+      expect(system).toMatch(/^- voice: 기본 \| .* \| 항복 중 .+ 것$/m);
+    }
+  });
+
+  it("끝날 때만 쓰는 표정과 목소리를 결말에 맞게 정해 준다", () => {
+    const onlyAtTheEnd = "defeat, 거절, 항복은 여기서 쓰지 않는다";
+
+    expect(rulesIn(analysis())).toContain(onlyAtTheEnd);
+    expect(rulesIn(quizReaction())).toContain(onlyAtTheEnd);
+    expect(rulesIn(ending("special"))).toContain(onlyAtTheEnd);
+
+    expect(rulesIn(ending("success"))).toContain("voice 를 항복으로");
+    expect(rulesIn(ending("failure"))).toContain("voice 를 거절로");
   });
 });

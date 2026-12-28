@@ -745,7 +745,7 @@ describe("GET /api/ranking, /api/stats", () => {
     );
 
     for (const entry of entries) {
-      expect(entry.name).toMatch(/^익명의 설득가 #[0-9A-F]{4}$/);
+      expect(entry.name).toMatch(/^[가-힣]+( [가-힣]+){1,2} #\d{4}$/);
       expect(entry.title).toBe("업적 사냥꾼");
       expect(entry.clearedCount).toBe(1);
     }
