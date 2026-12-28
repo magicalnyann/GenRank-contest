@@ -363,7 +363,15 @@ export class MemoryGameRepository implements GameRepository {
             );
 
             if (hiddenEnding) {
-              unlockEnding(hiddenEnding.id);
+              this.record(
+              this.endings,session,hiddenEnding.id,at
+            );
+
+const savedSession = this.sessions.get(session.id);
+
+if (savedSession) {
+  savedSession.state.endingId = hiddenEnding.id;
+}
             }
           }
         }

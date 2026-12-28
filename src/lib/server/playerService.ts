@@ -283,39 +283,26 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
 
     if (!bundle) throw new GameError("INVALID_STAGE");
 
-    const ending = bundle.character.strategy.endings[state.endingType];
-    const data = await repo.getProgress(session.userId);
+        const data = await repo.getProgress(session.userId);
     const foundTaboos = indexById(data.taboos);
     const foundEndings = indexById(data.endings);
-        /* ========================================
-       이번 판에 최초 획득한 추가 엔딩
+
+    /* ========================================
+       캐릭터 엔딩 4종
+       성공 / 실패 / 특수 / 히든
     ======================================== */
 
+    const stageEndings = bundle.character.strategy.endings;
+    const hiddenEnding = stageEndings.hidden;
+
+    const isHiddenEnding =
+    state.endingType === "success" &&
+    state.endingId === hiddenEnding.id;
+    const ending = isHiddenEnding
+      ? hiddenEnding
+      : stageEndings[state.endingType];
+
     const extraEndings: ExtraEnding[] = [];
-
-    /* 캐릭터 히든엔딩 */
-
-    const hiddenEnding =
-      bundle.character.strategy.endings.hidden;
-
-    if (
-      hiddenEnding &&
-      foundEndings.get(hiddenEnding.id)?.firstSessionId
-        === session.id
-    ) {
-      extraEndings.push({
-        id: hiddenEnding.id,
-        collectionNumber: hiddenEnding.collectionNumber,
-        category: "character",
-        type: "히든 엔딩",
-        title: hiddenEnding.title,
-        description: hiddenEnding.collectionDescription,
-        achievementTitle:
-          hiddenEnding.achievementTitle ?? null,
-        imagePath: hiddenEnding.imagePath,
-        bgmPath: hiddenEnding.bgmPath,
-      });
-    }
 
     /* 주인공 엔딩 6종 */
 
@@ -367,7 +354,7 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
       sessionId: session.id,
       stageId: session.stageId,
       gameStatus: state.gameStatus,
-      endingType: state.endingType,
+      endingType: ending.type,
       ending: {
         id: ending.id,
         collectionNumber: ending.collectionNumber,
