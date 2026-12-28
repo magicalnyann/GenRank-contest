@@ -29,11 +29,13 @@ const HEADLINES: Record<EndingType, string> = {
   success: "설득 성공",
   failure: "설득 실패",
   special: "특수 엔딩",
+  hidden: "히든 엔딩",
 };
 
 const DARK_BACKGROUNDS: Record<Exclude<EndingType, "success">, string> = {
   failure: "#232A47",
-  special: "#DC004C",
+  special: "#ff2f82",
+  hidden: "#6422B8",
 };
 
 export default function ResultHero({
@@ -45,6 +47,7 @@ export default function ResultHero({
 }) {
   const { ending, endingType, matchup } = result;
   const isSuccess = endingType === "success";
+  const isHidden = endingType === "hidden";
 
   return (
     <header
@@ -92,13 +95,15 @@ export default function ResultHero({
           </p>
 
           <p className="mt-1 text-[26px] font-black leading-[1.25] lg:text-[36px]">
-            {outcomeText(result, stage)}
+            {isHidden
+            ? `${CHARACTER_NAMES[stage.id]}의 숨겨진 결말을 발견했습니다!`
+            : outcomeText(result, stage)}
           </p>
 
-          {matchup && (
+            {matchup && (
             <>
               <p className="mt-2 text-base font-bold leading-relaxed">
-                {upsetText(isSuccess, matchup)}
+                {upsetText(isSuccess || isHidden, matchup)}
               </p>
 
               <div className="mt-3">
@@ -122,10 +127,10 @@ export default function ResultHero({
               {ending.title}
             </h2>
 
-            <p className="mt-1 text-[15px] font-bold leading-relaxed">
+            <p className="mt-1 whitespace-pre-line text-[15px] font-bold leading-relaxed">
               {ending.description}
             </p>
-
+            
             {ending.achievementTitle && (
               <p className="mt-2 flex items-center gap-1.5 text-[15px] font-black">
                 <Award

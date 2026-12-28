@@ -70,11 +70,29 @@ export interface ResultTaboo {
   isNew: boolean;
 }
 
+/* ========================================
+   최초 획득 추가 엔딩
+======================================== */
+
+export interface ExtraEnding {
+  id: string;
+  collectionNumber: number;
+  category: "character" | "player";
+  type: string;
+  title: string;
+  description: string;
+  achievementTitle: string | null;
+  imagePath: string;
+  bgmPath: string;
+}
+
 export interface GameResultResponse {
   sessionId: string;
   stageId: StageId;
   gameStatus: AIGameStatus;
   endingType: EndingType;
+  extraEndings?: ExtraEnding[];
+  
 
   ending: {
     id: string;
@@ -196,6 +214,25 @@ export interface EndingCollectionResponse {
   total: number;
   unlockedCount: number;
   items: EndingCollectionItem[];
+  playerItems: PlayerEndingCollectionItem[];
+}
+
+/* ========================================
+  주인공 엔딩 타입
+======================================== */
+
+export interface PlayerEndingCollectionItem {
+  id: string;
+  collectionNumber: number;
+  type: string;
+  unlocked: boolean;
+  title: string | null;
+  description: string | null;
+  achievementTitle: string | null;
+  imagePath: string | null;
+  bgmPath: string | null;
+  unlockedAt: number | null;
+  unlockCount: number;
 }
 
 /* ========================================

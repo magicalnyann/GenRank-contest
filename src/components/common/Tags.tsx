@@ -39,6 +39,7 @@ const ENDING_COLORS: Record<EndingType, string> = {
   success: "bg-game-yellow text-game-black",
   failure: "bg-white text-game-black",
   special: "bg-game-rose text-white",
+  hidden: "bg-[#6422B8] text-white",
 };
 
 export function EndingTypeTag({ type }: { type: EndingType }) {

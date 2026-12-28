@@ -5,6 +5,9 @@ import { clearBasePoints, clearScore } from "@/lib/game/score";
 import { buildMatchup } from "@/lib/genrank/matchup";
 import { getGenRankService } from "@/lib/genrank/service";
 import { toStageGenRankResponse } from "@/lib/genrank/view";
+import { PLAYER_ENDINGS } from "@/data/taboos/player";
+import type { ExtraEnding } from "./contracts";
+
 
 import {
   ALL_ENDINGS,
@@ -171,10 +174,18 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
         discovered: taboos.filter((taboo) => foundTaboos.has(taboo.id)).length,
         total: taboos.length,
       },
-      endings: {
-        unlocked: ALL_ENDINGS.filter((ending) => foundEndings.has(ending.id))
-          .length,
-        total: ALL_ENDINGS.length,
+            endings: {
+        unlocked:
+          ALL_ENDINGS.filter((ending) =>
+            foundEndings.has(ending.id)
+          ).length +
+          PLAYER_ENDINGS.filter((ending) =>
+            foundEndings.has(ending.id)
+          ).length,
+
+        total:
+          ALL_ENDINGS.length +
+          PLAYER_ENDINGS.length,
       },
     };
   }
@@ -276,6 +287,57 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
     const data = await repo.getProgress(session.userId);
     const foundTaboos = indexById(data.taboos);
     const foundEndings = indexById(data.endings);
+        /* ========================================
+       이번 판에 최초 획득한 추가 엔딩
+    ======================================== */
+
+    const extraEndings: ExtraEnding[] = [];
+
+    /* 캐릭터 히든엔딩 */
+
+    const hiddenEnding =
+      bundle.character.strategy.endings.hidden;
+
+    if (
+      hiddenEnding &&
+      foundEndings.get(hiddenEnding.id)?.firstSessionId
+        === session.id
+    ) {
+      extraEndings.push({
+        id: hiddenEnding.id,
+        collectionNumber: hiddenEnding.collectionNumber,
+        category: "character",
+        type: "히든 엔딩",
+        title: hiddenEnding.title,
+        description: hiddenEnding.collectionDescription,
+        achievementTitle:
+          hiddenEnding.achievementTitle ?? null,
+        imagePath: hiddenEnding.imagePath,
+        bgmPath: hiddenEnding.bgmPath,
+      });
+    }
+
+    /* 주인공 엔딩 6종 */
+
+    for (const item of PLAYER_ENDINGS) {
+      const record = foundEndings.get(item.id);
+
+      if (record?.firstSessionId !== session.id) {
+        continue;
+      }
+
+      extraEndings.push({
+        id: item.id,
+        collectionNumber: item.collectionNumber,
+        category: "player",
+        type: item.type,
+        title: item.title,
+        description: item.description,
+        achievementTitle: item.achievementTitle,
+        imagePath: item.imagePath,
+        bgmPath: `/audio/bgm/${item.bgm}`,
+      });
+    }
 
     const taboos = state.history.flatMap((item) => {
       const taboo = bundle.character.taboos.find(
@@ -300,7 +362,8 @@ export function createPlayerService(deps: PlayerServiceDeps): PlayerService {
     const finishedAt = session.finishedAt ?? session.lastActivityAt;
     const { maxTurns } = bundle.character.strategy;
 
-    return {
+      return {
+      extraEndings,
       sessionId: session.id,
       stageId: session.stageId,
       gameStatus: state.gameStatus,

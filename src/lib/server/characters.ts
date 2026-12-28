@@ -105,9 +105,10 @@ export const ALL_TABOOS: Taboo[] = ALL_STAGE_IDS.flatMap(
 ).sort(byCollectionNumber);
 
 export const ALL_ENDINGS: StageEnding[] = ALL_STAGE_IDS.flatMap((stageId) => {
-  const { success, failure, special } = CHARACTERS[stageId].strategy.endings;
+  const { success, failure, special, hidden } =
+    CHARACTERS[stageId].strategy.endings;
 
-  return [success, failure, special];
+  return [success, failure, special, hidden];
 }).sort(byCollectionNumber);
 
 /* 퀴즈를 거쳐야만 볼 수 있는 역린인지 */

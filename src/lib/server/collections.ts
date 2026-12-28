@@ -1,6 +1,7 @@
 import "server-only";
 
 import { ALL_ENDINGS, ALL_TABOOS, isQuizTaboo } from "./characters";
+import { PLAYER_ENDINGS } from "@/data/taboos/player";
 
 import type {
   EndingCollectionResponse,
@@ -84,10 +85,34 @@ export function endingCollectionOf(
       unlockCount: record?.count ?? 0,
     };
   });
+    /* 주인공 엔딩 6종 */
 
-  return {
-    total: items.length,
-    unlockedCount: items.filter((item) => item.unlocked).length,
+  const playerItems = PLAYER_ENDINGS.map((ending) => {
+    const record = found.get(ending.id);
+
+    return {
+      id: ending.id,
+      collectionNumber: ending.collectionNumber,
+      type: ending.type,
+      unlocked: Boolean(record),
+      title: record ? ending.title : null,
+      description: record ? ending.description : null,
+      achievementTitle: record ? ending.achievementTitle : null,
+      imagePath: record ? ending.imagePath : null,
+      bgmPath: record ? `/audio/bgm/${ending.bgm}` : null,
+      unlockedAt: record?.firstAt ?? null,
+      unlockCount: record?.count ?? 0,
+    };
+  });
+
+      return {
+    total: items.length + playerItems.length,
+
+    unlockedCount:
+      items.filter((item) => item.unlocked).length +
+      playerItems.filter((item) => item.unlocked).length,
+
     items,
+    playerItems,
   };
 }
