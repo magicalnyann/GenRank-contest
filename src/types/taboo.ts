@@ -278,7 +278,8 @@ export interface StageRebuttal {
 export type EndingType =
   | "success"
   | "failure"
-  | "special";
+  | "special"
+  | "hidden";
 
 /* ========================================
    13. 엔딩 공통 데이터
@@ -367,8 +368,16 @@ export interface SpecialEnding extends StageEndingBase {
 }
 
 /* ========================================
-   17. 캐릭터별 엔딩 3종
+   17. 캐릭터별 엔딩 4종
 ======================================== */
+
+/* 히든 엔딩 */
+
+export interface HiddenEnding extends StageEndingBase {
+  type: "hidden";
+}
+
+/* 캐릭터별 엔딩 설정 */
 
 export interface StageEndings {
   success: SuccessEnding;
@@ -376,6 +385,8 @@ export interface StageEndings {
   failure: FailureEnding;
 
   special: SpecialEnding;
+
+  hidden: HiddenEnding;
 }
 
 /* 개별 엔딩 조회용 */
@@ -383,7 +394,8 @@ export interface StageEndings {
 export type StageEnding =
   | SuccessEnding
   | FailureEnding
-  | SpecialEnding;
+  | SpecialEnding
+  | HiddenEnding;
 
 /* ========================================
    18. 엔딩 도감 저장 데이터
@@ -521,7 +533,7 @@ export interface AIStageStrategy extends StageStrategyBase {
     negative: string[];
   };
 
-  /* 캐릭터별 엔딩 3종 */
+  /* 캐릭터별 엔딩 4종 */
 
   endings: StageEndings;
 }

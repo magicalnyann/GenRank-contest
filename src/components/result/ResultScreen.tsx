@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, RotateCcw, Share2 } from "lucide-react";
+import { assetUrl } from "@/lib/assetUrl";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
 import SiteNav from "@/components/common/SiteNav";
@@ -53,7 +54,82 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
     if (isGameFinished(game.gameStatus)) game.resetGame();
   }, []);
 
-  useBgm(data?.ending.bgmPath ?? null, { volume: 0.45, loop: false });
+    /* ========================================
+     신규 엔딩 연출 관리
+  ======================================== */
+
+  const [endingIndex, setEndingIndex] =
+    useState<number | null>(null);
+
+  const [finishedExtras, setFinishedExtras] =
+    useState(false);
+
+  const extraEndings = data?.extraEndings ?? [];
+
+  const currentEnding =
+    endingIndex !== null
+      ? extraEndings[endingIndex]
+      : null;
+
+  const hasNextEnding =
+    endingIndex !== null &&
+    endingIndex < extraEndings.length - 1;
+
+  const openExtraEndings = () => {
+    if (extraEndings.length === 0) return;
+
+    setEndingIndex(0);
+    playSound("unlock");
+
+    window.scrollTo(0, 0);
+  };
+
+  const nextExtraEnding = () => {
+    if (endingIndex === null) return;
+
+    if (hasNextEnding) {
+      setEndingIndex(endingIndex + 1);
+      playSound("unlock");
+    } else {
+      setEndingIndex(null);
+      setFinishedExtras(true);
+
+      try {
+        sessionStorage.setItem(
+          `ending-viewed:${sessionId}`,
+          "1"
+        );
+      } catch {
+        // 브라우저 저장이 제한되어도 계속 진행
+      }
+    }
+
+    window.scrollTo(0, 0);
+  };
+
+  useEffect(() => {
+    try {
+      setFinishedExtras(
+        sessionStorage.getItem(
+          `ending-viewed:${sessionId}`
+        ) === "1"
+      );
+    } catch {
+      setFinishedExtras(false);
+    }
+
+    setEndingIndex(null);
+  }, [sessionId]);
+
+  useBgm(
+    currentEnding?.bgmPath ??
+      data?.ending.bgmPath ??
+      null,
+    {
+      volume: 0.45,
+      loop: Boolean(currentEnding),
+    }
+  );
 
   const isNewEnding = data?.ending.isNew ?? false;
 
@@ -71,11 +147,166 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
     };
   }, [isNewEnding]);
 
+    /* ========================================
+     캐릭터 히든엔딩
+     기존 결과 화면 디자인 유지
+  ======================================== */
+
+  if (
+    data &&
+    currentEnding &&
+    currentEnding.category === "character"
+  ) {
+    const stage = getStageById(data.stageId)!;
+
+    const hiddenResult: GameResultResponse = {
+      ...data,
+
+      endingType: "hidden",
+
+      ending: {
+        ...data.ending,
+        id: currentEnding.id,
+        collectionNumber:
+          currentEnding.collectionNumber,
+        title: currentEnding.title,
+        description: currentEnding.description,
+        achievementTitle:
+          currentEnding.achievementTitle,
+        imagePath: currentEnding.imagePath,
+        bgmPath: currentEnding.bgmPath,
+        isNew: true,
+      },
+    };
+
+    return (
+      <main className="min-h-dvh bg-[#6422B8]">
+
+        <SiteNav />
+
+        <ResultHero
+          result={hiddenResult}
+          stage={stage}
+        />
+
+        <div className="mx-auto flex max-w-xl justify-center px-5 py-10">
+
+          <button
+            type="button"
+            onClick={nextExtraEnding}
+            className={`${buttonStyle("yellow", "large")} w-full`}
+          >
+            {hasNextEnding
+              ? "다음 엔딩 보기 ▶"
+              : "결과 화면으로"}
+          </button>
+
+        </div>
+
+      </main>
+    );
+  }
+
+  /* ========================================
+     주인공 엔딩
+     검은 화면 전용 연출
+  ======================================== */
+
+  if (
+    currentEnding &&
+    currentEnding.category === "player"
+  ) {
+    return (
+      <main
+        key={currentEnding.id}
+        className="min-h-dvh bg-[#080611] text-white"
+      >
+        <style>{`
+          @keyframes endingFadeIn {
+            from {
+              opacity: 0;
+              transform: translateY(12px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        `}</style>
+
+        <div
+          className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center px-4 py-10"
+          style={{
+            animation: "endingFadeIn 1.2s ease-out both",
+          }}
+        >
+
+          <p className="mb-3 text-sm font-black tracking-widest text-yellow-300">
+            {currentEnding.type}
+          </p>
+
+          <h1 className="mb-7 text-center text-3xl font-black">
+            {currentEnding.title}
+          </h1>
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={assetUrl(currentEnding.imagePath)}
+            alt={currentEnding.title}
+            width={1024}
+            height={1536}
+            className="max-h-[68dvh] w-full object-contain"
+          />
+
+          <div className="mt-8 w-full text-center">
+
+            <p className="whitespace-pre-line text-base font-bold leading-8 text-white/95">
+              {currentEnding.description}
+            </p>
+
+            {currentEnding.achievementTitle && (
+              <p className="mt-8 text-lg font-black text-yellow-300">
+                🏆 칭호 「{currentEnding.achievementTitle}」
+              </p>
+            )}
+
+          </div>
+
+          <div className="mt-10 w-full">
+
+            <button
+              type="button"
+              onClick={nextExtraEnding}
+              className={`${buttonStyle("yellow", "large")} w-full`}
+            >
+              {hasNextEnding
+                ? "다음 엔딩 보기 ▶"
+                : "결과 화면으로"}
+            </button>
+
+          </div>
+
+        </div>
+      </main>
+    );
+  }
+
+  /* ========================================
+     기존 결과 화면
+  ======================================== */
+
   if (data && !progress.isLoading) {
     return (
       <Result
         result={data}
-        clearedStageIds={progress.data?.clearedStageIds ?? NO_STAGES}
+        clearedStageIds={
+          progress.data?.clearedStageIds ?? NO_STAGES
+        }
+        onOpenExtra={
+          extraEndings.length > 0 && !finishedExtras
+            ? openExtraEndings
+            : undefined
+        }
       />
     );
   }
@@ -137,9 +368,11 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
 function Result({
   result,
   clearedStageIds,
+  onOpenExtra,
 }: {
   result: GameResultResponse;
   clearedStageIds: readonly StageId[];
+  onOpenExtra?: () => void;
 }) {
   const router = useRouter();
   const [sharing, setSharing] = useState(false);
@@ -155,6 +388,35 @@ function Result({
       <SiteNav />
 
       <ResultHero result={result} stage={stage} />
+
+      {/* 신규 엔딩 획득 */}
+
+      {onOpenExtra && (
+        <section className="border-b-4 border-game-black bg-[#6422B8] px-4 py-6">
+
+          <div className="mx-auto max-w-xl text-center">
+
+            <p className="mb-2 text-sm font-black tracking-widest text-yellow-300">
+              NEW ENDING
+            </p>
+
+            <h2 className="mb-5 text-2xl font-black text-white">
+              새로운 엔딩이 해금되었습니다!
+            </h2>
+
+            <button
+              type="button"
+              onClick={onOpenExtra}
+              className={`${buttonStyle("yellow", "large")} w-full`}
+            >
+              새로운 엔딩 보기 ▶
+            </button>
+
+          </div>
+
+        </section>
+      )}
+
       <LastScene result={result} stage={stage} />
 
       <Reasons result={result} stage={stage} />

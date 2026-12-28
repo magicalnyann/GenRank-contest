@@ -29,6 +29,7 @@ export const ENDING_TYPE_LABELS: Record<EndingType, string> = {
   success: "성공 엔딩",
   failure: "실패 엔딩",
   special: "특수 엔딩",
+  hidden: "히든 엔딩",
 };
 
 export const QUIZ_CATEGORY_LABELS: Record<QuizCategory, string> = {

@@ -29,7 +29,8 @@ const YELLOW = "#FFDF00";
 const TAG_COLORS: Record<EndingType, { fill: string; text: string }> = {
   success: { fill: YELLOW, text: INK },
   failure: { fill: "#FFFFFF", text: INK },
-  special: { fill: "#DC004C", text: "#FFFFFF" },
+  special: { fill: "#ff3d84", text: "#FFFFFF" },
+  hidden: {fill: "#6422B8",text: "#FFFFFF",},
 };
 
 /* 받는 사람이 바로 이어서 해 볼 수 있는 주소.
@@ -65,6 +66,7 @@ export function shareText(
       success: `대화 ${result.turnsUsed}번 만에 숨은 상대의 최애까지 바꿨습니다.`,
       failure: "숨은 상대는 끝내 넘어오지 않았습니다.",
       special: "숨은 상대의 역린을 밟고 말았습니다.",
+      hidden: "숨겨진 결말을 발견했다!",
     };
 
     return `[최애뺏기!] ${secret[result.endingType]}`;
@@ -72,7 +74,7 @@ export function shareText(
 
   const who = CHARACTER_NAMES[result.stageId];
 
-  const stepped = `${who}의 역린을 밟고 말았습니다. 대신 설득해 주세요.`;
+    const stepped = `${who}의 역린을 밟고 말았습니다. 대신 설득해 주세요.`;
 
   const outcome: Record<EndingType, string> = {
     success: `대화 ${result.turnsUsed}번 만에 ${who}의 최애를 ${withJosa(stage.targetBrand, "으로/로")} 바꿨습니다.`,
@@ -80,6 +82,7 @@ export function shareText(
       ? stepped
       : `${withJosa(who, "은/는")} 끝까지 ${stage.currentBrand} 편이었습니다. 대신 설득해 주세요.`,
     special: stepped,
+    hidden: `${who}의 히든 엔딩을 해금했습니다!`,
   };
 
   return ["[최애뺏기!]", outcome[result.endingType], rankText(result)]

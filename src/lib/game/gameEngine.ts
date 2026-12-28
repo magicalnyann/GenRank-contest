@@ -92,7 +92,12 @@ function settle(s: GameState, c: StageCharacterData, before: number, forced?: En
   const ending = forced ?? (s.persuasion >= 100 ? "success" : s.remainingTurns <= 0 ? "failure" : null);
   s.endingType = ending;
   s.endingId = ending ? c.strategy.endings[ending].id : null;
-  s.gameStatus = ending === "special" ? "specialEnding" : ending ?? "playing";
+  s.gameStatus =
+  ending === "special"
+    ? "specialEnding"
+    : ending === "hidden"
+      ? "success"
+      : ending ?? "playing";
   return s;
 }
 
