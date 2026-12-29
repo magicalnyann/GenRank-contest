@@ -745,11 +745,7 @@ describe("GET /api/ranking, /api/stats", () => {
     );
 
     for (const entry of entries) {
-<<<<<<< HEAD
       expect(entry.name).toMatch(/^[가-힣]+( [가-힣]+){1,2} #\d{4}$/);
-=======
-      expect(entry.name).toMatch(/^[가-힣]+(?: [가-힣]+)+ #[0-9]{4}$/);
->>>>>>> d69a1f8 (fix: 주인공 엔딩 최초 해금 및 중복 팝업 방지, 엔딩 개수 및 테스트 정비)
       expect(entry.title).toBe("업적 사냥꾼");
       expect(entry.clearedCount).toBe(1);
     }
