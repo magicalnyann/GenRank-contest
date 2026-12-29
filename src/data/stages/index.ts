@@ -20,7 +20,7 @@ export const stages: Stage[] = [
 
     maxTurns: 18,
     tabooCount: 5,
-    endingCount: 3,
+    endingCount: 4,
 
     isHidden: false,
     genRank: null,
@@ -45,7 +45,7 @@ export const stages: Stage[] = [
 
     maxTurns: 15,
     tabooCount: 5,
-    endingCount: 3,
+    endingCount: 4,
 
     isHidden: false,
     genRank: null,
@@ -70,7 +70,7 @@ export const stages: Stage[] = [
 
     maxTurns: 12,
     tabooCount: 5,
-    endingCount: 3,
+    endingCount: 4,
 
     isHidden: false,
     genRank: null,
@@ -95,7 +95,7 @@ export const stages: Stage[] = [
 
     maxTurns: 10,
     tabooCount: 5,
-    endingCount: 3,
+    endingCount: 4,
 
     isHidden: false,
     genRank: null,
@@ -120,7 +120,7 @@ export const stages: Stage[] = [
 
     maxTurns: 7,
     tabooCount: 7,
-    endingCount: 3,
+    endingCount: 4,
 
     isHidden: false,
     genRank: null,
@@ -145,7 +145,7 @@ export const stages: Stage[] = [
 
     maxTurns: 5,
     tabooCount: 5,
-    endingCount: 3,
+    endingCount: 4,
 
     isHidden: false,
     genRank: null,
@@ -170,7 +170,7 @@ export const stages: Stage[] = [
 
     maxTurns: 3,
     tabooCount: 5,
-    endingCount: 3,
+    endingCount: 4,
 
     isHidden: true,
     genRank: null,
