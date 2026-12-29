@@ -80,6 +80,10 @@ describe("결과 공유", () => {
       "[최애뺏기!] 박 차장의 역린을 밟고 말았습니다. 대신 설득해 주세요."
     );
 
+    expect(shareText(result(5, "hidden"))).toBe(
+      "[최애뺏기!] 콘솔 게이머의 최애를 Xbox Series X로 바꾸고 히든 엔딩까지 열었습니다."
+    );
+
     /* 역린 때문에 진 판 */
     expect(
       shareText({
@@ -109,7 +113,7 @@ describe("결과 공유", () => {
     const { stage } = bundleOf(7);
     const matchup = buildMatchup(stage5Snapshot(), stage);
 
-    for (const endingType of ["success", "failure", "special"] as const) {
+    for (const endingType of ["success", "failure", "special", "hidden"] as const) {
       const text = shareText(result(7, endingType, matchup));
 
       expect(text).toContain("숨은 상대");

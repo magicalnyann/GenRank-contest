@@ -45,3 +45,8 @@ const ENDING_COLORS: Record<EndingType, string> = {
 export function EndingTypeTag({ type }: { type: EndingType }) {
   return <Tag className={ENDING_COLORS[type]}>{ENDING_TYPE_LABELS[type]}</Tag>;
 }
+
+/* 주인공 엔딩의 종류. 예: "노멀 엔딩" */
+export function PlayerEndingTag({ children }: { children: ReactNode }) {
+  return <Tag className="bg-game-black text-game-yellow">{children}</Tag>;
+}

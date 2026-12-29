@@ -21,6 +21,7 @@ import {
 } from "@/lib/game/labels";
 import {
   answersToCompare,
+  isWin,
   reasonsTitle,
   retryTips,
 } from "@/lib/game/resultStory";
@@ -108,7 +109,7 @@ export function Reasons({ result, stage }: Props) {
       {verdict && (
         <Caption className="mt-4">
           <p className="text-[13px] font-bold">
-            {endingType === "success"
+            {isWin(endingType)
               ? `${name}의 마음을 움직인 이유`
               : `${name}에게 가장 가까이 갔던 이유`}
           </p>
@@ -339,7 +340,7 @@ export function Breakdown({ result, stage }: Props) {
 ======================================== */
 
 export function RetryTips({ result }: Pick<Props, "result">) {
-  const tips = result.endingType === "success" ? [] : retryTips(result);
+  const tips = isWin(result.endingType) ? [] : retryTips(result);
 
   if (tips.length === 0) return null;
 

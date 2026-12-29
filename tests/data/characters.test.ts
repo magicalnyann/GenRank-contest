@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PLAYER_ENDINGS } from "@/data/taboos/player";
 import { createGame } from "@/lib/game/gameEngine";
 import { ALL_STAGE_IDS, getStageBundle } from "@/lib/server/characters";
 
@@ -52,8 +53,8 @@ describe.each(bundles)("STAGE $stageId 캐릭터 데이터", (bundle) => {
     }
   });
 
-  it("엔딩 3종의 종류와 스테이지가 맞다", () => {
-    for (const type of ["success", "failure", "special"] as const) {
+  it("엔딩 4종의 종류와 스테이지가 맞다", () => {
+    for (const type of ["success", "failure", "special", "hidden"] as const) {
       const ending = strategy.endings[type];
 
       expect(ending.type, ending.id).toBe(type);
@@ -136,13 +137,14 @@ describe("점수표", () => {
 
 describe("전체 스테이지", () => {
   it("역린, 반박, 엔딩 ID 가 스테이지 사이에서도 겹치지 않는다", () => {
-    const ids = bundles.flatMap(({ character }) => [
-      ...character.taboos.map((taboo) => taboo.id),
-      ...character.rebuttals.map((rebuttal) => rebuttal.id),
-      character.strategy.endings.success.id,
-      character.strategy.endings.failure.id,
-      character.strategy.endings.special.id,
-    ]);
+    const ids = [
+      ...bundles.flatMap(({ character }) => [
+        ...character.taboos.map((taboo) => taboo.id),
+        ...character.rebuttals.map((rebuttal) => rebuttal.id),
+        ...Object.values(character.strategy.endings).map((ending) => ending.id),
+      ]),
+      ...PLAYER_ENDINGS.map((ending) => ending.id),
+    ];
 
     expect(new Set(ids).size).toBe(ids.length);
   });

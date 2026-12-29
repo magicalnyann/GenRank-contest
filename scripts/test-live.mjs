@@ -14,6 +14,7 @@ import { loadEnv, ROOT } from "./lib/env.mjs";
      node scripts/test-live.mjs stages         전 스테이지 첫 대사와 특수 엔딩
      node scripts/test-live.mjs quiz           퀴즈 대결
      node scripts/test-live.mjs verdict        결과 화면의 판정
+     node scripts/test-live.mjs hidden         히든 엔딩의 마지막 장면
      node scripts/test-live.mjs balance        난이도 (AI 가 플레이어를 맡는다)
 
    .env.local / .env 의 OPENAI_API_KEY 와 모델 설정, GENRANK_API_KEY 를 쓴다.
@@ -30,6 +31,7 @@ const GROUPS = [
   "stages",
   "quiz",
   "verdict",
+  "hidden",
   "balance",
 ];
 

@@ -1,11 +1,10 @@
 import "server-only";
 
 import { turnBonus } from "@/lib/game/score";
-import { ALL_ENDINGS } from "@/lib/server/characters";
-import { PLAYER_ENDINGS } from "@/data/taboos/player";
 
 import type {
   CollectionRecord,
+  EndingFacts,
   GameRepository,
   GameSession,
   OutcomeRecord,
@@ -15,6 +14,7 @@ import type {
   RankingQuery,
   RankingRow,
   SaveEffects,
+  SecretAction,
   StageRecord,
   StageStatsRow,
   TurnRecord,
@@ -62,41 +62,13 @@ function compareAchievement(a: Achievement, b: Achievement): number {
 }
 
 export class MemoryGameRepository implements GameRepository {
-  /* ========================================
-    히든엔딩 행동 기록
-  ======================================== */
-
-  private readonly catViews = new Map<string, number>();
-
-  private readonly stadiumClicks = new Map<string, number>();
-
-  incrementCatViews(userId: string): number {
-    const count = Math.min(
-      444,
-      (this.catViews.get(userId) ?? 0) + 1
-    );
-
-    this.catViews.set(userId, count);
-
-    return count;
-  }
-
-  incrementStadiumClicks(userId: string): number {
-    const count = Math.min(
-      100,
-      (this.stadiumClicks.get(userId) ?? 0) + 1
-    );
-
-    this.stadiumClicks.set(userId, count);
-
-    return count;
-  }
   readonly kind = "memory" as const;
 
   private readonly users = new Map<string, { lastSeenAt: number }>();
   private readonly sessions = new Map<string, GameSession>();
   private readonly taboos = new Map<string, Map<string, CollectionRecord>>();
   private readonly endings = new Map<string, Map<string, CollectionRecord>>();
+  private readonly actions = new Map<string, Record<SecretAction, number>>();
   private readonly quotas = new Map<
     string,
     { count: number; expiresAt: number }
@@ -216,242 +188,9 @@ export class MemoryGameRepository implements GameRepository {
         });
 
         this.record(this.endings, session, effects.outcome.endingId, at);
-        /* ========================================
-           캐릭터 히든엔딩 및 주인공 엔딩 판정
-        ======================================== */
 
-        const { userId, stageId, state } = session;
-
-        const taboos = this.taboos.get(userId);
-        const endings = this.endings.get(userId);
-
-        const tabooCount = (id: string): number =>
-          taboos?.get(id)?.count ?? 0;
-
-        const hasTaboo = (id: string): boolean =>
-          tabooCount(id) > 0;
-
-        const hasEnding = (id: string): boolean =>
-          endings?.has(id) ?? false;
-
-        /* 최초 획득 시에만 추가 엔딩 등록 */
-
-        const unlockEnding = (id: string) => {
-          if (!hasEnding(id)) {
-            this.record(
-              this.endings,
-              session,
-              id,
-              at
-            );
-          }
-        };
-
-        /* ========================================
-           1. 캐릭터 히든엔딩
-        ======================================== */
-
-        if (effects.outcome.outcome === "success") {
-          let hidden = false;
-
-          switch (stageId) {
-            /* STAGE 01 — 사모님 몰래 대주주 */
-
-            case 1:
-              hidden =
-                hasTaboo("S01_T04") &&
-                hasTaboo("S01_T05");
-
-              break;
-
-            /* STAGE 02 — 광고 문의는 DM으로 */
-
-            case 2:
-              hidden =
-                hasTaboo("S02_T01") &&
-                (state.allies?.length ?? 0) === 0;
-
-              break;
-
-            /* STAGE 03 — 청첩장에 떡볶이를 담아 */
-
-            case 3:
-              hidden =
-                tabooCount("S03_T04") >= 10 &&
-                tabooCount("S03_T05") >= 10;
-
-              break;
-
-            /* STAGE 04 — 청담동의 신데렐라 */
-
-            case 4: {
-              const first = taboos?.get("S04_T04");
-              const second = taboos?.get("S04_T05");
-
-              if (
-                first &&
-                second &&
-                effects.outcome.tabooCount === 0
-              ) {
-                const collectedAt = Math.max(
-                  first.firstAt,
-                  second.firstAt
-                );
-
-                const cleanWins = this.results.filter(
-                  (result) =>
-                    result.userId === userId &&
-                    result.stageId === 4 &&
-                    result.outcome === "success" &&
-                    result.tabooCount === 0 &&
-                    result.createdAt >= collectedAt
-                ).length;
-
-                hidden = cleanWins >= 5;
-              }
-
-              break;
-            }
-
-            /* STAGE 05 — 고양이가 세상을 구한다 */
-
-            case 5:
-              hidden =
-                hasTaboo("S05_T07") &&
-                (this.catViews.get(userId) ?? 0) >= 444 &&
-                state.remainingTurns === 0;
-
-              break;
-
-            /* STAGE 06 — 통화 녹음이 살렸다 */
-
-            case 6:
-              hidden =
-                effects.outcome.turnsUsed <= 3;
-
-              break;
-
-            /* STAGE 07 — 부산 갈매기의 마지막 비행 */
-
-            case 7: {
-              const lastVictory =
-                taboos?.get("S07_T05");
-
-              if (lastVictory) {
-                const wins = this.results.filter(
-                  (result) =>
-                    result.userId === userId &&
-                    result.stageId === 7 &&
-                    result.outcome === "success" &&
-                    result.createdAt >= lastVictory.firstAt
-                ).length;
-
-                hidden =
-                  wins >= 20 &&
-                  (this.stadiumClicks.get(userId) ?? 0) >= 100;
-              }
-
-              break;
-            }
-          }
-
-          if (hidden) {
-            const hiddenEnding = ALL_ENDINGS.find(
-              (ending) =>
-                ending.stageId === stageId &&
-                ending.type === "hidden"
-            );
-
-            if (hiddenEnding) {
-              this.record(
-              this.endings,session,hiddenEnding.id,at
-            );
-
-const savedSession = this.sessions.get(session.id);
-
-if (savedSession) {
-  savedSession.state.endingId = hiddenEnding.id;
-}
-            }
-          }
-        }
-
-        /* ========================================
-           2. 주인공 엔딩 판정
-        ======================================== */
-
-        const collectedEndings = ALL_ENDINGS.filter(
-          (ending) => hasEnding(ending.id)
-        );
-
-        const successCount = collectedEndings.filter(
-          (ending) => ending.type === "success"
-        ).length;
-
-        const specialCount = collectedEndings.filter(
-          (ending) => ending.type === "special"
-        ).length;
-
-        const hiddenCount = collectedEndings.filter(
-          (ending) => ending.type === "hidden"
-        ).length;
-
-        const discoveredCount = taboos?.size ?? 0;
-
-        const totalTriggerCount = Array.from(
-          taboos?.values() ?? []
-        ).reduce(
-          (sum, taboo) => sum + taboo.count,
-          0
-        );
-
-        const playerConditions: Record<
-          (typeof PLAYER_ENDINGS)[number]["id"],
-          boolean
-        > = {
-          /* No.029 — 평범한 회사원입니다 */
-
-          player_normal:
-            successCount >= 7,
-
-          /* No.030 — 너의 최애를 뺏으러 왔다 */
-
-          player_true:
-            successCount >= 7 &&
-            discoveredCount >= 37,
-
-          /* No.031 — 모두가 나를 싫어한다 */
-
-          player_bad:
-            specialCount >= 7,
-
-          /* No.032 — 당신의 최애는? */
-
-          player_hidden:
-            hiddenCount >= 7,
-
-          /* No.033 — 허생의 예토전생 */
-
-          player_special:
-            collectedEndings.length >= 28,
-
-          /* No.034 — 인간실격 짐승합격! */
-
-          player_beastED:
-            totalTriggerCount >= 100,
-        };
-
-        /* ========================================
-           주인공 엔딩 최초 해금 처리
-           - 기존 수집 기록 유지
-           - 엔딩별 개별 해금
-           - 동시 해금 지원
-        ======================================== */
-
-        for (const ending of PLAYER_ENDINGS) {
-          if (playerConditions[ending.id]) {
-            unlockEnding(ending.id);
-          }
+        for (const { id } of effects.outcome.secretEndings ?? []) {
+          this.record(this.endings, session, id, at);
         }
       }
     }
@@ -490,6 +229,32 @@ if (savedSession) {
       endings: [...(this.endings.get(userId)?.values() ?? [])],
       stages: [...stages.values()].sort((a, b) => a.stageId - b.stageId),
     });
+  }
+
+  async getEndingFacts(userId: string, stageId: StageId): Promise<EndingFacts> {
+    return {
+      taboos: [...(this.taboos.get(userId)?.values() ?? [])].map(
+        ({ id, count, firstAt }) => ({ id, count, firstAt })
+      ),
+      endingIds: [...(this.endings.get(userId)?.keys() ?? [])],
+      wins: this.results
+        .filter(
+          (result) =>
+            result.userId === userId &&
+            result.stageId === stageId &&
+            result.outcome === "success"
+        )
+        .map(({ tabooCount, createdAt }) => ({ tabooCount, at: createdAt })),
+      actions: { ...this.actionsOf(userId) },
+    };
+  }
+
+  async countAction(userId: string, action: SecretAction): Promise<void> {
+    if (!this.users.has(userId)) throw new Error("UNKNOWN_USER");
+
+    const counts = this.actionsOf(userId);
+
+    this.actions.set(userId, { ...counts, [action]: counts[action] + 1 });
   }
 
   async getRanking(query: RankingQuery): Promise<RankingPage> {
@@ -633,6 +398,10 @@ if (savedSession) {
       `${snapshot.stageId}:${snapshot.weekStart}`,
       structuredClone(snapshot)
     );
+  }
+
+  private actionsOf(userId: string): Record<SecretAction, number> {
+    return this.actions.get(userId) ?? { catView: 0, stadiumClick: 0 };
   }
 
   private record(

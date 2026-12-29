@@ -17,6 +17,8 @@ import { ALL_STAGE_IDS } from "@/lib/server/characters";
 import { stage5Snapshot } from "../helpers/genrank";
 import { analysisRequest, bundleOf } from "../helpers/stage";
 
+import type { EndingType } from "@/types/taboo";
+
 describe("buildAnalysisPrompt", () => {
   it("캐릭터 설정과 판정 자료를 system 에 담는다", () => {
     const { system } = buildAnalysisPrompt(analysisRequest({}));
@@ -416,7 +418,7 @@ describe("표정과 목소리", () => {
 
   const analysis = () => buildAnalysisPrompt(analysisRequest({})).system;
 
-  const ending = (type: "success" | "failure" | "special") =>
+  const ending = (type: EndingType) =>
     buildEndingPrompt({
       character: strategy,
       ending: toAIEndingContext(character.strategy.endings[type]),
@@ -469,6 +471,7 @@ describe("표정과 목소리", () => {
     expect(rulesIn(analysis())).toContain(onlyAtTheEnd);
     expect(rulesIn(quizReaction())).toContain(onlyAtTheEnd);
     expect(rulesIn(ending("special"))).toContain(onlyAtTheEnd);
+    expect(rulesIn(ending("hidden"))).toContain(onlyAtTheEnd);
 
     expect(rulesIn(ending("success"))).toContain("voice 를 항복으로");
     expect(rulesIn(ending("failure"))).toContain("voice 를 거절로");

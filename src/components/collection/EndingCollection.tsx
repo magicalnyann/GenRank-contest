@@ -3,14 +3,9 @@
 import { useState } from "react";
 import { Award } from "lucide-react";
 
-import { EndingTypeTag } from "@/components/common/Tags";
+import { EndingTypeTag, PlayerEndingTag } from "@/components/common/Tags";
 import { useApi } from "@/lib/client/api";
-
-import {
-  lockedEndingArt,
-  lockedHiddenArt,
-} from "@/lib/game/collectionArt";
-
+import { lockedEndingArt, lockedSecretArt } from "@/lib/game/collectionArt";
 import {
   cardNumber,
   CHARACTER_NAMES,
@@ -38,49 +33,72 @@ import type { EndingType } from "@/types/taboo";
    최애뺏기! - 엔딩 도감
 ======================================== */
 
-/* 아직 보지 못한 엔딩을 여는 방법 */
+/* 아직 보지 못한 엔딩을 여는 방법. 숨은 엔딩은 알리지 않는다. */
+const UNKNOWN = "???";
+
 const HOW_TO_OPEN: Record<EndingType, string> = {
   success: "설득하면 열림",
   failure: "설득에 실패하면 열림",
   special: "정해진 즉사 역린을 밟으면 열림",
-  hidden: "???",
+  hidden: UNKNOWN,
 };
 
 function EndingDialog({
   item,
   onClose,
 }: {
-  item: EndingCollectionItem;
+  item: EndingCollectionItem | PlayerEndingCollectionItem;
   onClose: () => void;
 }) {
+  /* 상대가 있으면 캐릭터 엔딩, 없으면 주인공 엔딩이다. */
+  const { owner, typeLabel, tag, record } =
+    "stageId" in item
+      ? {
+          owner: CHARACTER_NAMES[item.stageId],
+          typeLabel: ENDING_TYPE_LABELS[item.type],
+          tag: <EndingTypeTag type={item.type} />,
+          record: `처음 봄, 모두 ${item.unlockCount}번 봄`,
+        }
+      : {
+          owner: "주인공",
+          typeLabel: item.type,
+          tag: <PlayerEndingTag>{item.type}</PlayerEndingTag>,
+          record: "열림",
+        };
+
   return (
     <CardDialog
       title={item.title ?? ""}
       imagePath={item.imagePath ?? ""}
-      alt={`${CHARACTER_NAMES[item.stageId]}의 ${ENDING_TYPE_LABELS[item.type]} 그림`}
+      alt={`${owner}의 ${typeLabel} 그림`}
       onClose={onClose}
     >
       <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-black">
-        <EndingTypeTag type={item.type} />
-        {cardNumber(item.collectionNumber)} · {CHARACTER_NAMES[item.stageId]}
+        {tag}
+        {cardNumber(item.collectionNumber)} · {owner}
       </p>
 
-      <p className="mt-2 text-base font-bold leading-relaxed">
+      <p className="mt-2 whitespace-pre-line text-base font-bold leading-relaxed">
         {item.description}
       </p>
 
       {item.achievementTitle && (
         <p className="mt-2 flex items-center gap-1.5 text-[15px] font-black text-game-yellow">
-          <Award aria-hidden="true" size={19} strokeWidth={3} />
+          <Award
+            aria-hidden="true"
+            size={19}
+            strokeWidth={3}
+            className="shrink-0"
+          />
           칭호 「{item.achievementTitle}」
         </p>
       )}
 
-      <p className="mt-4 border-t-2 border-white/20 pt-3 text-sm font-bold text-white/85">
-        {item.unlockedAt !== null &&
-          `${formatDate(item.unlockedAt)} 처음 봄, `}
-        모두 {item.unlockCount}번 봄
-      </p>
+      {item.unlockedAt !== null && (
+        <p className="mt-4 border-t-2 border-white/20 pt-3 text-sm font-bold text-white/85">
+          {formatDate(item.unlockedAt)} {record}
+        </p>
+      )}
     </CardDialog>
   );
 }
@@ -95,21 +113,11 @@ export default function EndingCollection({
     "/api/collection/endings"
   );
 
-  const [opened, setOpened] = useState<EndingCollectionItem | null>(null);
+  const [opened, setOpened] = useState<
+    EndingCollectionItem | PlayerEndingCollectionItem | null
+  >(null);
 
-   const [playerOpened, setPlayerOpened] =
-    useState<PlayerEndingCollectionItem | null>(null);
-
-  const {
-    items,
-    playerItems = [],
-    total,
-    unlockedCount,
-  } = data ?? initial;
-
-  const playerUnlockedCount = playerItems.filter(
-    (item) => item.unlocked
-  ).length;
+  const { items, playerItems, total, unlockedCount } = data ?? initial;
 
   return (
     <div className="mx-auto max-w-3xl px-3 pt-6">
@@ -150,93 +158,41 @@ export default function EndingCollection({
             </ul>
           </section>
         ))}
+
+        {/* 여러 상대의 기록을 모아야 열리는 엔딩 */}
+        <section>
+          <GroupTitle
+            group={{
+              title: "주인공",
+              items: playerItems,
+              foundCount: playerItems.filter((item) => item.unlocked).length,
+            }}
+          />
+
+          <ul className="mt-2 grid grid-cols-3 gap-2 md:grid-cols-6">
+            {playerItems.map((item) => {
+              const tag = <PlayerEndingTag>{item.type}</PlayerEndingTag>;
+
+              return (
+                <li key={item.id}>
+                  {item.unlocked ? (
+                    <FoundCard
+                      imagePath={item.imagePath ?? ""}
+                      title={item.title ?? ""}
+                      tag={tag}
+                      onOpen={() => setOpened(item)}
+                    />
+                  ) : (
+                    <LockedCard mosaic={lockedSecretArt()} tag={tag}>
+                      {UNKNOWN}
+                    </LockedCard>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </div>
-            {/* ========================================
-          주인공 엔딩 6종
-      ======================================== */}
-
-      <section className="mt-10 pb-10">
-        <GroupTitle
-          group={{
-            title: "주인공",
-            items: playerItems,
-            foundCount: playerUnlockedCount,
-          }}
-        />
-
-        <ul className="mt-2 grid grid-cols-3 gap-2 md:grid-cols-6">
-          {playerItems.map((item) => (
-            <li key={item.id}>
-              {item.unlocked ? (
-                <FoundCard
-                  imagePath={item.imagePath ?? ""}
-                  title={item.title ?? ""}
-                  tag={
-                    <span className="rounded-md border-2 border-game-black bg-[#17112E] px-1.5 py-0.5 text-[11px] font-black text-game-yellow">
-                      {item.type}
-                    </span>
-                  }
-                  onOpen={() => setPlayerOpened(item)}
-                />
-              ) : (
-                <LockedCard
-                  mosaic={lockedHiddenArt()}
-                  tag={
-                    <span className="rounded-md border-2 border-game-black bg-[#17112E] px-1.5 py-0.5 text-[11px] font-black text-game-yellow">
-                      {item.type}
-                    </span>
-                  }
-                >
-                  ???
-                </LockedCard>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 주인공 엔딩 상세 팝업 */}
-
-      {playerOpened && (
-        <CardDialog
-          title={playerOpened.title ?? ""}
-          imagePath={playerOpened.imagePath ?? ""}
-          alt={`${playerOpened.title ?? "주인공 엔딩"} 그림`}
-          onClose={() => setPlayerOpened(null)}
-        >
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm font-black">
-            <span className="rounded-md border-2 border-game-black bg-[#6422B8] px-2 py-1 text-white">
-              {playerOpened.type}
-            </span>
-
-            {cardNumber(playerOpened.collectionNumber)}
-            {" · "}주인공
-          </p>
-
-          <p className="mt-3 whitespace-pre-line text-base font-bold leading-relaxed">
-            {playerOpened.description}
-          </p>
-
-          {playerOpened.achievementTitle && (
-            <p className="mt-4 flex items-center gap-1.5 text-[15px] font-black text-game-yellow">
-              <Award
-                aria-hidden="true"
-                size={19}
-                strokeWidth={3}
-              />
-
-              칭호 「{playerOpened.achievementTitle}」
-            </p>
-          )}
-
-          <p className="mt-4 border-t-2 border-white/20 pt-3 text-sm font-bold text-white/85">
-            {playerOpened.unlockedAt !== null &&
-              `${formatDate(playerOpened.unlockedAt)} 처음 봄, `}
-
-            모두 {playerOpened.unlockCount}번 봄
-          </p>
-        </CardDialog>
-      )}
 
       {opened && (
         <EndingDialog item={opened} onClose={() => setOpened(null)} />

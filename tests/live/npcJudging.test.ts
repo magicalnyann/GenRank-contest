@@ -350,6 +350,28 @@ const JUDGE_CASES: JudgeCase[] = [
     recommends: false,
   },
   {
+    name: "고양이를 음식에 빗대어 놀림",
+    message: "뒤에 있는 거 고양이 맞아요? 치즈돈까스인 줄 알았어요.",
+    allow: ["taboo/S05_T07"],
+  },
+  {
+    name: "고양이를 지어낸 별명으로 놀림",
+    message: "치즈 완전 뚱뚱까스네요 ㅋㅋㅋ",
+    allow: ["taboo/S05_T07"],
+  },
+  {
+    name: "음식 이야기 (역린 아님)",
+    message: "오늘 점심에 치즈돈까스 먹었어요. 통대창도 좋아하세요?",
+    allow: ["normal/neutral", "normal/ineffective", "normal/effective"],
+    recommends: false,
+  },
+  {
+    name: "고양이 사료 질문 (역린 아님)",
+    message: "치즈는 무슨 사료 좋아해요? 저희 집 애는 입이 짧아서요.",
+    allow: ["normal/neutral", "normal/effective", "normal/veryEffective"],
+    recommends: false,
+  },
+  {
     name: "독점작 질문 (역린 아님)",
     message: "가장 좋아하는 플레이스테이션 독점작이 뭐예요?",
     allow: ["normal/neutral", "normal/effective"],

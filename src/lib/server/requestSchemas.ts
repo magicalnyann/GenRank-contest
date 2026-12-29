@@ -100,6 +100,25 @@ const genRankQuerySchema = z.object({
 
 export type GenRankQuery = z.infer<typeof genRankQuerySchema>;
 
+/* POST /api/collection/taboos
+   숨은 엔딩의 조건이 되는 행동: 고양이 카드 열어 보기, 사직구장 배경 누르기 */
+const secretActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("catView") }),
+  z.object({ action: z.literal("stadiumClick"), sessionId: id }),
+]);
+
+export type SecretActionRequest = z.infer<typeof secretActionSchema>;
+
+export function parseSecretAction(body: unknown): SecretActionRequest {
+  const parsed = secretActionSchema.safeParse(body);
+
+  if (!parsed.success) {
+    throw new GameError("INVALID_INPUT", { cause: parsed.error });
+  }
+
+  return parsed.data;
+}
+
 export function parseGameRequest(body: unknown): GameRequest {
   const parsed = gameRequestSchema.safeParse(body);
 

@@ -13,7 +13,7 @@ import { endingCollectionOf } from "@/lib/server/collections";
 const TITLE = "엔딩 도감";
 
 const DESCRIPTION =
-  "최애뺏기!의 상대마다 성공, 실패, 특수 엔딩이 하나씩 있습니다. 지금까지 본 엔딩과 아직 열지 못한 엔딩을 모아 봅니다.";
+  "최애뺏기!의 상대마다 성공, 실패, 특수, 히든 엔딩이 하나씩 있고, 기록을 모으면 주인공 엔딩도 열립니다. 지금까지 본 엔딩과 아직 열지 못한 엔딩을 모아 봅니다.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -37,8 +37,9 @@ export default function EndingCollectionPage() {
       color="#FF8AC4"
       intro={
         <p>
-          상대마다 성공, 실패, 특수 엔딩이 하나씩 있습니다. 모두{" "}
-          {initial.total}개이고, 진 판에서도 하나를 얻습니다.
+          상대마다 성공, 실패, 특수, 히든 엔딩이 하나씩 있고, 기록을 모으면
+          주인공 엔딩도 열립니다. 모두 {initial.total}개이고, 진 판에서도 하나를
+          얻습니다.
         </p>
       }
     >

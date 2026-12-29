@@ -70,18 +70,17 @@ export interface ResultTaboo {
   isNew: boolean;
 }
 
-/* ========================================
-   최초 획득 추가 엔딩
-======================================== */
-
-export interface ExtraEnding {
+/* 이 판으로 처음 열린 주인공 엔딩 */
+export interface ResultPlayerEnding {
   id: string;
   collectionNumber: number;
-  category: "character" | "player";
+
+  /* 엔딩 종류의 이름. 예: "노멀 엔딩" */
   type: string;
+
   title: string;
   description: string;
-  achievementTitle: string | null;
+  achievementTitle: string;
   imagePath: string;
   bgmPath: string;
 }
@@ -90,9 +89,9 @@ export interface GameResultResponse {
   sessionId: string;
   stageId: StageId;
   gameStatus: AIGameStatus;
+
+  /* 히든 엔딩은 설득에 성공한 판에서만 열린다. */
   endingType: EndingType;
-  extraEndings?: ExtraEnding[];
-  
 
   ending: {
     id: string;
@@ -106,6 +105,8 @@ export interface GameResultResponse {
     /* 이 판에서 처음 본 엔딩인지 */
     isNew: boolean;
   };
+
+  playerEndings: ResultPlayerEnding[];
 
   /* NPC 의 마지막 대사와 표정 */
   npcMessage: string;
@@ -210,29 +211,31 @@ export interface EndingCollectionItem {
   unlockCount: number;
 }
 
-export interface EndingCollectionResponse {
-  total: number;
-  unlockedCount: number;
-  items: EndingCollectionItem[];
-  playerItems: PlayerEndingCollectionItem[];
-}
-
-/* ========================================
-  주인공 엔딩 타입
-======================================== */
-
+/* 주인공 엔딩. 한 번 열리면 다시 열리지 않으므로 횟수가 없다. */
 export interface PlayerEndingCollectionItem {
   id: string;
   collectionNumber: number;
+
+  /* 엔딩 종류의 이름. 예: "노멀 엔딩" */
   type: string;
+
   unlocked: boolean;
+
+  /* 아래 다섯 값은 열린 엔딩에만 채워진다. */
   title: string | null;
   description: string | null;
   achievementTitle: string | null;
   imagePath: string | null;
-  bgmPath: string | null;
   unlockedAt: number | null;
-  unlockCount: number;
+}
+
+export interface EndingCollectionResponse {
+  /* 캐릭터 엔딩과 주인공 엔딩을 더한 수 */
+  total: number;
+  unlockedCount: number;
+
+  items: EndingCollectionItem[];
+  playerItems: PlayerEndingCollectionItem[];
 }
 
 /* ========================================

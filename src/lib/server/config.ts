@@ -24,6 +24,9 @@ export const RATE_LIMITS = {
   chat: { limit: 120, windowMs: 60 * 1000 },
   quiz: { limit: 120, windowMs: 60 * 1000 },
   read: { limit: 240, windowMs: 60 * 1000 },
+
+  /* 숨은 엔딩의 조건이 되는 행동. 손으로 빠르게 눌러도 걸리지 않을 만큼 둔다. */
+  action: { limit: 240, windowMs: 60 * 1000 },
 } as const;
 
 /* 하루 한도를 세는 날짜 기준 시간대 (한국 표준시, UTC+9) */

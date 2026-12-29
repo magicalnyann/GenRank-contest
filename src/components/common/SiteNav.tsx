@@ -39,7 +39,7 @@ export default function SiteNav({
             width={1100}
             height={367}
             loading="eager"
-            className="-my-2 h-14 w-auto"
+            className="-my-2 h-14 w-auto max-[350px]:my-0 max-[350px]:h-11"
           />
         </Link>
       )}

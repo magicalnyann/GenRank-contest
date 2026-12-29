@@ -3,7 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { POST as chatRoute } from "@/app/api/chat/route";
 import { GET as endingsRoute } from "@/app/api/collection/endings/route";
-import { GET as taboosRoute } from "@/app/api/collection/taboos/route";
+import {
+  GET as taboosRoute,
+  POST as actionRoute,
+} from "@/app/api/collection/taboos/route";
 import { GET as resultRoute } from "@/app/api/game/[id]/result/route";
 import { POST as gameRoute } from "@/app/api/game/route";
 import { GET as stageGenRankRoute } from "@/app/api/genrank/[stageId]/route";
@@ -722,6 +725,131 @@ describe("GET /api/collection", () => {
     expect(taboos).toMatchObject({ total: SHOWN_TABOOS.length, discoveredCount: 0 });
     expect(endings).toMatchObject({ total: 34, unlockedCount: 0 });
   });
+
+  it("주인공 엔딩은 번호와 종류만 보여 주다가, 열리면 내용을 준다", async () => {
+    const { user, data: started } = await startStage(5);
+    const repo = getGameRepository();
+    const session = await repo.getSession(String(started.sessionId));
+
+    const endingsOf = async () => {
+      const data = dataOf(
+        (await get(endingsRoute, "/api/collection/endings", { user })).result
+      );
+
+      return { data, items: data.playerItems as Array<Record<string, unknown>> };
+    };
+
+    const before = await endingsOf();
+
+    expect(before.items.map((item) => item.collectionNumber)).toEqual([
+      29, 30, 31, 32, 33, 34,
+    ]);
+    expect(before.items[0]).toEqual({
+      id: "player_normal",
+      collectionNumber: 29,
+      type: "노멀 엔딩",
+      unlocked: false,
+      title: null,
+      description: null,
+      achievementTitle: null,
+      imagePath: null,
+      unlockedAt: null,
+    });
+
+    await repo.saveSession(session!, {
+      outcome: {
+        outcome: "success",
+        endingId: "S05_E01",
+        secretEndings: [{ id: "player_normal", type: "player" }],
+        turnsUsed: 4,
+        maxTurns: 7,
+        finalPersuasion: 100,
+        tabooCount: 0,
+        quizCorrect: null,
+        durationMs: 1_000,
+      },
+    });
+
+    const after = await endingsOf();
+
+    expect(after.data).toMatchObject({ total: 34, unlockedCount: 2 });
+    expect(after.items[0]).toMatchObject({
+      unlocked: true,
+      title: "평범한 회사원입니다",
+      achievementTitle: "월급의 노예",
+      imagePath: "/images/endings/player_normal.webp",
+      unlockedAt: expect.any(Number),
+    });
+
+    /* 여는 방법은 어느 때에도 내려가지 않는다. */
+    expect(JSON.stringify(after.data)).not.toContain("condition");
+  });
+});
+
+/* ========================================
+   숨은 엔딩의 조건이 되는 행동
+======================================== */
+
+describe("POST /api/collection/taboos", () => {
+  const act = (body: unknown, user: string | null = null) =>
+    post(actionRoute, "/api/collection/taboos", body, { user });
+
+  const actionsOf = async (user: string) =>
+    (await getGameRepository().getEndingFacts(user, 7)).actions;
+
+  it("고양이 역린을 찾은 사람이 카드를 열면 센다", async () => {
+    const { user, data: started } = await startStage(5);
+
+    const early = await act({ action: "catView" }, user);
+
+    expect(early.status).toBe(400);
+    expect(errorOf(early.result).code).toBe("INVALID_INPUT");
+
+    await say(started.sessionId, "/taboo S05_T07");
+
+    const { status, result } = await act({ action: "catView" }, user);
+
+    /* 몇 번째인지는 알려 주지 않는다. */
+    expect(status).toBe(200);
+    expect(dataOf(result)).toEqual({ saved: true });
+    expect(await actionsOf(user)).toEqual({ catView: 1, stadiumClick: 0 });
+  });
+
+  it("STAGE 7 을 하고 있는 사람이 배경을 누르면 센다", async () => {
+    const { user, data: started } = await startStage(7);
+    const click = { action: "stadiumClick", sessionId: started.sessionId };
+
+    expect((await act(click, user)).status).toBe(200);
+    expect(await actionsOf(user)).toEqual({ catView: 0, stadiumClick: 1 });
+
+    /* 남의 판, 다른 스테이지의 판, 그만둔 판에서는 세지 않는다. */
+    const other = await startStage(5);
+
+    for (const [body, owner] of [
+      [click, other.user],
+      [{ ...click, sessionId: other.data.sessionId }, other.user],
+      [{ ...click, sessionId: "no-such-session" }, user],
+    ] as const) {
+      expect((await act(body, owner)).status).toBe(404);
+    }
+
+    await game({ action: "quit", sessionId: started.sessionId }, { user });
+
+    expect((await act(click, user)).status).toBe(404);
+    expect(await actionsOf(user)).toEqual({ catView: 0, stadiumClick: 1 });
+    expect(await actionsOf(other.user)).toEqual({ catView: 0, stadiumClick: 0 });
+  });
+
+  it("쿠키가 없거나 모르는 행동이면 거부한다", async () => {
+    expect((await act({ action: "catView" })).status).toBe(404);
+
+    for (const body of [{}, { action: "jump" }, { action: "stadiumClick" }]) {
+      const { status, result } = await act(body, crypto.randomUUID());
+
+      expect(status).toBe(400);
+      expect(errorOf(result).code).toBe("INVALID_INPUT");
+    }
+  });
 });
 
 describe("GET /api/ranking, /api/stats", () => {
@@ -925,6 +1053,82 @@ describe("GET /api/game/:id/result", () => {
     expect(dataOf(again.result)).toMatchObject({
       ending: { id: "S05_E01", isNew: false },
       taboos: [{ id: "S05_T03", isNew: false }],
+    });
+  });
+
+  it("히든 엔딩과 이 판으로 열린 주인공 엔딩을 함께 준다", async () => {
+    const { user } = await startStage(1);
+
+    for (const tabooId of ["S01_T04", "S01_T05"]) {
+      const { data } = await startStage(1, user);
+
+      await say(data.sessionId, `/taboo ${tabooId}`);
+    }
+
+    /* 다른 상대의 엔딩은 이미 모두 봤다고 적어 둔다. */
+    const repo = getGameRepository();
+    const facts = vi.spyOn(repo, "getEndingFacts");
+
+    facts.mockImplementation(async (userId, stageId) => {
+      facts.mockRestore();
+
+      const found = await repo.getEndingFacts(userId, stageId);
+
+      return {
+        ...found,
+        endingIds: [
+          ...found.endingIds,
+          ...[2, 3, 4, 5, 6, 7].map((id) => `S0${id}_E01`),
+        ],
+      };
+    });
+
+    const win = async () => {
+      const { data } = await startStage(1, user);
+
+      let last = data;
+
+      while (last.gameStatus === "playing") {
+        last = await say(data.sessionId, "/grade veryEffective");
+      }
+
+      return dataOf((await resultOf(data.sessionId)).result);
+    };
+
+    const first = await win();
+
+    expect(first).toMatchObject({
+      gameStatus: "success",
+      endingType: "hidden",
+      ending: {
+        id: "stage01_hidden",
+        title: "사모님 몰래 대주주",
+        imagePath: "/images/endings/stage01_hidden.webp",
+        isNew: true,
+      },
+
+      /* 이긴 판이므로 점수도 받는다. */
+      score: expect.any(Number),
+    });
+
+    expect(first.playerEndings).toEqual([
+      {
+        id: "player_normal",
+        collectionNumber: 29,
+        type: "노멀 엔딩",
+        title: "평범한 회사원입니다",
+        description: expect.any(String),
+        achievementTitle: "월급의 노예",
+        imagePath: "/images/endings/player_normal.webp",
+        bgmPath: "/audio/bgm/normalED.mp3",
+      },
+    ]);
+
+    /* 다음 판에서는 다시 알리지 않는다. */
+    expect(await win()).toMatchObject({
+      endingType: "hidden",
+      ending: { id: "stage01_hidden", isNew: false },
+      playerEndings: [],
     });
   });
 

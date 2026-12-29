@@ -31,7 +31,8 @@ import { composeAppleIcon, composeFavicon, composeIcon } from "./lib/icons.mjs";
    도감 그림은 이름이 정해져 있다. 한 장마다 크게 보는 그림과
    목록에 늘어놓는 작은 그림(_card)을 만든다.
 
-     assets/images/endings/stage01_success.png  (failure, special 도 같다)
+     assets/images/endings/stage01_success.png  (failure, special, hidden 도 같다)
+     assets/images/endings/player_normal.png    (주인공 엔딩)
      assets/images/taboos/stage01_taboo01.png   (역린 ID 가 S01_T01 인 그림)
 
    원본이 없는 SD 캐릭터(assets/images/characters/stage01_sd.png)와
@@ -71,6 +72,10 @@ const BOOKS = {
 };
 
 const isBookPicture = (name) => name.split("/")[0] in BOOKS;
+
+/* 히든 엔딩과 주인공 엔딩. 모자이크로도 보여 주지 않으므로 그림만 만든다. */
+const isSecretEnding = (name) =>
+  /^endings\/(stage\d+_hidden|player_\w+)\.png$/.test(name);
 
 function listPng(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -184,6 +189,22 @@ function bookPictureOf(name) {
   };
 }
 
+function buildBookPicture(name, { inputs, open }) {
+  for (const [suffix, width, quality] of [
+    ["", 1024, 80],
+    ["_card", 400, 78],
+  ]) {
+    tasks.push(() =>
+      build(join(OUTPUT, `${name}${suffix}.webp`), inputs, async (output) =>
+        webp(
+          (await open()).resize({ width, withoutEnlargement: true }),
+          quality
+        ).toFile(output)
+      )
+    );
+  }
+}
+
 /* 모자이크 한 칸 */
 const MOSAIC = { width: 6, height: 9 };
 
@@ -197,21 +218,7 @@ for (const [book, kinds] of Object.entries(BOOKS)) {
     })
   );
 
-  for (const { name, inputs, open } of pictures) {
-    for (const [suffix, width, quality] of [
-      ["", 1024, 80],
-      ["_card", 400, 78],
-    ]) {
-      tasks.push(() =>
-        build(join(OUTPUT, `${name}${suffix}.webp`), inputs, async (output) =>
-          webp(
-            (await open()).resize({ width, withoutEnlargement: true }),
-            quality
-          ).toFile(output)
-        )
-      );
-    }
-  }
+  for (const { name, ...picture } of pictures) buildBookPicture(name, picture);
 
   /* 아직 열지 못한 칸에 까는 모자이크. 색만 보이고 무슨 그림인지는 알 수 없다.
      한 장에 모아 두고 스테이지는 줄, 그림의 차례는 칸으로 찾는다. */
@@ -246,6 +253,16 @@ for (const [book, kinds] of Object.entries(BOOKS)) {
       }
     )
   );
+}
+
+for (const path of originals) {
+  const name = relative(SOURCE, path);
+
+  if (isSecretEnding(name)) {
+    const picture = name.replace(/\.png$/, "");
+
+    buildBookPicture(picture, bookPictureOf(picture));
+  }
 }
 
 /* ========================================

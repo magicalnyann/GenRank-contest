@@ -41,8 +41,15 @@ import { holdBackFinish } from "./persuasionRules";
 import { preparedReaction, toQuizSession } from "./quizView";
 import { clientBucket } from "./rateLimit";
 import { getGameRepository } from "./repository";
+import { newPlayerEndings, opensHiddenEnding } from "./secretEndings";
 import { isFinished } from "./status";
-import { bestLineOf, toGameClues, toTriggeredTaboo } from "./turnView";
+import {
+  bestLineOf,
+  endingOf,
+  tabooCountOf,
+  toGameClues,
+  toTriggeredTaboo,
+} from "./turnView";
 
 import type { StageBundle } from "./characters";
 import type { GameLimits } from "./config";
@@ -52,6 +59,7 @@ import type {
   GameSession,
   OutcomeRecord,
   SaveEffects,
+  SecretEndingRecord,
   SessionNpcLine,
   SessionQuiz,
   TurnRecord,
@@ -310,20 +318,23 @@ function toOutcomeRecord(
   state: EngineState,
   bundle: StageBundle,
   quiz: SessionQuiz | null,
+  secretEndings: SecretEndingRecord[],
   at: number
 ): OutcomeRecord | null {
-  if (!state.endingType || !state.endingId) return null;
+  const { endings, maxTurns } = bundle.character.strategy;
+
+  if (!state.endingType) return null;
 
   return {
     outcome: state.endingType,
-    endingId: state.endingId,
+
+    /* 히든 엔딩이 열린 판도 성공 엔딩을 본 것으로 함께 센다. */
+    endingId: endings[state.endingType].id,
+    secretEndings,
     turnsUsed: state.currentTurn,
-    maxTurns: bundle.character.strategy.maxTurns,
+    maxTurns,
     finalPersuasion: state.persuasion,
-    tabooCount: state.history.reduce(
-      (count, item) => count + item.triggerCount,
-      0
-    ),
+    tabooCount: tabooCountOf(state),
     quizCorrect: quiz?.result?.correctCount ?? null,
     durationMs: Math.max(0, at - session.createdAt),
   };
@@ -492,6 +503,61 @@ export function createGameService(
     }
   }
 
+  /* 끝난 판에서 함께 열리는 숨은 엔딩.
+     기록을 읽지 못해도 판은 끝나야 하므로, 그때는 없는 것으로 본다. */
+  async function findSecretEndings(
+    session: Pick<GameSession, "userId" | "stageId">,
+    state: EngineState,
+    bundle: StageBundle
+  ): Promise<SecretEndingRecord[]> {
+    if (!state.endingType) return [];
+
+    const { endings } = bundle.character.strategy;
+
+    try {
+      const facts = await repo.getEndingFacts(session.userId, session.stageId);
+
+      const opensHidden =
+        state.endingType === "success" &&
+        opensHiddenEnding(
+          session.stageId,
+          {
+            turnsUsed: state.currentTurn,
+            remainingTurns: state.remainingTurns,
+            tabooCount: tabooCountOf(state),
+            allyCount: state.allies?.length ?? 0,
+          },
+          facts
+        );
+
+      const hidden = opensHidden ? [endings.hidden.id] : [];
+
+      const player = newPlayerEndings(facts, {
+        endingIds: [endings[state.endingType].id, ...hidden],
+        tabooId: state.triggeredTabooId,
+      });
+
+      return [
+        ...hidden.map((id) => ({ id, type: "hidden" as const })),
+        ...player.map((id) => ({ id, type: "player" as const })),
+      ];
+    } catch (error) {
+      console.error("[game] 숨은 엔딩을 확인하지 못했습니다.", error);
+
+      return [];
+    }
+  }
+
+  /* 히든 엔딩이 열렸으면 그 엔딩으로 끝낸다. 승패는 그대로 성공이다. */
+  function withHiddenEnding(
+    state: EngineState,
+    secretEndings: SecretEndingRecord[]
+  ): EngineState {
+    const hidden = secretEndings.find((item) => item.type === "hidden");
+
+    return hidden ? { ...state, endingId: hidden.id } : state;
+  }
+
   /* 엔진이 확정한 엔딩의 마지막 대사와 장면을 만든다. 실패해도 fallback 으로 끝난다. */
   async function resolveEnding(args: {
     ai: NpcAIProvider | null;
@@ -511,13 +577,13 @@ export function createGameService(
     const { character } = args.bundle;
     const { state } = args;
 
-    if (!state.endingType) {
+    const ending = endingOf(state, args.bundle);
+
+    if (!ending) {
       throw new GameError("INTERNAL_ERROR", {
         cause: new Error("엔딩이 확정되지 않은 상태입니다."),
       });
     }
-
-    const ending = character.strategy.endings[state.endingType];
 
     const fallback = {
       npcMessage: args.fallback.npcMessage,
@@ -850,9 +916,13 @@ export function createGameService(
     };
 
     let endingNarration: string[] | null = null;
+    let secretEndings: SecretEndingRecord[] = [];
 
     /* 엔진이 엔딩을 확정했다면 마지막 대사와 장면을 따로 만든다. */
     if (next.endingType) {
+      secretEndings = await findSecretEndings(session, next, bundle);
+      next = withHiddenEnding(next, secretEndings);
+
       const ended = await resolveEnding({
         ai,
         bundle,
@@ -912,7 +982,14 @@ export function createGameService(
       persuasionAfter: next.persuasion,
     };
 
-    const outcome = toOutcomeRecord(session, next, bundle, session.quiz, at);
+    const outcome = toOutcomeRecord(
+      session,
+      next,
+      bundle,
+      session.quiz,
+      secretEndings,
+      at
+    );
 
     const effects: SaveEffects = {
       turn: record,
@@ -1127,8 +1204,12 @@ export function createGameService(
 
     let line = prepared;
     let endingNarration: string[] | null = null;
+    let secretEndings: SecretEndingRecord[] = [];
 
     if (next.endingType) {
+      secretEndings = await findSecretEndings(session, next, bundle);
+      next = withHiddenEnding(next, secretEndings);
+
       const lastPlayerMessage =
         conversation.findLast((item) => item.role === "player")?.content ?? "";
 
@@ -1193,7 +1274,14 @@ export function createGameService(
       finishedAt: next.endingType ? at : null,
     };
 
-    const outcome = toOutcomeRecord(session, next, bundle, quiz, at);
+    const outcome = toOutcomeRecord(
+      session,
+      next,
+      bundle,
+      quiz,
+      secretEndings,
+      at
+    );
 
     if (!(await repo.saveSession(updated, outcome ? { outcome } : {}))) {
       /* 같은 요청을 다른 서버가 먼저 처리했다면 그 결과를 쓴다. */

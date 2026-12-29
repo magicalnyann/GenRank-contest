@@ -8,6 +8,7 @@ import type { Ally } from "./allies";
 import type { Matchup } from "@/lib/genrank/matchup";
 import type { GameResultResponse } from "@/lib/server/contracts";
 import type { Stage, StageId } from "@/types/game";
+import type { EndingType } from "@/types/taboo";
 
 /* ========================================
    최애뺏기! - 끝난 판을 글로 적기
@@ -19,6 +20,11 @@ import type { Stage, StageId } from "@/types/game";
 const MAX_ANSWERS = 3;
 
 type Outcome = Pick<GameResultResponse, "endingType" | "stageId" | "taboos">;
+
+/* 설득에 성공한 판인지. 히든 엔딩도 성공한 판에서만 열린다. */
+export function isWin(endingType: EndingType): boolean {
+  return endingType === "success" || endingType === "hidden";
+}
 
 /* 즉사 역린을 밟으면 대화가 남아 있어도 그 자리에서 끝난다.
    특수 엔딩이 아니라 실패 엔딩으로 이어지는 것도 있다. */
@@ -34,6 +40,8 @@ export function outcomeText(
   stage: Pick<Stage, "currentBrand" | "targetBrand">
 ): string {
   const name = CHARACTER_NAMES[stageId];
+
+  if (endingType === "hidden") return `${name}의 숨겨진 결말을 발견했습니다`;
 
   if (endingType === "success") {
     return `${name}의 최애가 ${withJosa(stage.targetBrand, "으로/로")} 바뀌었습니다`;
@@ -80,7 +88,7 @@ export function reasonsTitle({
   bestLine,
   verdict,
 }: Pick<GameResultResponse, "endingType" | "bestLine" | "verdict">): string {
-  if (endingType !== "success") {
+  if (!isWin(endingType)) {
     return bestLine
       ? "여기까지는 흔들렸습니다"
       : "이번에는 흔들 말을 찾지 못했습니다";

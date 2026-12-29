@@ -22,6 +22,7 @@ import TabooAlert from "@/components/game/TabooAlert";
 import TypedText from "@/components/game/TypedText";
 import QuizModal from "@/components/modal/QuizModal";
 import { assetUrl } from "@/lib/assetUrl";
+import { recordSecretAction } from "@/lib/client/secretAction";
 import { playSound, preloadSounds, useBgm } from "@/lib/client/sound";
 import { useVoice } from "@/lib/client/voice";
 import {
@@ -419,6 +420,14 @@ export default function PlayScreen({
     };
   }, [stageId]);
 
+  /* 사직구장을 여러 번 누르는 것이 STAGE 07 히든 엔딩의 조건이다.
+     (src/lib/server/secretEndings.ts) */
+  const handleBackgroundClick = () => {
+    if (stageId !== 7 || !canType || !game.sessionId) return;
+
+    recordSecretAction({ action: "stadiumClick", sessionId: game.sessionId });
+  };
+
   /* ========================================
      나가기
   ======================================== */
@@ -548,49 +557,10 @@ export default function PlayScreen({
 
       {/* 배경과 캐릭터. 말풍선 뒤까지 이어진다. */}
 
-            <div
+      <div
         className="relative col-start-1 row-span-2 row-start-2 min-h-0 overflow-hidden bg-cover bg-center"
-        style={{
-          backgroundImage: `url("${assetUrl(stage.backgroundImage)}")`,
-        }}
-        onClick={(event) => {
-          /* STAGE 07 — 부산 갈매기의 마지막 비행 */
-
-          if (stageId !== 7) return;
-
-          if (event.target !== event.currentTarget) return;
-
-          if (!game.sessionId) return;
-
-          if (game.gameStatus !== "playing") return;
-
-          if (game.isSessionExpired) return;
-
-          if (isWaiting || showQuiz) return;
-
-          void fetch("/api/collection/taboos", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              action: "stadiumClick",
-              sessionId: game.sessionId,
-            }),
-            keepalive: true,
-          })
-            .then((response) => {
-              if (!response.ok) {
-                console.warn(
-                  "사직구장 클릭 기록 실패",
-                  response.status
-                );
-              }
-            })
-            .catch(() => {
-              console.warn("사직구장 클릭 기록 실패");
-            });
-        }}
+        style={{ backgroundImage: `url("${assetUrl(stage.backgroundImage)}")` }}
+        onClick={handleBackgroundClick}
       >
         {failedImage !== image && (
           /* eslint-disable-next-line @next/next/no-img-element */

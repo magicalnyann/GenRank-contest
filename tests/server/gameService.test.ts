@@ -714,6 +714,119 @@ describe("사용자 기록", () => {
   });
 });
 
+describe("숨은 엔딩", () => {
+  /* STAGE 01 의 히든 엔딩은 두 역린을 모두 밟아 본 사람이 이기면 열린다. */
+  async function stepOnBoth(userId: string) {
+    for (const tabooId of ["S01_T04", "S01_T05"]) {
+      await say(await start(1, userId), `/taboo ${tabooId}`);
+    }
+  }
+
+  async function win(session: GameServerResponse) {
+    let last: GameServerResponse = session;
+
+    while (last.gameStatus === "playing") {
+      last = await say(session, "/grade veryEffective");
+    }
+
+    expect(last.gameStatus).toBe("success");
+
+    return last;
+  }
+
+  const countsOf = async (userId: string) =>
+    Object.fromEntries(
+      (await h.repo.getProgress(userId)).endings.map(({ id, count }) => [
+        id,
+        count,
+      ])
+    );
+
+  it("조건을 채우고 이기면 히든 엔딩으로 끝나고 성공 엔딩도 함께 남는다", async () => {
+    await stepOnBoth("user-a");
+
+    const before = await countsOf("user-a");
+    const last = await win(await start(1, "user-a"));
+
+    /* 승패는 그대로 성공이고 엔딩만 바뀐다. */
+    expect(last).toMatchObject({
+      gameStatus: "success",
+      endingType: "success",
+      endingId: "stage01_hidden",
+    });
+
+    /* AI 는 히든 엔딩의 연출 지침으로 장면을 쓴다. */
+    expect(h.last.ending?.ending).toMatchObject({
+      type: "hidden",
+      title: "사모님 몰래 대주주",
+    });
+
+    expect(await countsOf("user-a")).toEqual({
+      ...before,
+      S01_E01: 1,
+      stage01_hidden: 1,
+    });
+
+    expect(h.repo.results.at(-1)).toMatchObject({
+      outcome: "success",
+      endingId: "S01_E01",
+    });
+  });
+
+  it("조건을 채우지 못했거나 지면 열리지 않는다", async () => {
+    await say(await start(1, "user-a"), "/taboo S01_T04");
+
+    expect((await win(await start(1, "user-a"))).endingId).toBe("S01_E01");
+    expect(h.last.ending?.ending.type).toBe("success");
+
+    /* 두 역린을 모두 밟았지만 설득하지 못했다. */
+    const lost = await say(await start(1, "user-a"), "/taboo S01_T05");
+
+    expect(lost.endingType).not.toBe("success");
+    expect(await countsOf("user-a")).not.toHaveProperty("stage01_hidden");
+  });
+
+  it("판을 끝낸 역린이 100번째이면 업적 엔딩을 함께 남긴다", async () => {
+    vi.spyOn(h.repo, "getEndingFacts").mockResolvedValue({
+      taboos: [{ id: "S01_T01", count: 99, firstAt: START_TIME }],
+      endingIds: [],
+      wins: [],
+      actions: { catView: 0, stadiumClick: 0 },
+    });
+
+    const session = await start(1, "user-a");
+    const last = await say(session, "/taboo S01_T05");
+
+    /* 화면에 나오는 엔딩은 이 판의 엔딩 그대로다. */
+    expect(last.endingId).toBe("S01_E03");
+    expect(await countsOf("user-a")).toEqual({
+      S01_E03: 1,
+      player_beastED: 1,
+    });
+  });
+
+  it("기록을 읽지 못해도 판은 끝난다", async () => {
+    await stepOnBoth("user-a");
+
+    vi.spyOn(h.repo, "getEndingFacts").mockRejectedValue(new Error("DB 오류"));
+
+    expect(await win(await start(1, "user-a"))).toMatchObject({
+      gameStatus: "success",
+      endingId: "S01_E01",
+    });
+    expect(await countsOf("user-a")).toMatchObject({ S01_E01: 1 });
+  });
+
+  it("진행 중에는 기록을 읽지 않는다", async () => {
+    const facts = vi.spyOn(h.repo, "getEndingFacts");
+    const session = await start(1);
+
+    await say(session, "/grade neutral");
+
+    expect(facts).not.toHaveBeenCalled();
+  });
+});
+
 describe("사용량 한도", () => {
   it("사용자마다 하루에 시작할 수 있는 판 수를 제한한다", async () => {
     h.limits.dailyGamesPerUser = 2;

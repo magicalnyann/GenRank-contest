@@ -1003,8 +1003,9 @@ export const stage02Strategy: AIStageStrategy = {
 
       achievementTitle: "고닉 사냥꾼",
     },
-        /* ========================================
-       히든엔딩 — 광고 문의는 DM으로
+
+    /* ========================================
+       히든 엔딩 — 광고 문의는 DM으로
     ======================================== */
 
     hidden: {
@@ -1016,7 +1017,7 @@ export const stage02Strategy: AIStageStrategy = {
       title: "광고 문의는 DM으로",
 
       condition:
-        "바이럴 검거 완료 역린을 발견한 이후 AI 지원군을 한 번도 사용하지 않고 정 사원 설득에 성공한다.",
+        "바이럴 검거 완료 역린을 발견한 이후 AI 지원군을 한 곳까지만 부르고 정 사원 설득에 성공한다.",
 
       imagePath: "/images/endings/stage02_hidden.webp",
       bgmPath: "/audio/bgm/hiddenED.mp3",
@@ -1030,7 +1031,7 @@ export const stage02Strategy: AIStageStrategy = {
       dialogueExamples: [],
 
       collectionDescription:
-        "누구보다 바이럴을 혐오했던 남자. 이제는 누구보다 정성스럽게 광고 단가를 협상한다.\n 그토록 역겨워하던 인스타, 유튜브의 광고충이 바로 자신이 된 줄 모른채 \n 화면에서는 오늘도 영상 유익하셨다면 구독, 좋아요, 알림 설정까지 \n 천박한 자본주의 미소와 영혼 없는 콧소리가 화면에서 흘러나왔다",
+        "누구보다 바이럴을 혐오했던 남자. 이제는 누구보다 정성스럽게 광고 단가를 협상한다.\n그토록 역겨워하던 인스타, 유튜브의 광고충이 바로 자신이 된 줄 모른 채.\n“오늘도 영상 유익하셨다면 구독, 좋아요, 알림 설정까지~”\n천박한 자본주의 미소와 영혼 없는 콧소리가 화면에서 흘러나왔다.",
 
       achievementTitle: "내돈내산(입금 전)",
     },

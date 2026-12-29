@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stages } from "@/data/stages";
+import { PLAYER_ENDINGS } from "@/data/taboos/player";
 import { VOICES } from "@/lib/ai/schema";
 import { assetUrl } from "@/lib/assetUrl";
 import { SOUND_PATHS } from "@/lib/client/sound";
@@ -66,6 +67,18 @@ describe("그림과 소리 파일", () => {
     }
   );
 
+  it("주인공 엔딩에 쓰는 그림과 노래가 모두 있다", () => {
+    expect(
+      missing(
+        PLAYER_ENDINGS.flatMap(({ imagePath, bgmPath }) => [
+          imagePath,
+          cardImagePath(imagePath),
+          bgmPath,
+        ])
+      )
+    ).toEqual([]);
+  });
+
   it("도감의 모자이크와 퀴즈 음악이 있다", () => {
     expect(
       missing([
@@ -116,6 +129,9 @@ describe("그림과 소리 파일", () => {
   it("모자이크에서 제 그림의 자리를 가리킨다", () => {
     expect(lockedEndingArt(1, "success").backgroundPosition).toBe("0% 0%");
     expect(lockedEndingArt(4, "failure").backgroundPosition).toBe("50% 50%");
+
+    /* 숨은 엔딩은 색으로도 알리지 않는다. */
+    expect(lockedEndingArt(4, "hidden").backgroundImage).not.toContain("url(");
     expect(lockedTabooArt("S05_T07", 5).backgroundPosition).toMatch(/^100% /);
     expect(lockedTabooArt("S07_T01", 7).backgroundPosition).toBe("0% 100%");
   });

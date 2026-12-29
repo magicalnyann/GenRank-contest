@@ -170,7 +170,12 @@ export const mockProvider: NpcAIProvider = {
         `설득도 ${request.gameContext.persuasion}점으로 대화가 끝났습니다.`,
       ],
       emotion: ending.emotion,
-      voice: ending.type === "success" ? "항복" : "거절",
+      voice:
+        ending.type === "success"
+          ? "항복"
+          : ending.type === "hidden"
+            ? "놀람"
+            : "거절",
       npcMessage: `(mock) ${ending.type} 엔딩 대사입니다.`,
       turningPoint: "(mock) 마음을 움직인 이유",
       sameService: null,

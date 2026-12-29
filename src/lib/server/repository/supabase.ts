@@ -7,6 +7,7 @@ import { isUuid } from "../identity";
 
 import type {
   CollectionRecord,
+  EndingFacts,
   GameRepository,
   GameSession,
   PlayerContext,
@@ -15,6 +16,7 @@ import type {
   RankingQuery,
   RankingRow,
   SaveEffects,
+  SecretAction,
   SessionNpcLine,
   SessionQuiz,
   StageRecord,
@@ -69,6 +71,13 @@ interface ProgressRow {
     successes: number;
     best_turns: number | null;
   }>;
+}
+
+interface EndingFactsRow {
+  taboos: Array<{ id: string; count: number; first_at: number }>;
+  ending_ids: string[];
+  wins: Array<{ taboo_count: number; at: number }>;
+  actions: Partial<Record<SecretAction, number>>;
 }
 
 interface RankingDbRow {
@@ -301,6 +310,9 @@ export class SupabaseGameRepository implements GameRepository {
               taboo_count: outcome.tabooCount,
               quiz_correct: outcome.quizCorrect,
               duration_ms: Math.min(outcome.durationMs, 2_147_483_647),
+              secret_endings: (outcome.secretEndings ?? []).map(
+                ({ id, type }) => ({ ending_id: id, ending_type: type })
+              ),
             },
           }
         : {}),
@@ -328,6 +340,34 @@ export class SupabaseGameRepository implements GameRepository {
       endings: (data.endings ?? []).map(toCollection),
       stages,
     };
+  }
+
+  async getEndingFacts(userId: string, stageId: StageId): Promise<EndingFacts> {
+    const data = await this.call<EndingFactsRow>("ntr_ending_facts", {
+      p_user_id: userId,
+      p_stage_id: stageId,
+    });
+
+    return {
+      taboos: (data.taboos ?? []).map((row) => ({
+        id: row.id,
+        count: Number(row.count),
+        firstAt: Number(row.first_at),
+      })),
+      endingIds: data.ending_ids ?? [],
+      wins: (data.wins ?? []).map((row) => ({
+        tabooCount: Number(row.taboo_count),
+        at: Number(row.at),
+      })),
+      actions: {
+        catView: Number(data.actions?.catView ?? 0),
+        stadiumClick: Number(data.actions?.stadiumClick ?? 0),
+      },
+    };
+  }
+
+  async countAction(userId: string, action: SecretAction): Promise<void> {
+    await this.call("ntr_count_action", { p_user_id: userId, p_action: action });
   }
 
   async getRanking(query: RankingQuery): Promise<RankingPage> {

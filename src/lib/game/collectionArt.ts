@@ -42,16 +42,14 @@ function mosaic(
   };
 }
 
+/* 히든 엔딩은 모자이크 없이 무늬로 가린다. */
 const ENDING_COLUMNS: EndingType[] = ["success", "failure", "special"];
 
 /* 역린이 가장 많은 스테이지의 역린 수. build-images.mjs 의 BOOKS.taboos 와 같다. */
 const TABOO_COLUMNS = 7;
 
-/* 히든엔딩 및 주인공 엔딩 잠금 무늬 */
-
-/* 히든엔딩 및 주인공 엔딩 잠금 무늬 */
-
-export function lockedHiddenArt(): CSSProperties {
+/* 히든 엔딩과 주인공 엔딩을 가리는 무늬. 색으로도 무슨 그림인지 알 수 없다. */
+export function lockedSecretArt(): CSSProperties {
   return {
     backgroundColor: "#211B39",
     backgroundImage:
@@ -64,9 +62,7 @@ export function lockedEndingArt(
   stageId: StageId,
   type: EndingType
 ): CSSProperties {
-  if (type === "hidden") {
-    return lockedHiddenArt();
-  }
+  if (type === "hidden") return lockedSecretArt();
 
   return mosaic(
     "endings",
@@ -75,12 +71,8 @@ export function lockedEndingArt(
     ENDING_COLUMNS.indexOf(type)
   );
 }
-/* 역린 도감 잠금 이미지 */
 
-export function lockedTabooArt(
-  tabooId: string,
-  stageId: StageId
-): CSSProperties {
+export function lockedTabooArt(tabooId: string, stageId: StageId): CSSProperties {
   return mosaic(
     "taboos",
     TABOO_COLUMNS,

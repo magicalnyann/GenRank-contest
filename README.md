@@ -103,12 +103,12 @@ npm run dev                  # http://localhost:3000
   </tr>
   <tr>
     <td><img src="assets/readme/result.webp" alt="설득 성공 결과 화면. 이 과장이 진라면 발주서를 들고 있다"></td>
-    <td><img src="assets/readme/endings.webp" alt="엔딩 도감. 21개 가운데 8개를 봤고, 못 본 엔딩은 모자이크로 가려져 있다"></td>
+    <td><img src="assets/readme/endings.webp" alt="엔딩 도감. 34개 가운데 11개를 봤고, 못 본 엔딩은 모자이크나 무늬로 가려져 있다"></td>
     <td><img src="assets/readme/taboos.webp" alt="역린 도감. 37개 가운데 10개를 밟았고, 못 찾은 역린은 모자이크로 가려져 있다"></td>
   </tr>
   <tr>
-    <td valign="top"><b>결과</b><br>성공, 실패, 특수 엔딩을 합쳐 21가지입니다. 다음 상대로 넘어가거나, 다시 하거나, 그림으로 저장해 보낼 수 있습니다.</td>
-    <td valign="top"><b>엔딩 도감</b><br>본 엔딩이 그림 카드로 모입니다. 못 본 것은 모자이크만 보입니다.</td>
+    <td valign="top"><b>결과</b><br>상대마다 성공, 실패, 특수, 히든 엔딩이 있습니다. 다음 상대로 넘어가거나, 다시 하거나, 그림으로 저장해 보낼 수 있습니다.</td>
+    <td valign="top"><b>엔딩 도감</b><br>본 엔딩이 그림 카드로 모입니다. 여러 판의 기록을 모아야 열리는 주인공 엔딩까지 모두 34개입니다.</td>
     <td valign="top"><b>역린 도감</b><br>밟은 역린 37종이 모입니다. 어려운 상대를 적은 대화로 이기면 <a href="https://choeae-ppaetgi.vercel.app/ranking">랭킹</a>에 오릅니다.</td>
   </tr>
 </table>
@@ -137,6 +137,8 @@ npm run dev                  # http://localhost:3000
 | 맞힌 개수 | 0 | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 설득력 | -30 | -20 | -10 | +15 | +30 | +40 |
+
+**엔딩.** 상대마다 성공, 실패, 특수, 히든 엔딩이 하나씩(28개) 있고, 주인공 엔딩이 6개 있습니다. 히든 엔딩은 숨은 조건을 채우고 이기면 성공 엔딩을 대신하며, 마지막 대사와 장면도 그 엔딩에 맞게 AI가 씁니다. 주인공 엔딩은 상대 일곱 명의 기록을 모으면 열립니다. 조건을 미리 알고 싶지 않다면 이 링크는 열지 마세요. ([secretEndings.ts](src/lib/server/secretEndings.ts))
 
 **랭킹 점수.** 성공한 판은 난이도(별) × 1,000 + 남긴 대화 비율 × 1,000점입니다. 스테이지마다 가장 높은 점수 하나만 쓰고, 전체 랭킹은 그 합계입니다. ([score.ts](src/lib/game/score.ts))
 
@@ -241,7 +243,7 @@ npm run dev                  # http://localhost:3000
 | `npm test` | 단위·API 테스트. AI는 가짜(mock)를 씁니다. 로컬 DB가 떠 있지 않으면 DB를 쓰는 테스트만 건너뜁니다. |
 | `npm run db:test:up` / `npm run db:test:down` | 테스트용 로컬 DB(Postgres + PostgREST)를 Docker로 띄우고 지웁니다. |
 | `npm run test:db` | 로컬 DB에 실제로 읽고 쓰는 테스트 |
-| `npm run test:live` | 실제 모델과 실제 GenRank 데이터로 점검합니다. OpenAI 사용료가 듭니다. `npm run test:live -- judge`처럼 `genrank`, `judge`, `games`, `stages`, `quiz`, `verdict`, `balance` 중 하나만 돌릴 수 있습니다. `genrank`는 GenRank 연동만 확인하고 OpenAI를 쓰지 않습니다. `balance`는 AI가 플레이어를 맡아 난이도를 잽니다. |
+| `npm run test:live` | 실제 모델과 실제 GenRank 데이터로 점검합니다. OpenAI 사용료가 듭니다. `npm run test:live -- judge`처럼 `genrank`, `judge`, `games`, `stages`, `quiz`, `verdict`, `hidden`, `balance` 중 하나만 돌릴 수 있습니다. `genrank`는 GenRank 연동만 확인하고 OpenAI를 쓰지 않습니다. `balance`는 AI가 플레이어를 맡아 난이도를 잽니다. |
 | `npm run images` | `assets/images`의 원본 그림으로 화면에 쓰는 WebP, 링크 미리보기 그림, 앱 아이콘을 만듭니다. |
 | `npm run audio` | `assets/audio`의 원본 소리로 게임에 쓰는 목소리와 효과음 파일을 만듭니다. ffmpeg가 필요합니다. |
 | `npm run db:migrate` | `supabase/migrations`의 SQL을 Supabase 프로젝트에 적용합니다. `-- --status`를 붙이면 적용 여부만 보여 줍니다. |
@@ -321,6 +323,7 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 | POST | `/api/chat` | 플레이어 발언 한 턴. `allyId`를 넣으면 그 AI의 답변을 붙여 내밉니다. 설득력이 바뀐 까닭(`turnGain`: 말, 지원군, 막힌 점수)과 부른 지원군(`usedAllies`), 지금의 상한(`proofLimit`)이 함께 옵니다. |
 | GET | `/api/game/:id/result` | 끝난 판의 결과. 통한 이유와 AI들의 실제 답변이 들어 있습니다. |
 | GET | `/api/collection/taboos`, `/api/collection/endings` | 역린 도감, 엔딩 도감. 못 찾은 항목은 제목과 설명이 `null`입니다. |
+| POST | `/api/collection/taboos` | 숨은 엔딩의 조건이 되는 행동 세기. `action: "catView"` 또는 `"stadiumClick"`(진행 중인 판의 `sessionId` 필요) |
 | GET | `/api/progress` | 스테이지별 플레이 횟수, 클리어 여부, 최고 기록, 수집 현황 |
 | GET | `/api/ranking?stageId=5&limit=20` | 스테이지 순위. `stageId`를 빼면 전체 순위입니다. |
 | GET | `/api/stats` | 스테이지별 전체 플레이 수와 성공률 |
@@ -344,6 +347,7 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 | `dialogue_logs` | 턴별 발언, 대사, 판정 | 세션과 함께 삭제 |
 | `game_results` | 끝난 판의 결과(순위와 통계의 근거) | 계속 |
 | `user_taboos`, `user_endings` | 도감 | 계속 |
+| `user_actions` | 숨은 엔딩의 조건이 되는 행동을 한 횟수 | 계속 |
 | `usage_counters` | 하루 사용량 한도, GenRank 호출 간격 | 기한이 지나면 삭제 |
 | `genrank_snapshots` | 스테이지별 주간 데이터(순위, 답변 발췌, 인용한 글) | 계속 |
 
@@ -390,7 +394,7 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 <summary><b>그림과 소리를 바꾸는 방법</b></summary>
 
 - 그림을 바꿀 때는 `assets/images`의 PNG를 바꾸고 `npm run images`를 실행합니다. `public/images`의 파일은 이 명령이 만드는 결과물이라 직접 고치지 않습니다.
-- 도감 그림은 `assets/images/endings/stage01_success.png`(`failure`, `special`도 같습니다)와 `assets/images/taboos/stage01_taboo01.png`처럼 이름을 붙입니다. 목록에 쓰는 작은 카드와, 못 찾았을 때 보이는 모자이크도 함께 만들어집니다.
+- 도감 그림은 `assets/images/endings/stage01_success.png`(`failure`, `special`, `hidden`도 같습니다), `assets/images/endings/player_normal.png`(주인공 엔딩), `assets/images/taboos/stage01_taboo01.png`처럼 이름을 붙입니다. 목록에 쓰는 작은 카드와, 못 찾았을 때 보이는 모자이크도 함께 만들어집니다. 히든 엔딩과 주인공 엔딩은 모자이크 대신 무늬로 가립니다.
 - 원본이 아직 없는 도감 그림은 [scripts/lib/artwork-plan.mjs](scripts/lib/artwork-plan.mjs)의 `STAND_INS`에 적어 두면 캐릭터 그림으로 대신 만듭니다. 원본을 넣으면 그 항목을 지웁니다.
 - 목소리와 효과음을 바꿀 때는 `assets/audio/voices`(`5_기본.wav`처럼 스테이지 번호와 목소리 이름)와 `assets/audio/sfx`의 WAV를 바꾸고 `npm run audio`를 실행합니다. 원본과 결과물은 git에 넣지 않습니다. 결과물은 바이트를 섞어 두어 그 파일만 내려받아서는 재생되지 않습니다.
 - 배경 음악은 `public/audio/bgm`에 있습니다. 소리를 어디에서 쓰는지는 [src/lib/client/sound.ts](src/lib/client/sound.ts)에 있습니다.

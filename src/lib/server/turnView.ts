@@ -4,6 +4,7 @@ import type { StageBundle } from "./characters";
 import type { GameResultResponse } from "./contracts";
 import type { GameState as EngineState } from "@/lib/game/gameEngine";
 import type { GameClues, TriggeredTaboo } from "@/store/gameStore";
+import type { StageEnding } from "@/types/taboo";
 
 /* ========================================
    최애뺏기! - 판의 진행 내용을 화면에 보여 줄 형태로 바꾸기
@@ -45,6 +46,30 @@ export function toTriggeredTaboo(
         collectionNumber: taboo.collectionNumber,
       }
     : null;
+}
+
+/* ========================================
+   끝난 판
+======================================== */
+
+/* 이 판의 엔딩. 아직 끝나지 않았으면 null
+   히든 엔딩은 성공한 판에서 열리므로 endingId 로만 알아볼 수 있다. */
+export function endingOf(
+  state: EngineState,
+  bundle: StageBundle
+): StageEnding | null {
+  const { endings } = bundle.character.strategy;
+
+  if (!state.endingType) return null;
+
+  return state.endingId === endings.hidden.id
+    ? endings.hidden
+    : endings[state.endingType];
+}
+
+/* 이번 판에서 역린을 밟은 횟수 */
+export function tabooCountOf(state: EngineState): number {
+  return state.history.reduce((count, item) => count + item.triggerCount, 0);
 }
 
 /* ========================================

@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, RotateCcw, Share2 } from "lucide-react";
-import { assetUrl } from "@/lib/assetUrl";
-import GameDialog from "@/components/common/GameDialog";
+import { Award, LoaderCircle, RotateCcw, Share2 } from "lucide-react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
 import SiteNav from "@/components/common/SiteNav";
+import {
+  PlayerEndingNotice,
+  PlayerEndingScene,
+  usePlayerEndings,
+} from "@/components/result/PlayerEndings";
 import {
   Breakdown,
   Findings,
@@ -23,7 +26,7 @@ import { getStageById } from "@/data/stages";
 import { useApi } from "@/lib/client/api";
 import { playSound, useBgm } from "@/lib/client/sound";
 import { CHARACTER_NAMES } from "@/lib/game/labels";
-import { nextOpponent } from "@/lib/game/resultStory";
+import { isWin, nextOpponent } from "@/lib/game/resultStory";
 import { isGameFinished, useGameStore } from "@/store/gameStore";
 
 import type {
@@ -55,425 +58,16 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
     if (isGameFinished(game.gameStatus)) game.resetGame();
   }, []);
 
-    /* ========================================
-     주인공 엔딩 연출 관리
-     - 엔딩별 최초 감상 기록 관리
-     - 동시 해금 시 미감상 엔딩 유지
-     - 기존 수집 기록 유지
-  ======================================== */
-
-  const [endingIndex, setEndingIndex] =
-    useState<number | null>(null);
-
-  const [showEndingPopup, setShowEndingPopup] =
-    useState(false);
-
-  const [viewedEndingIds, setViewedEndingIds] =
-    useState<string[]>([]);
-
-  const [endingStorageReady, setEndingStorageReady] =
-    useState(false);
-
-  const [popupDismissed, setPopupDismissed] =
-    useState(false);
-
-  /* 이번 판에서 최초 해금한 주인공 엔딩 */
-
-  const extraEndings = (data?.extraEndings ?? []).filter(
-    (ending) => ending.category === "player"
-  );
-
-  /* 아직 감상하지 않은 주인공 엔딩 */
-
-  const unviewedEndings = extraEndings.filter(
-    (ending) => !viewedEndingIds.includes(ending.id)
-  );
-
-  /* 현재 감상 중인 주인공 엔딩 */
-
-  const currentEnding =
-    endingIndex !== null
-      ? extraEndings[endingIndex]
-      : null;
-
-  /* ========================================
-     세션 변경 시 연출 상태 초기화
-  ======================================== */
-
-  useEffect(() => {
-    setEndingIndex(null);
-    setShowEndingPopup(false);
-    setViewedEndingIds([]);
-    setEndingStorageReady(false);
-    setPopupDismissed(false);
-  }, [sessionId]);
-
-  /* ========================================
-     엔딩별 감상 기록 불러오기
-  ======================================== */
-
-  useEffect(() => {
-    if (!data || data.sessionId !== sessionId) {
-      return;
-    }
-
-    const savedEndingIds: string[] = [];
-
-    const playerEndings = (data.extraEndings ?? []).filter(
-      (ending) => ending.category === "player"
-    );
-
-    for (const ending of playerEndings) {
-      try {
-        const storageKey =
-          `player-ending-viewed:${sessionId}:${ending.id}`;
-
-        const viewed =
-          localStorage.getItem(storageKey);
-
-        if (viewed === "1") {
-          savedEndingIds.push(ending.id);
-        }
-      } catch {
-        // 저장소 접근 제한 시에도 정상 진행
-      }
-    }
-
-    setViewedEndingIds((previous) => {
-      return Array.from(
-        new Set([
-          ...previous,
-          ...savedEndingIds,
-        ])
-      );
-    });
-
-    setEndingStorageReady(true);
-  }, [data, sessionId]);
-
-  /* ========================================
-     주인공 엔딩 최초 해금 팝업
-  ======================================== */
-
-  useEffect(() => {
-    if (!data) {
-      return;
-    }
-
-    if (progress.isLoading) {
-      return;
-    }
-
-    if (!endingStorageReady) {
-      return;
-    }
-
-    if (unviewedEndings.length === 0) {
-      return;
-    }
-
-    if (endingIndex !== null) {
-      return;
-    }
-
-    if (showEndingPopup) {
-      return;
-    }
-
-    if (popupDismissed) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      setShowEndingPopup(true);
-
-      playSound("unlock");
-    }, 2000);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [
-    data,
-    sessionId,
-    progress.isLoading,
-    endingStorageReady,
-    unviewedEndings.length,
-    endingIndex,
-    showEndingPopup,
-    popupDismissed,
-  ]);
-
-  /* ========================================
-     주인공 엔딩 열기
-  ======================================== */
-
-  const openPlayerEnding = (endingId: string) => {
-    const index = extraEndings.findIndex(
-      (ending) => ending.id === endingId
-    );
-
-    if (index === -1) {
-      return;
-    }
-
-    setShowEndingPopup(false);
-    setEndingIndex(index);
-
-    window.scrollTo(0, 0);
-  };
-
-  /* ========================================
-     팝업만 닫기
-     감상 완료 처리하지 않음
-  ======================================== */
-
-  const closeEndingPopup = () => {
-    setShowEndingPopup(false);
-    setPopupDismissed(true);
-  };
-
-  /* ========================================
-     미감상 엔딩 팝업 다시 열기
-  ======================================== */
-
-  const reopenEndingPopup = () => {
-    setPopupDismissed(false);
-    setShowEndingPopup(true);
-  };
-
-  /* ========================================
-     주인공 엔딩 감상 완료
-     현재 감상한 엔딩만 기록
-  ======================================== */
-
-  const returnToResult = () => {
-    if (!currentEnding) {
-      return;
-    }
-
-    const viewedId = currentEnding.id;
-
-    /* 현재 엔딩만 감상 완료 저장 */
-
-    try {
-      const storageKey =
-        `player-ending-viewed:${sessionId}:${viewedId}`;
-
-      localStorage.setItem(
-        storageKey,
-        "1"
-      );
-    } catch {
-      // 저장 제한 시에도 정상 복귀
-    }
-
-    /* 현재 화면의 감상 기록 갱신 */
-
-    setViewedEndingIds((previous) => {
-      if (previous.includes(viewedId)) {
-        return previous;
-      }
-
-      return [
-        ...previous,
-        viewedId,
-      ];
-    });
-
-    /* 아직 감상하지 않은 엔딩 확인 */
-
-    const remainingEndings = unviewedEndings.filter(
-      (ending) => ending.id !== viewedId
-    );
-
-    setEndingIndex(null);
-
-    /* 남은 엔딩이 있다면 다시 팝업 표시 */
-
-    if (remainingEndings.length > 0) {
-      setPopupDismissed(false);
-      setShowEndingPopup(true);
-    } else {
-      setPopupDismissed(true);
-      setShowEndingPopup(false);
-    }
-
-    window.scrollTo(0, 0);
-  };
-
-  useBgm(
-    currentEnding?.bgmPath ??
-      data?.ending.bgmPath ??
-      null,
-    {
-      volume: 0.45,
-      loop: Boolean(currentEnding),
-    }
-  );
-
-  const isNewEnding = data?.ending.isNew ?? false;
-
   /* 없는 판이거나 다른 사람의 판. 다시 불러와도 같다. */
   const isMissing = error?.code === "INVALID_SESSION";
 
-  useEffect(() => {
-    if (!isNewEnding) return;
-
-    /* 결과 음악이 시작된 뒤에 들리도록 조금 늦춘다. */
-    const timer = window.setTimeout(() => playSound("unlock"), 700);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [isNewEnding]);
-
-
-  /* ========================================
-     주인공 엔딩
-     검은 화면 전용 연출
-  ======================================== */
-
-  if (
-    currentEnding &&
-    currentEnding.category === "player"
-  ) {
+  if (data && !progress.isLoading) {
     return (
-      <main
-        key={currentEnding.id}
-        className="min-h-dvh bg-[#080611] text-white"
-      >
-        <style>{`
-          @keyframes endingFadeIn {
-            from {
-              opacity: 0;
-              transform: translateY(12px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-        `}</style>
-
-        <div
-          className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center px-4 py-10"
-          style={{
-            animation: "endingFadeIn 1.2s ease-out both",
-          }}
-        >
-
-          <p className="mb-3 text-sm font-black tracking-widest text-yellow-300">
-            {currentEnding.type}
-          </p>
-
-          <h1 className="mb-7 text-center text-3xl font-black">
-            {currentEnding.title}
-          </h1>
-
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={assetUrl(currentEnding.imagePath)}
-            alt={currentEnding.title}
-            width={1024}
-            height={1536}
-            className="max-h-[68dvh] w-full object-contain"
-          />
-
-          <div className="mt-8 w-full text-center">
-
-            <p className="whitespace-pre-line text-base font-bold leading-8 text-white/95">
-              {currentEnding.description}
-            </p>
-
-            {currentEnding.achievementTitle && (
-              <p className="mt-8 text-lg font-black text-yellow-300">
-                🏆 칭호 「{currentEnding.achievementTitle}」
-              </p>
-            )}
-
-          </div>
-
-          <div className="mt-10 w-full">
-
-           <button
-            type="button"
-            onClick={returnToResult}
-            className={`${buttonStyle("yellow", "large")} w-full`}
-          >
-              결과 화면으로 돌아가기
-          </button>
-        </div>
-      </div>
-      </main>
-    );
-  }
-
-  /* ========================================
-     기존 결과 화면
-  ======================================== */
-
-      if (data && !progress.isLoading) {
-    return (
-      <>
-        <Result
-          result={data}
-          clearedStageIds={
-            progress.data?.clearedStageIds ?? NO_STAGES
-          }
-        />
-
-        {/* 미감상 주인공 엔딩 다시 열기 */}
-
-        {endingStorageReady &&
-          popupDismissed &&
-          !showEndingPopup &&
-          unviewedEndings.length > 0 && (
-            <div className="fixed bottom-6 left-1/2 z-40 w-full max-w-sm -translate-x-1/2 px-5">
-              <button
-                type="button"
-                onClick={reopenEndingPopup}
-                className={`${buttonStyle("yellow", "large")} w-full`}
-              >
-                미감상 엔딩 {unviewedEndings.length}개 확인하기
-              </button>
-            </div>
-          )}
-
-        {/* 주인공 엔딩 최초 해금 팝업 */}
-
-        {showEndingPopup && unviewedEndings.length > 0 && (
-          <GameDialog
-            title="새로운 엔딩이 열렸습니다!"
-            onClose={closeEndingPopup}
-          >
-            <div className="py-6 text-center">
-              <p className="mb-3 text-sm font-black tracking-widest text-yellow-300">
-                NEW ENDING
-              </p>
-
-              <p className="mb-6 text-lg font-black text-white">
-                당신의 이야기가 새로운 결말을 맞이했습니다.
-              </p>
-
-              <div className="space-y-3">
-                {unviewedEndings.map((ending) => (
-                  <button
-                    key={ending.id}
-                    type="button"
-                    onClick={() => openPlayerEnding(ending.id)}
-                    className={`${buttonStyle("yellow", "large")} w-full`}
-                  >
-                    {unviewedEndings.length === 1
-                      ? "엔딩 확인하기"
-                      : `${ending.type} 확인하기`}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </GameDialog>
-        )}
-      </>
+      <Result
+        key={data.sessionId}
+        result={data}
+        clearedStageIds={progress.data?.clearedStageIds ?? NO_STAGES}
+      />
     );
   }
 
@@ -542,22 +136,45 @@ function Result({
   const [sharing, setSharing] = useState(false);
 
   const stage = getStageById(result.stageId)!;
-  const isSuccess =
-  result.endingType === "success"
-  result.endingType === "hidden";
+  const isSuccess = isWin(result.endingType);
   const next = isSuccess ? nextOpponent(stage.id, clearedStageIds) : null;
 
+  const { ending } = result;
+  const player = usePlayerEndings(result.sessionId, result.playerEndings);
+
+  /* 주인공 엔딩을 보는 동안에는 그 엔딩의 노래를 되풀이한다. */
+  useBgm(player.watching?.bgmPath ?? ending.bgmPath, {
+    volume: 0.45,
+    loop: player.watching !== null,
+  });
+
+  useEffect(() => {
+    if (!ending.isNew) return;
+
+    /* 결과 음악이 시작된 뒤에 들리도록 조금 늦춘다. */
+    const timer = window.setTimeout(() => playSound("unlock"), 700);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [ending.isNew]);
+
   const retry = () => router.replace(`/play/${stage.id}`);
+
+  if (player.watching) {
+    return (
+      <PlayerEndingScene
+        ending={player.watching}
+        onBack={player.finishWatching}
+      />
+    );
+  }
 
   return (
     <main className="bg-white text-game-black [--focus:var(--game-black)]">
       <SiteNav />
 
       <ResultHero result={result} stage={stage} />
-
-      {/* 신규 엔딩 획득 */}
-
-
       <LastScene result={result} stage={stage} />
 
       <Reasons result={result} stage={stage} />
@@ -573,6 +190,17 @@ function Result({
       ==================================== */}
 
       <footer className="sticky bottom-0 z-20 border-t-4 border-game-black bg-game-navy px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 [--focus:var(--game-mint)]">
+        {player.postponed && (
+          <button
+            type="button"
+            onClick={player.openNotice}
+            className={`${buttonStyle("white")} mx-auto mb-3 !flex w-full max-w-3xl`}
+          >
+            <Award aria-hidden="true" size={20} strokeWidth={3} />
+            미감상 엔딩 {player.unviewed.length}개 확인하기
+          </button>
+        )}
+
         <div className="mx-auto flex max-w-3xl gap-2">
           {isSuccess ? (
             <>
@@ -624,6 +252,14 @@ function Result({
 
       {sharing && (
         <ShareDialog result={result} onClose={() => setSharing(false)} />
+      )}
+
+      {player.noticeOpen && (
+        <PlayerEndingNotice
+          unviewed={player.unviewed}
+          onWatch={player.watch}
+          onClose={player.closeNotice}
+        />
       )}
     </main>
   );

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { normalStages, stages } from "@/data/stages";
 import {
   answersToCompare,
+  isWin,
   nextOpponent,
   outcomeText,
   reasonsTitle,
@@ -39,7 +40,7 @@ const stepped = (title: string, level: string) =>
 
 describe("승패를 적은 문장", () => {
   it.each(stages)("조사를 맞춘다: $currentBrand, $targetBrand", (stage) => {
-    for (const endingType of ["success", "failure", "special"] as const) {
+    for (const endingType of ["success", "failure", "special", "hidden"] as const) {
       expect(
         outcomeText({ endingType, stageId: stage.id, taboos: [] }, stage)
       ).not.toMatch(/undefined|null|\(|\//);
@@ -55,6 +56,22 @@ describe("승패를 적은 문장", () => {
     expect(
       outcomeText({ endingType: "failure", stageId: 1, taboos: [] }, first!)
     ).toBe("이 과장의 최애는 그대로 신라면입니다");
+  });
+
+  it("히든 엔딩은 이긴 판이다", () => {
+    const [first] = stages;
+
+    expect(
+      outcomeText({ endingType: "hidden", stageId: 1, taboos: [] }, first!)
+    ).toBe("이 과장의 숨겨진 결말을 발견했습니다");
+
+    expect(
+      reasonsTitle({ endingType: "hidden", bestLine: null, verdict: null })
+    ).toBe("이 말이 통했습니다");
+
+    expect(
+      (["success", "failure", "special", "hidden"] as const).filter(isWin)
+    ).toEqual(["success", "hidden"]);
   });
 
   it("역린 때문에 진 판은 그렇게 말한다", () => {

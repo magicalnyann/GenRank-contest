@@ -9,7 +9,7 @@ import type {
 } from "@/types/ai";
 import type { StageId } from "@/types/game";
 import type { QuizResult } from "@/types/quiz";
-import type { EndingType } from "@/types/taboo";
+import type { GameOutcome } from "@/types/taboo";
 
 /* ========================================
    최애뺏기! - 게임 저장소
@@ -100,10 +100,22 @@ export interface TurnRecord {
   persuasionAfter: number;
 }
 
+/* 성공, 실패, 특수 엔딩과 별개로 조건을 채우면 함께 열리는 엔딩 */
+export interface SecretEndingRecord {
+  id: string;
+
+  /* 캐릭터의 히든 엔딩 또는 주인공 엔딩 */
+  type: "hidden" | "player";
+}
+
 /* 끝난 판의 결과. 랭킹과 통계의 근거가 된다. */
 export interface OutcomeRecord {
-  outcome: EndingType;
+  outcome: GameOutcome;
   endingId: string;
+
+  /* 이번 판에서 함께 열린 숨은 엔딩 */
+  secretEndings?: SecretEndingRecord[];
+
   turnsUsed: number;
   maxTurns: number;
   finalPersuasion: number;
@@ -120,6 +132,27 @@ export interface SaveEffects {
 
   /* 이번에 게임이 끝났을 때의 결과. 엔딩 도감에도 기록한다. */
   outcome?: OutcomeRecord;
+}
+
+/* ========================================
+   숨은 엔딩
+======================================== */
+
+/* 조건이 되는 행동: 역린 도감에서 고양이 카드 열어 보기, 사직구장 배경 누르기 */
+export type SecretAction = "catView" | "stadiumClick";
+
+/* 숨은 엔딩을 판정하는 데 쓰는 기록. 지금 끝나는 판은 들어 있지 않다. */
+export interface EndingFacts {
+  /* 발견한 역린마다 밟은 횟수와 처음 밟은 시각 */
+  taboos: Array<{ id: string; count: number; firstAt: number }>;
+
+  /* 지금까지 본 엔딩 */
+  endingIds: string[];
+
+  /* 이 스테이지에서 설득에 성공한 판들 */
+  wins: Array<{ tabooCount: number; at: number }>;
+
+  actions: Record<SecretAction, number>;
 }
 
 /* ========================================
@@ -238,6 +271,12 @@ export interface GameRepository {
   saveSession(session: GameSession, effects?: SaveEffects): Promise<boolean>;
 
   getProgress(userId: string): Promise<PlayerProgress>;
+
+  /* 숨은 엔딩을 판정하는 데 쓰는 기록. 판이 끝날 때만 읽는다. */
+  getEndingFacts(userId: string, stageId: StageId): Promise<EndingFacts>;
+
+  /* 숨은 엔딩의 조건이 되는 행동을 한 번 센다. 등록된 사용자만 셀 수 있다. */
+  countAction(userId: string, action: SecretAction): Promise<void>;
 
   /* 사용자마다 스테이지별 최고 점수 하나씩을 더해 순위를 매긴다.
      점수가 같으면 적은 대화 횟수 → 짧은 시간 → 먼저 달성한 순이다. */

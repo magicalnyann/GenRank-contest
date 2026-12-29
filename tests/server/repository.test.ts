@@ -490,6 +490,150 @@ describe.each(implementations)("저장소: $name", (implementation) => {
       });
     });
 
+    describe("숨은 엔딩", () => {
+      const NO_ACTIONS = { catView: 0, stadiumClick: 0 };
+
+      it("처음 온 사용자는 판정에 쓸 기록이 없다", async () => {
+        expect(await repo.getEndingFacts(randomUUID(), 5)).toEqual({
+          taboos: [],
+          endingIds: [],
+          wins: [],
+          actions: NO_ACTIONS,
+        });
+      });
+
+      it("밟은 역린, 본 엔딩, 이 스테이지에서 이긴 판을 모아 준다", async () => {
+        const userId = randomUUID();
+        const before = Date.now();
+        const session = await seed(4, userId);
+
+        await repo.saveSession(session, { tabooId: "S04_T01" });
+        await repo.saveSession(
+          { ...session, version: 1 },
+          {
+            tabooId: "S04_T01",
+            outcome: makeOutcome({ endingId: "S04_E01", tabooCount: 2 }),
+          }
+        );
+
+        /* 진 판과 다른 스테이지의 판은 wins 에 넣지 않는다. */
+        await finish(userId, 4, {
+          outcome: "failure",
+          endingId: "S04_E02",
+          tabooCount: 0,
+        });
+        await finish(userId, 5, { endingId: "S05_E01" });
+
+        /* 다른 사람의 기록은 섞이지 않는다. */
+        await finish(randomUUID(), 4, { endingId: "S04_E01" });
+
+        const facts = await repo.getEndingFacts(userId, 4);
+
+        expect(facts.taboos).toEqual([
+          { id: "S04_T01", count: 2, firstAt: expect.any(Number) },
+        ]);
+        expect([...facts.endingIds].sort()).toEqual([
+          "S04_E01",
+          "S04_E02",
+          "S05_E01",
+        ]);
+        expect(facts.wins).toEqual([{ tabooCount: 2, at: expect.any(Number) }]);
+        expect(facts.actions).toEqual(NO_ACTIONS);
+
+        /* 역린을 찾은 뒤에 이긴 판인지 견주므로 두 시각의 앞뒤가 맞아야 한다. */
+        const firstAt = facts.taboos[0]!.firstAt;
+        const wonAt = facts.wins[0]!.at;
+
+        expect(wonAt).toBeGreaterThanOrEqual(firstAt);
+
+        for (const at of [firstAt, wonAt]) {
+          expect(Math.abs(at - before)).toBeLessThan(60_000);
+        }
+      });
+
+      it("조건이 되는 행동을 사용자마다 따로 센다", async () => {
+        const { userId } = await seed();
+        const { userId: other } = await seed();
+
+        await repo.countAction(userId, "catView");
+        await Promise.all([
+          repo.countAction(userId, "catView"),
+          repo.countAction(userId, "catView"),
+          repo.countAction(userId, "stadiumClick"),
+        ]);
+        await repo.countAction(other, "stadiumClick");
+
+        /* 어느 스테이지의 판을 판정하든 같은 횟수다. */
+        for (const stageId of [5, 7] as const) {
+          expect((await repo.getEndingFacts(userId, stageId)).actions).toEqual({
+            catView: 3,
+            stadiumClick: 1,
+          });
+        }
+
+        expect((await repo.getEndingFacts(other, 7)).actions).toEqual({
+          catView: 0,
+          stadiumClick: 1,
+        });
+      });
+
+      it("등록되지 않은 사용자의 행동은 세지 않는다", async () => {
+        await expect(
+          repo.countAction(randomUUID(), "catView")
+        ).rejects.toThrow();
+      });
+
+      it("성공 엔딩과 함께 열린 숨은 엔딩을 도감에 한 번만 남긴다", async () => {
+        const userId = randomUUID();
+        const session = await seed(2, userId);
+
+        const outcome = makeOutcome({
+          endingId: "S02_E01",
+          turnsUsed: 3,
+          secretEndings: [
+            { id: "stage02_hidden", type: "hidden" },
+            { id: "player_normal", type: "player" },
+          ],
+        });
+
+        await repo.saveSession(session, { outcome });
+
+        /* 같은 판의 결과가 다시 들어와도 무시한다. */
+        await repo.saveSession({ ...session, version: 1 }, { outcome });
+
+        const second = await finish(userId, 2, {
+          endingId: "S02_E01",
+          secretEndings: [{ id: "stage02_hidden", type: "hidden" }],
+        });
+
+        expect(second.id).not.toBe(session.id);
+
+        const { endings, stages } = await repo.getProgress(userId);
+
+        expect(endings).toHaveLength(3);
+        expect(endings).toEqual(
+          expect.arrayContaining(
+            [
+              { id: "S02_E01", count: 2 },
+              { id: "stage02_hidden", count: 2 },
+              { id: "player_normal", count: 1 },
+            ].map((ending) =>
+              expect.objectContaining({
+                ...ending,
+                stageId: 2,
+                firstSessionId: session.id,
+              })
+            )
+          )
+        );
+
+        /* 이긴 판의 수에는 들어가지 않는다. */
+        expect(stages).toEqual([
+          { stageId: 2, plays: 2, successes: 2, bestTurns: 3 },
+        ]);
+      });
+    });
+
     describe("랭킹과 통계", () => {
       /* 다른 테스트가 쓰지 않는 스테이지로 확인한다. */
       const STAGE: StageId = 6;
@@ -902,6 +1046,7 @@ describe.skipIf(!dbReady)("Supabase 접근 권한", () => {
     "game_results",
     "user_taboos",
     "user_endings",
+    "user_actions",
     "usage_counters",
     "genrank_snapshots",
   ];
@@ -911,6 +1056,8 @@ describe.skipIf(!dbReady)("Supabase 접근 권한", () => {
     ["ntr_take_quota", { p_bucket: "x", p_limit: 1, p_ttl_seconds: 60 }],
     ["ntr_save_session", { p_session: { id: randomUUID() }, p_expected_version: 0 }],
     ["ntr_player_progress", { p_user_id: randomUUID() }],
+    ["ntr_ending_facts", { p_user_id: randomUUID(), p_stage_id: 5 }],
+    ["ntr_count_action", { p_user_id: randomUUID(), p_action: "catView" }],
     ["ntr_score_ranking", { p_base_points: [1, 1, 1, 1, 1, 1, 1], p_stage_id: 5 }],
     ["ntr_stage_stats", {}],
     ["ntr_purge", { p_cutoff: new Date(0).toISOString() }],

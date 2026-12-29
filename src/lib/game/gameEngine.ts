@@ -1,5 +1,5 @@
 import type { AIAnalysisResult, AIGameStatus, AIVerdict } from "../../types/ai";
-import type { StageCharacterData, TabooHistory, EndingType } from "../../types/taboo";
+import type { StageCharacterData, TabooHistory, GameOutcome } from "../../types/taboo";
 import { MAX_ALLIES, PROOF_LIMIT } from "./allies";
 import { applyTabooPenalty, clampScore } from "./tabooPenalty";
 
@@ -34,8 +34,9 @@ export interface GameState {
   revealedNeedId?: string | null;
   quizTriggerId: string | null;
   quizUsed: boolean;
+  // 히든 엔딩이 열리면 서버가 endingId 만 바꾼다. endingType 은 success 로 남는다. (gameService.ts)
   endingId: string | null;
-  endingType: EndingType | null;
+  endingType: GameOutcome | null;
   requestIds: string[];
   turns: Array<{playerMessage: string; analysis: AIAnalysisResult; gain?: TurnGain}>;
   // 이번 주 GenRank 데이터로 정한 조건과 지금까지 부른 지원군. 이 규칙 전에 시작한 판에는 없다.
@@ -83,7 +84,7 @@ export function createGame(
   };
 }
 
-function settle(s: GameState, c: StageCharacterData, before: number, forced?: EndingType) {
+function settle(s: GameState, c: StageCharacterData, before: number, forced?: GameOutcome) {
   s.persuasionChange = s.persuasion - before;
   if (s.quizTriggerId && !forced) {
     s.gameStatus = "quiz";
@@ -92,12 +93,7 @@ function settle(s: GameState, c: StageCharacterData, before: number, forced?: En
   const ending = forced ?? (s.persuasion >= 100 ? "success" : s.remainingTurns <= 0 ? "failure" : null);
   s.endingType = ending;
   s.endingId = ending ? c.strategy.endings[ending].id : null;
-  s.gameStatus =
-  ending === "special"
-    ? "specialEnding"
-    : ending === "hidden"
-      ? "success"
-      : ending ?? "playing";
+  s.gameStatus = ending === "special" ? "specialEnding" : ending ?? "playing";
   return s;
 }
 
@@ -139,7 +135,7 @@ export function applyTurn(
     s.foundNeedIds = [...(s.foundNeedIds ?? []),needId];
   }
   const d = analysis.decision;
-  let forced: EndingType | undefined;
+  let forced: GameOutcome | undefined;
   switch (d.type) {
     case "normal": {
       const [veryEffective,effective,neutral] = PERSUASION_POINTS[s.stageId];

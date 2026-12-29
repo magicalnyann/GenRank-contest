@@ -13,7 +13,7 @@ import {
   ENDING_TYPE_LABELS,
   stageLabel,
 } from "@/lib/game/labels";
-import { outcomeText, upsetText } from "@/lib/game/resultStory";
+import { isWin, outcomeText, upsetText } from "@/lib/game/resultStory";
 
 import type { GameResultResponse } from "@/lib/server/contracts";
 import type { Stage } from "@/types/game";
@@ -22,7 +22,7 @@ import type { EndingType } from "@/types/taboo";
 /* ========================================
    최애뺏기! - 승패와 엔딩 그림
 
-   이긴 판의 바탕은 상대의 색이다.
+   이긴 판의 바탕은 상대의 색이다. 히든 엔딩은 따로 색을 둔다.
 ======================================== */
 
 const HEADLINES: Record<EndingType, string> = {
@@ -34,7 +34,7 @@ const HEADLINES: Record<EndingType, string> = {
 
 const DARK_BACKGROUNDS: Record<Exclude<EndingType, "success">, string> = {
   failure: "#232A47",
-  special: "#ff2f82",
+  special: "#E5146A",
   hidden: "#6422B8",
 };
 
@@ -47,7 +47,6 @@ export default function ResultHero({
 }) {
   const { ending, endingType, matchup } = result;
   const isSuccess = endingType === "success";
-  const isHidden = endingType === "hidden";
 
   return (
     <header
@@ -95,15 +94,13 @@ export default function ResultHero({
           </p>
 
           <p className="mt-1 text-[26px] font-black leading-[1.25] lg:text-[36px]">
-            {isHidden
-            ? `${CHARACTER_NAMES[stage.id]}의 숨겨진 결말을 발견했습니다!`
-            : outcomeText(result, stage)}
+            {outcomeText(result, stage)}
           </p>
 
-            {matchup && (
+          {matchup && (
             <>
               <p className="mt-2 text-base font-bold leading-relaxed">
-                {upsetText(isSuccess || isHidden, matchup)}
+                {upsetText(isWin(endingType), matchup)}
               </p>
 
               <div className="mt-3">
@@ -130,7 +127,7 @@ export default function ResultHero({
             <p className="mt-1 whitespace-pre-line text-[15px] font-bold leading-relaxed">
               {ending.description}
             </p>
-            
+
             {ending.achievementTitle && (
               <p className="mt-2 flex items-center gap-1.5 text-[15px] font-black">
                 <Award
