@@ -55,8 +55,11 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
     if (isGameFinished(game.gameStatus)) game.resetGame();
   }, []);
 
-     /* ========================================
+    /* ========================================
      주인공 엔딩 연출 관리
+     - 엔딩별 최초 감상 기록 관리
+     - 동시 해금 시 미감상 엔딩 유지
+     - 기존 수집 기록 유지
   ======================================== */
 
   const [endingIndex, setEndingIndex] =
@@ -65,87 +68,235 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
   const [showEndingPopup, setShowEndingPopup] =
     useState(false);
 
-  const [finishedExtras, setFinishedExtras] =
+  const [viewedEndingIds, setViewedEndingIds] =
+    useState<string[]>([]);
+
+  const [endingStorageReady, setEndingStorageReady] =
     useState(false);
+
+  const [popupDismissed, setPopupDismissed] =
+    useState(false);
+
+  /* 이번 판에서 최초 해금한 주인공 엔딩 */
 
   const extraEndings = (data?.extraEndings ?? []).filter(
     (ending) => ending.category === "player"
   );
+
+  /* 아직 감상하지 않은 주인공 엔딩 */
+
+  const unviewedEndings = extraEndings.filter(
+    (ending) => !viewedEndingIds.includes(ending.id)
+  );
+
+  /* 현재 감상 중인 주인공 엔딩 */
 
   const currentEnding =
     endingIndex !== null
       ? extraEndings[endingIndex]
       : null;
 
+  /* ========================================
+     세션 변경 시 연출 상태 초기화
+  ======================================== */
+
   useEffect(() => {
     setEndingIndex(null);
     setShowEndingPopup(false);
-
-    try {
-      setFinishedExtras(
-        sessionStorage.getItem(
-          `ending-viewed:${sessionId}`
-        ) === "1"
-      );
-    } catch {
-      setFinishedExtras(false);
-    }
+    setViewedEndingIds([]);
+    setEndingStorageReady(false);
+    setPopupDismissed(false);
   }, [sessionId]);
 
+  /* ========================================
+     엔딩별 감상 기록 불러오기
+  ======================================== */
+
   useEffect(() => {
-    if (
-      !data ||
-      progress.isLoading ||
-      extraEndings.length === 0 ||
-      finishedExtras ||
-      endingIndex !== null
-    ) {
+    if (!data || data.sessionId !== sessionId) {
       return;
     }
 
-    try {
-      if (
-        sessionStorage.getItem(
-          `ending-viewed:${sessionId}`
-        ) === "1"
-      ) return;
-    } catch {
-      // 저장 제한 시에도 정상 진행
+    const savedEndingIds: string[] = [];
+
+    const playerEndings = (data.extraEndings ?? []).filter(
+      (ending) => ending.category === "player"
+    );
+
+    for (const ending of playerEndings) {
+      try {
+        const storageKey =
+          `player-ending-viewed:${sessionId}:${ending.id}`;
+
+        const viewed =
+          localStorage.getItem(storageKey);
+
+        if (viewed === "1") {
+          savedEndingIds.push(ending.id);
+        }
+      } catch {
+        // 저장소 접근 제한 시에도 정상 진행
+      }
+    }
+
+    setViewedEndingIds((previous) => {
+      return Array.from(
+        new Set([
+          ...previous,
+          ...savedEndingIds,
+        ])
+      );
+    });
+
+    setEndingStorageReady(true);
+  }, [data, sessionId]);
+
+  /* ========================================
+     주인공 엔딩 최초 해금 팝업
+  ======================================== */
+
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
+
+    if (progress.isLoading) {
+      return;
+    }
+
+    if (!endingStorageReady) {
+      return;
+    }
+
+    if (unviewedEndings.length === 0) {
+      return;
+    }
+
+    if (endingIndex !== null) {
+      return;
+    }
+
+    if (showEndingPopup) {
+      return;
+    }
+
+    if (popupDismissed) {
+      return;
     }
 
     const timer = window.setTimeout(() => {
       setShowEndingPopup(true);
+
       playSound("unlock");
     }, 2000);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [
     data,
     sessionId,
     progress.isLoading,
-    extraEndings.length,
-    finishedExtras,
+    endingStorageReady,
+    unviewedEndings.length,
     endingIndex,
+    showEndingPopup,
+    popupDismissed,
   ]);
 
-  const openPlayerEnding = (index: number) => {
+  /* ========================================
+     주인공 엔딩 열기
+  ======================================== */
+
+  const openPlayerEnding = (endingId: string) => {
+    const index = extraEndings.findIndex(
+      (ending) => ending.id === endingId
+    );
+
+    if (index === -1) {
+      return;
+    }
+
     setShowEndingPopup(false);
     setEndingIndex(index);
+
     window.scrollTo(0, 0);
   };
 
-  const returnToResult = () => {
-    setEndingIndex(null);
+  /* ========================================
+     팝업만 닫기
+     감상 완료 처리하지 않음
+  ======================================== */
+
+  const closeEndingPopup = () => {
     setShowEndingPopup(false);
-    setFinishedExtras(true);
+    setPopupDismissed(true);
+  };
+
+  /* ========================================
+     미감상 엔딩 팝업 다시 열기
+  ======================================== */
+
+  const reopenEndingPopup = () => {
+    setPopupDismissed(false);
+    setShowEndingPopup(true);
+  };
+
+  /* ========================================
+     주인공 엔딩 감상 완료
+     현재 감상한 엔딩만 기록
+  ======================================== */
+
+  const returnToResult = () => {
+    if (!currentEnding) {
+      return;
+    }
+
+    const viewedId = currentEnding.id;
+
+    /* 현재 엔딩만 감상 완료 저장 */
 
     try {
-      sessionStorage.setItem(
-        `ending-viewed:${sessionId}`,
+      const storageKey =
+        `player-ending-viewed:${sessionId}:${viewedId}`;
+
+      localStorage.setItem(
+        storageKey,
         "1"
       );
     } catch {
       // 저장 제한 시에도 정상 복귀
+    }
+
+    /* 현재 화면의 감상 기록 갱신 */
+
+    setViewedEndingIds((previous) => {
+      if (previous.includes(viewedId)) {
+        return previous;
+      }
+
+      return [
+        ...previous,
+        viewedId,
+      ];
+    });
+
+    /* 아직 감상하지 않은 엔딩 확인 */
+
+    const remainingEndings = unviewedEndings.filter(
+      (ending) => ending.id !== viewedId
+    );
+
+    setEndingIndex(null);
+
+    /* 남은 엔딩이 있다면 다시 팝업 표시 */
+
+    if (remainingEndings.length > 0) {
+      setPopupDismissed(false);
+      setShowEndingPopup(true);
+    } else {
+      setPopupDismissed(true);
+      setShowEndingPopup(false);
     }
 
     window.scrollTo(0, 0);
@@ -262,7 +413,7 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
      기존 결과 화면
   ======================================== */
 
-    if (data && !progress.isLoading) {
+      if (data && !progress.isLoading) {
     return (
       <>
         <Result
@@ -272,10 +423,29 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
           }
         />
 
-        {showEndingPopup && extraEndings.length > 0 && (
+        {/* 미감상 주인공 엔딩 다시 열기 */}
+
+        {endingStorageReady &&
+          popupDismissed &&
+          !showEndingPopup &&
+          unviewedEndings.length > 0 && (
+            <div className="fixed bottom-6 left-1/2 z-40 w-full max-w-sm -translate-x-1/2 px-5">
+              <button
+                type="button"
+                onClick={reopenEndingPopup}
+                className={`${buttonStyle("yellow", "large")} w-full`}
+              >
+                미감상 엔딩 {unviewedEndings.length}개 확인하기
+              </button>
+            </div>
+          )}
+
+        {/* 주인공 엔딩 최초 해금 팝업 */}
+
+        {showEndingPopup && unviewedEndings.length > 0 && (
           <GameDialog
             title="새로운 엔딩이 열렸습니다!"
-            onClose={returnToResult}
+            onClose={closeEndingPopup}
           >
             <div className="py-6 text-center">
               <p className="mb-3 text-sm font-black tracking-widest text-yellow-300">
@@ -287,14 +457,14 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
               </p>
 
               <div className="space-y-3">
-                {extraEndings.map((ending, index) => (
+                {unviewedEndings.map((ending) => (
                   <button
                     key={ending.id}
                     type="button"
-                    onClick={() => openPlayerEnding(index)}
+                    onClick={() => openPlayerEnding(ending.id)}
                     className={`${buttonStyle("yellow", "large")} w-full`}
                   >
-                    {extraEndings.length === 1
+                    {unviewedEndings.length === 1
                       ? "엔딩 확인하기"
                       : `${ending.type} 확인하기`}
                   </button>

@@ -522,7 +522,7 @@ describe("GET /api/progress", () => {
       normalClearedCount: 0,
       hiddenUnlocked: false,
       taboos: { discovered: 0, total: SHOWN_TABOOS.length },
-      endings: { unlocked: 0, total: 21 },
+      endings: { unlocked: 0, total: 34 },
     });
 
     expect(data.stages).toHaveLength(7);
@@ -534,7 +534,7 @@ describe("GET /api/progress", () => {
       discoveredTaboos: 0,
       totalTaboos: SHOWN_TABOOS.filter(({ stageId }) => stageId === 5).length,
       unlockedEndings: 0,
-      totalEndings: 3,
+      totalEndings: 4,
     });
   });
 
@@ -561,7 +561,7 @@ describe("GET /api/progress", () => {
       normalClearedCount: 1,
       hiddenUnlocked: false,
       taboos: { discovered: 2, total: SHOWN_TABOOS.length },
-      endings: { unlocked: 2, total: 21 },
+      endings: { unlocked: 2, total: 34 },
     });
 
     expect((data.stages as unknown[])[4]).toEqual({
@@ -572,7 +572,7 @@ describe("GET /api/progress", () => {
       discoveredTaboos: 2,
       totalTaboos: SHOWN_TABOOS.filter(({ stageId }) => stageId === 5).length,
       unlockedEndings: 2,
-      totalEndings: 3,
+      totalEndings: 4,
     });
   });
 
@@ -679,8 +679,8 @@ describe("GET /api/collection", () => {
 
     const items = data.items as Array<Record<string, unknown>>;
 
-    expect(data).toMatchObject({ total: 21, unlockedCount: 1 });
-    expect(items).toHaveLength(21);
+    expect(data).toMatchObject({ total: 34, unlockedCount: 1 });
+    expect(items).toHaveLength(28);
 
     expect(items.find((item) => item.id === "S05_E01")).toMatchObject({
       collectionNumber: 13,
@@ -720,7 +720,7 @@ describe("GET /api/collection", () => {
     );
 
     expect(taboos).toMatchObject({ total: SHOWN_TABOOS.length, discoveredCount: 0 });
-    expect(endings).toMatchObject({ total: 21, unlockedCount: 0 });
+    expect(endings).toMatchObject({ total: 34, unlockedCount: 0 });
   });
 });
 
@@ -745,7 +745,11 @@ describe("GET /api/ranking, /api/stats", () => {
     );
 
     for (const entry of entries) {
+<<<<<<< HEAD
       expect(entry.name).toMatch(/^[가-힣]+( [가-힣]+){1,2} #\d{4}$/);
+=======
+      expect(entry.name).toMatch(/^[가-힣]+(?: [가-힣]+)+ #[0-9]{4}$/);
+>>>>>>> d69a1f8 (fix: 주인공 엔딩 최초 해금 및 중복 팝업 방지, 엔딩 개수 및 테스트 정비)
       expect(entry.title).toBe("업적 사냥꾼");
       expect(entry.clearedCount).toBe(1);
     }

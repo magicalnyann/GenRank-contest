@@ -216,7 +216,7 @@ export class MemoryGameRepository implements GameRepository {
         });
 
         this.record(this.endings, session, effects.outcome.endingId, at);
-                /* ========================================
+        /* ========================================
            캐릭터 히든엔딩 및 주인공 엔딩 판정
         ======================================== */
 
@@ -440,6 +440,13 @@ if (savedSession) {
           player_beastED:
             totalTriggerCount >= 100,
         };
+
+        /* ========================================
+           주인공 엔딩 최초 해금 처리
+           - 기존 수집 기록 유지
+           - 엔딩별 개별 해금
+           - 동시 해금 지원
+        ======================================== */
 
         for (const ending of PLAYER_ENDINGS) {
           if (playerConditions[ending.id]) {
