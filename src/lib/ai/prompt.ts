@@ -475,6 +475,7 @@ const ENDING_FACES = {
   failure:
     "- 이 결말에서는 voice 를 거절로 한다. emotion 은 장면에 맞게 고르고 defeat 는 쓰지 않는다.",
   special: `- 연출 지침에 맞는 표정과 목소리를 고른다.\n${NO_FINAL_FACE}`,
+  hidden: `- 히든 엔딩의 연출 지침에 맞는 표정과 목소리를 고른다.\n${NO_FINAL_FACE}`,
 } as const;
 
 export function buildEndingPrompt(request: EndingInput): PromptPair {
