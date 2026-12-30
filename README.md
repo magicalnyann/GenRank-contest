@@ -404,9 +404,11 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
 
 ## 출처
 
+- 캐릭터 일러스트 및 엔딩 이미지 : OpenAI GPT-6.3 Astra 으로 생성했습니다.
 - AI 추천 순위와 답변: [GenRank.com](https://www.genrank.com) (Source: GenRank.com)
 - 여자 캐릭터 목소리: あみたろの声素材工房 (Amitaro's Voice Material Studio, https://amitaro.net/), [이용 규약](https://amitaro.net/voice/voice_rule/)
 - 남자 캐릭터 목소리: ユーフルカ (YouFulca, https://youfulca.com/), [이용 규약](https://youfulca.com/kiyaku_jp/)
+- 배경음악(BGM) : Google Gemini (Lyria)
 - 효과음: [Pixabay](https://pixabay.com/sound-effects/), [Mixkit](https://mixkit.co/free-sound-effects/)
 - 목소리와 효과음 파일은 다시 나눠 줄 수 없어 이 저장소에 넣지 않았습니다. 필요하면 위의 원래 사이트에서 받아 주세요.
 - 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), [SIL Open Font License 1.1](src/app/fonts/LICENSE)
