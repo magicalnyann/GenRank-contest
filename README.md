@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/magicalnyann/GenRank-contest/Jiawoo/public/images/backgrounds/main-visual.png" alt="최애뺏기! 메인 키비주얼" width="100%">
+<a href="https://choeae-ppaetgi.vercel.app/"><img src="https://raw.githubusercontent.com/magicalnyann/GenRank-contest/Jiawoo/public/images/backgrounds/main-visual.png" alt="최애뺏기! 메인 키비주얼 - 클릭하면 게임 시작" width="100%"></a>
 
 # 최애뺏기!
 AI가 1위라는데, 그래도 안 바꾸실 건가요? 
