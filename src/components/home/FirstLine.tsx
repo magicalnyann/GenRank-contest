@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { SendHorizontal } from "lucide-react";
+import { LoaderCircle, SendHorizontal, WifiOff } from "lucide-react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
+import {
+  OFFLINE_START_NOTICE,
+  OPENING_NOTICE,
+  OPENING_SLOW_NOTICE,
+  SLOW_AFTER_MS,
+} from "@/lib/notices";
 import { queueFirstMessage, useGameStore } from "@/store/gameStore";
 
 import type { StageId } from "@/types/game";
@@ -15,6 +21,9 @@ import type { StageId } from "@/types/game";
    고르거나 적은 말을 들고 게임 화면으로 넘어가 곧바로 상대의 대답을 받는다.
    자바스크립트가 준비되기 전에 누르면 주소에 실어 보내고,
    게임 화면이 입력창에 채워 준다.
+
+   게임 화면이 열리기를 기다리는 동안, 오래 걸릴 때, 인터넷이 끊겼을 때
+   입력창 아래에 알린다. 알림 글은 처음부터 HTML 에 들어 있고 그때만 보인다.
 ======================================== */
 
 export default function FirstLine({
@@ -29,12 +38,53 @@ export default function FirstLine({
   const router = useRouter();
   const [text, setText] = useState("");
 
+  /* 게임 화면으로 넘어가는 중인지, 그게 오래 걸리는지, 인터넷이 끊겼는지 */
+  const [isOpening, startOpening] = useTransition();
+  const [isSlow, setIsSlow] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+
   const path = `/play/${stageId}`;
 
+  useEffect(() => {
+    if (!isOpening) return;
+
+    const timer = window.setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      setIsSlow(false);
+    };
+  }, [isOpening]);
+
+  /* 다시 연결되면 알림을 거둔다. */
+  useEffect(() => {
+    if (!isOffline) return;
+
+    const handleOnline = () => setIsOffline(false);
+
+    window.addEventListener("online", handleOnline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [isOffline]);
+
   const go = (line: string) => {
+    /* 끊긴 채로 넘어가면 빈 화면만 보게 된다. 쓴 말을 둔 채 여기서 알린다. */
+    if (!navigator.onLine) {
+      setIsOffline(true);
+      return;
+    }
+
+    setIsOffline(false);
+
     if (line) queueFirstMessage(stageId, line);
 
-    router.push(path);
+    /* 쓴 말은 주소에도 싣는다. 연결이 나빠 화면을 통째로 다시 받게 되면
+       기억해 둔 말이 사라지는데, 그때는 게임 화면이 주소의 말을 입력창에 채운다. */
+    startOpening(() =>
+      router.push(line ? `${path}?say=${encodeURIComponent(line)}` : path)
+    );
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -61,7 +111,7 @@ export default function FirstLine({
             className="
               game-button block w-full rounded-lg
               border-[3px] border-game-black bg-white
-              px-3 py-1.5 text-left text-sm font-black
+              px-3 py-2 text-left text-sm font-black
               text-game-black
             "
           >
@@ -96,7 +146,7 @@ export default function FirstLine({
             border-4 border-game-black bg-white px-3.5
             text-base font-bold text-game-black
             shadow-[0_4px_0_#100b19]
-            outline-none placeholder:text-game-black/55
+            outline-none placeholder:text-game-black/70
             focus:border-game-rose
           "
         />
@@ -109,6 +159,39 @@ export default function FirstLine({
           <SendHorizontal size={25} strokeWidth={3} />
         </button>
       </div>
+
+      {/* ====================================
+          기다리는 동안과 실패했을 때의 알림
+      ==================================== */}
+
+      <p
+        role="status"
+        hidden={!isOpening}
+        className="mt-2 text-[13px] font-bold leading-snug text-white"
+      >
+        <LoaderCircle
+          aria-hidden="true"
+          size={15}
+          strokeWidth={3}
+          className="mr-1.5 inline animate-spin align-[-2px]"
+        />
+        {OPENING_NOTICE}
+        <span hidden={!isSlow}>. {OPENING_SLOW_NOTICE}</span>
+      </p>
+
+      <p
+        role="alert"
+        hidden={!isOffline}
+        className="mt-2 rounded-lg border-[3px] border-game-black bg-white px-2.5 py-1.5 text-[13px] font-bold leading-snug text-game-black"
+      >
+        <WifiOff
+          aria-hidden="true"
+          size={15}
+          strokeWidth={3}
+          className="mr-1.5 inline align-[-2px] text-game-rose"
+        />
+        {OFFLINE_START_NOTICE}
+      </p>
     </form>
   );
 }

@@ -91,7 +91,7 @@ export default function DuelStrip({
           <Link
             href={`/stages/${stage.id}`}
             prefetch={false}
-            className="py-2 text-[15px] font-black underline decoration-2 underline-offset-4"
+            className="py-2.5 text-[15px] font-black underline decoration-2 underline-offset-4"
           >
             AI마다 뭐라고 답했나
           </Link>

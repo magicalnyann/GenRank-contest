@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { withJosa } from "@/lib/korean";
+import { SLOW_AFTER_MS, SLOW_NOTICE } from "@/lib/notices";
 
 /* ========================================
    최애뺏기! - 상대의 대답을 기다리는 동안
@@ -10,8 +11,6 @@ import { withJosa } from "@/lib/korean";
    방금 한 말과 지금 무엇을 기다리는지 보여 주고,
    오래 걸리면 그것도 알린다.
 ======================================== */
-
-const SLOW_MS = 8000;
 
 export default function WaitingLine({
   npcName,
@@ -28,7 +27,7 @@ export default function WaitingLine({
   const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setIsSlow(true), SLOW_MS);
+    const timer = window.setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
 
     return () => {
       window.clearTimeout(timer);
@@ -63,8 +62,7 @@ export default function WaitingLine({
 
       {isSlow && (
         <p className="mt-1 text-[13px] font-bold text-game-black/70">
-          평소보다 오래 걸리고 있습니다. 대답이 오지 않으면 다시 보낼 수
-          있게 알려 드립니다.
+          {SLOW_NOTICE}
         </p>
       )}
     </div>

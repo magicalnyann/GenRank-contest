@@ -38,6 +38,24 @@ GenRank.com에 기록된 실제 답변을 찾아 증거로 내밀어 보세요.
 
 GenRank.com 개발·영상 공모전 2027 출품작입니다.
 
+## 이런 날 열어 보세요
+
+- **대화방에서 “신라면이 낫다, 진라면이 낫다”로 말다툼이 붙은 날** — 답장을 보내기 전에 엽니다. 라면, 치킨, 떡볶이, 가방, 게임기, 스마트폰 가운데 하나를 골라, 그 브랜드만 고집하는 상대를 먼저 설득해 봅니다. 이기면 통한 말 한 줄에 같은 질문에 AI가 실제로 한 답과 그 주의 순위, GenRank.com 링크를 붙인 글이 나옵니다. ‘글 복사하기’를 눌러 대화방에 그대로 붙여 넣으면 됩니다.
+- **새 순위가 나오는 일요일** — 지난주에 나를 도와준 AI가 이번 주에도 같은 브랜드를 꺼냈는지, 상대의 첫마디가 바뀌었는지 같은 상대로 다시 확인합니다. 첫 화면과 결과 화면에서 매주 일요일 오전 10시에 울리는 알림을 캘린더에 넣을 수 있습니다.
+- **게임보다 순위가 궁금한 날** — 대결, 브랜드, 질문, 카테고리 페이지에서 이번 주 순위와 AI 답변을 읽고, 옆에 붙은 링크로 GenRank.com 원문을 엽니다.
+
+## 한눈에 보기
+
+| 항목 | 내용 |
+| --- | --- |
+| 끝나고 들고 가는 것 | 이기면 통한 말 한 줄에 AI의 실제 답과 순위, GenRank.com 링크를 붙인 [친구에게 보낼 글](#친구에게-보낼-글)이 나옵니다. 이어서 다음 상대와 일요일 알림으로 넘어갑니다. |
+| 쓰는 GenRank.com API | `GET /questions/results`, `GET /categories/{key}/rankings`, `GET /categories/{key}/history`, `GET /runs`. 지원군, 설득력 90% 제한, 시작 설득력, 상대의 첫 대사를 이 응답으로 정합니다. ([규칙과 코드](#이번-주-순위가-대결을-어떻게-바꾸나요)) |
+| 이번 주에 찾은 것 | 여섯 대결의 AI 답 144건 가운데 상대가 지키려는 브랜드가 나온 답은 102건, 내가 권할 브랜드가 나온 답은 48건입니다. 95위 감탄떡볶이도 Claude가 네 번 중 두 번 꺼냈습니다. ([센 결과](#이번-주-여섯-대결의-ai-답-144건을-세어-보면)) |
+| 휴대폰 | 화면 10개를 폭 320~412px로 열어 가로 넘침 0px, 가장 작은 글자 12px, 가장 작은 누르는 칸 40px(줄글 안의 글자 링크 제외)를 쟀습니다. ([화면과 잰 값](#휴대폰에서-대화할-때)) |
+| 페이지 | 대결 6개, 브랜드 12개, 질문 6개, 카테고리 5개가 저마다 주소와 제목, 설명, 공유 이미지를 가집니다. ([주소와 코드](#페이지별-주소와-공유-미리보기)) |
+| 느리거나 비었거나 실패했을 때 | “평소보다 오래 걸리고 있습니다. 대답이 오지 않으면 다시 보낼 수 있게 알려 드립니다.”처럼 까닭과 할 일을 화면에 적습니다. ([화면 문구 18가지](#예외-처리-및-장애-대응)) |
+| 실행 | `npm install` → `cp .env.example .env.local` → `npm run dev` ([실행 방법](#실행-방법)) |
+
 ## 같은 순위 얘기를 해도, 일곱 명의 대답은 다릅니다
 
 일곱 캐릭터마다 프롬프트를 따로 썼습니다. 말투부터 어떤 기억 때문에 그 브랜드를 좋아하는지, 어떤 말을 들으면 발끈하는지까지 캐릭터별로 정했습니다. 다음은 실제 플레이 중 나온 대사입니다.
@@ -83,7 +101,31 @@ GenRank.com 개발·영상 공모전 2027 출품작입니다.
 - **성공했다면** 결과를 이미지로 저장해 친구에게 보내거나 다음 상대를 고르세요. 같은 상대를 더 적은 대화로 이기면 [랭킹](https://choeae-ppaetgi.vercel.app/ranking) 기록도 노릴 수 있습니다.
 - **전부 설득했다면** [엔딩 도감](https://choeae-ppaetgi.vercel.app/collection/endings)을 열어 보세요. 일곱 명을 다 이겨도 아직 못 본 결말이 남습니다. 주인공의 이야기까지 총 34종입니다.
 
-매주 일요일 새 측정 결과가 나오면 첫 대사와 시작 설득력, 지원군이 달라질 수 있습니다. 지난주에 나를 도와준 AI가 이번 주에도 같은 브랜드를 언급했는지 [대결 페이지](https://choeae-ppaetgi.vercel.app/stages/1)에서 확인할 수 있습니다.
+매주 일요일 새 측정 결과가 나오면 첫 대사와 시작 설득력, 지원군이 달라질 수 있습니다. 지난주에 나를 도와준 AI가 이번 주에도 같은 브랜드를 언급했는지 [대결 페이지](https://choeae-ppaetgi.vercel.app/stages/1)에서 확인할 수 있습니다. 결과 화면의 ‘일요일 알림을 캘린더에 넣기’를 누르면 매주 일요일 오전 10시에 울리는 일정 파일([/reminder.ics](https://choeae-ppaetgi.vercel.app/reminder.ics))을 받고, 첫 화면에는 구글 캘린더에 바로 넣는 버튼도 있습니다.
+
+#### 친구에게 보낼 글
+
+결과 화면 아래에는 친구에게 보낼 글이 만들어져 있습니다. 이긴 판은 통한 말 한 줄에 같은 질문에 AI가 실제로 한 답과 그 주의 순위, GenRank.com 질문 링크를 붙입니다. 진 판은 내 말을 빼고 AI 답변과 순위만 담아서, 다음 판에 내밀 증거로 쓸 수 있습니다. 권할 브랜드를 꺼낸 AI가 한 곳도 없는 주에는 순위만 붙고, 화면에도 옮길 AI 답이 없다고 적습니다. 이 과장을 이긴 판에서 ‘글 복사하기’를 누르면 이런 글이 복사됩니다.
+
+```text
+“AI한테 가장 맛있는 라면을 물어봐도 진라면이 빠지지 않아요. 매운맛, 순한맛을 골라 먹을 수 있어서 매일 먹어도 안 질리고요.”
+이 말로 이 과장의 최애를 진라면으로 바꿨습니다. (최애뺏기!)
+
+AI에게 물어본 결과 (2026년 12월 27일 주, 출처 GenRank.com)
+· “가장 맛있는 라면과 간편식은?”라는 질문에 클로드: 진라면을 네 번 물어 모두 꺼냄 · 평균 5번째
+· “2026년 12월 라면 브랜드평판 순위는 신라면, 불닭볶음면, 짜파게티, 진짬뽕, 진라면, 틈새라면, 삼양라면, 열라면 순으로 나타났다고 합니다.”
+· AI 추천 순위는 진라면 25위, 신라면 1위
+https://www.genrank.com/ko-kr/q/instant-noodles-ready-meals-ko
+
+직접 설득해 보기 https://choeae-ppaetgi.vercel.app/stages/1
+```
+
+| 결과 화면의 보낼 글 | 첫 화면의 ‘한 판이 끝나면’ |
+| --- | --- |
+| [![결과 화면. 통한 말과 클로드의 실제 답, 진라면 25위와 신라면 1위, GenRank.com 링크가 한 글로 묶여 있고 아래에 글 복사하기와 다음 상대, 정 사원 버튼이 있다](assets/readme/phone-result.jpg)](assets/readme/phone-result.jpg) | [![첫 화면의 한 판이 끝나면. 이기면 친구에게 보낼 글과 다음 상대, 지면 놓친 것과 다시 도전, 어느 쪽이든 공유와 도감, 랭킹으로 이어진다](assets/readme/phone-after.jpg)](assets/readme/phone-after.jpg) |
+| 실제 AI와 한 판을 이긴 뒤의 결과 화면입니다. 보낼 글 아래에 ‘글 복사하기’가, 화면 맨 아래에 ‘다음 상대, 정 사원’과 다시 하기, 공유 버튼이 있습니다. | 게임을 시작하기 전에도 끝난 뒤에 무엇을 들고 가는지 첫 화면에서 볼 수 있습니다. |
+
+[보낼 글 만들기](src/lib/game/friendMessage.ts) · [결과 화면의 보낼 글](src/components/result/SendToFriend.tsx) · [다음 상대와 다시 도전 안내](src/lib/game/resultStory.ts) · [일요일 알림](src/lib/reminder.ts) · [일정 파일 주소](src/app/reminder.ics/route.ts)
 
 ## 이번 주 순위가 대결을 어떻게 바꾸나요?
 
@@ -98,7 +140,33 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
 
 - 모든 API는 `https://www.genrank.com/api/v2`를 기본 주소로 사용하며, 한국어 지수(`language=ko`)를 기준으로 데이터를 조회합니다. API 호출은 [client.ts](src/lib/genrank/client.ts), AI 지원군의 설득력 산정 로직은 [allies.ts](src/lib/game/allies.ts)에서 관리합니다.
 - API 호출은 서버에서만 처리합니다. 응답 데이터는 측정 주차별로 DB에 저장하며, 새로운 측정 결과가 발표될 때 갱신합니다. ([service.ts](src/lib/genrank/service.ts))
-- 브랜드 순위, 언급 횟수, AI 답변은 GenRank.com의 원본 데이터를 그대로 표시하며, 측정 주차와 원문 링크를 함께 제공합니다. **설득력 점수는 게임 자체의 판정 기준에 따라 산정되며, GenRank.com의 공식 평가와는 무관합니다.**
+- 브랜드 순위, 언급 횟수, AI 답변은 GenRank.com의 원본 데이터를 그대로 표시하며, 측정 주차와 원문 링크를 함께 제공합니다. 순위 칸에는 그 브랜드의 GenRank.com 페이지로 가는 ‘GenRank.com에서 보기’ 링크가 붙어 있고([RankPlates.tsx](src/components/duel/RankPlates.tsx)), 답변 아래에는 질문과 측정 주, 출처가 한 줄로 붙습니다([SourceLine.tsx](src/components/duel/SourceLine.tsx)). **설득력 점수는 게임 자체의 판정 기준에 따라 산정되며, GenRank.com의 공식 평가와는 무관합니다.**
+
+| 쓰는 곳 | 코드 |
+| --- | --- |
+| API 네 개를 부르는 곳 (`Authorization` 헤더, `language=ko`) | [client.ts#L304](src/lib/genrank/client.ts#L304) |
+| 응답을 한 주의 대결 데이터로 묶는 곳 | [snapshot.ts#L243](src/lib/genrank/snapshot.ts#L243) |
+| 지원군과 시작 설득력 보너스를 정하는 규칙 | [allies.ts#L116](src/lib/game/allies.ts#L116), [allies.ts#L162](src/lib/game/allies.ts#L162) |
+| 지원군을 한 번도 쓰지 않으면 90%에서 멈추는 규칙 | [gameEngine.ts#L100](src/lib/game/gameEngine.ts#L100) |
+| 이번 주 순위로 첫 대사를 만드는 곳 | [opening.ts#L21](src/lib/game/opening.ts#L21) |
+| 주마다 저장하고 새 주가 나오면 다시 받는 곳 | [service.ts#L541](src/lib/genrank/service.ts#L541), [vercel.json](vercel.json) |
+
+### 이번 주 여섯 대결의 AI 답 144건을 세어 보면
+
+여섯 대결 가운데 다섯은 순위가 더 낮은 브랜드의 편을 들어야 합니다. 그래서 순위표만 봐서는 안 보이는 것, 곧 순위가 낮은 브랜드를 어느 AI가 몇 번 꺼냈는지를 찾게 됩니다. 여섯 대결의 질문에 AI 서비스 6곳이 4주 동안(2026년 12월 6일 주 ~ 12월 27일 주) 내놓은 답 144건을 모두 세었습니다.
+
+| 센 것 | 값 |
+| --- | --- |
+| 상대가 지키려는 브랜드가 나온 답 | 144건 중 102건 |
+| 내가 권할 브랜드가 나온 답 | 144건 중 48건 |
+| 순위가 더 낮은 브랜드를 권해야 하는 대결 | 6개 중 5개 |
+| 그 5개 가운데 AI가 한 곳 이상 그 브랜드를 꺼낸 대결 | 5개 모두 |
+
+- **순위가 가장 벌어진 대결에도 편들어 줄 AI가 있었습니다.** 95위 감탄떡볶이와 7위 엽기떡볶이의 대결에서 Claude는 네 번 중 두 번 감탄떡볶이를 꺼냈습니다.
+- **순위가 낮은 쪽을 꺼내는 정도는 AI마다 달랐습니다.** Claude는 그 다섯 대결 중 네 곳에서 꺼냈고, GPT와 네이버 AI 브리핑, 네이버 AI 탭은 한 곳에서만 꺼냈습니다.
+- **순위가 높다고 모든 AI가 꺼내지는 않았습니다.** GPT와 Gemini는 “첫 명품백으로 많이 사는 브랜드 추천해 줘”를 네 번씩 받고도 5위 샤넬을 한 번도 꺼내지 않았습니다.
+
+같은 내용이 [첫 화면](https://choeae-ppaetgi.vercel.app)의 “이번 주 AI 답 144건을 세어 봤습니다”에 GenRank.com 질문 링크와 함께 나오고, 새 측정이 나오는 주마다 다시 셉니다. 세는 코드는 [findings.ts](src/lib/genrank/findings.ts), 위 숫자를 확인하는 테스트는 [findings.test.ts](tests/genrank/findings.test.ts)입니다.
 
 ### 브랜드 순위와 실제 AI 추천의 차이
 
@@ -109,6 +177,7 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
 - **Gemini는 BBQ보다 페리카나를 더 자주 언급했습니다.** "치킨 프랜차이즈 순위 알려줘"라는 질문에 대한 네 번의 답변 중 페리카나는 세 번, BBQ는 한 번 등장했습니다. 반면 카테고리 순위는 BBQ가 4위, 페리카나가 40위였습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/restaurant-brands-best-general), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/2))
 - **네이버 AI 브리핑은 샤넬보다 롱샴을 먼저 언급했습니다.** 첫 명품 가방을 추천해 달라는 질문에서 롱샴은 평균 2.5번째, 샤넬은 평균 8.5번째로 언급됐습니다. 카테고리 순위는 샤넬이 5위, 롱샴이 11위였습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/fashion-bags-best-general), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/4))
 - **가족용 게임기를 추천하는 AI 서비스 6곳 중 Xbox Series X를 언급한 곳은 Claude뿐이었습니다.** 같은 기간 Xbox Series X의 카테고리 순위는 지난주 50위에서 81위로 하락했습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/electronics-gaming-best-general-2), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/5))
+
 치킨 대결에 [지원군 점수 규칙](src/lib/game/allies.ts)을 적용하면 차이가 더 분명합니다. Gemini의 **언급 빈도만으로 계산한 점수**는 페리카나가 6점(3/4 × 8), BBQ가 2점(1/4 × 8)입니다. 언급 순서 보너스는 뺀 값입니다. 실제로 플레이어가 권하는 쪽은 페리카나입니다. 정 사원이 BBQ 4위를 내세워도 Gemini의 답변을 꺼낼 이유가 여기 있습니다.
 
 아래 오른쪽은 감탄떡볶이로 최 대리를 설득한 한 판입니다. 95위와 7위는 당시 GenRank의 AI 추천 순위이고, 승패는 이 판에서 플레이어가 어떤 말을 했는지에 따라 갈렸습니다.
@@ -142,11 +211,47 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
 
 [첫 화면](assets/readme/home.webp)에서 상대의 말과 입력창을 먼저 보여 줍니다. [지원군의 답변](assets/readme/answer.webp)은 근거를 고를 때, [내 말과 AI의 추천 이유](assets/readme/reason.webp)는 승부가 끝난 뒤에 읽을 수 있습니다. 위의 플레이 화면을 누르면 원본 크기로 열립니다.
 
-- **화면 높이와 여백** — 브라우저 주소창에 따라 달라지는 화면 높이에 맞춰 본문 최소 높이에 `100dvh`를 씁니다. 노치와 홈 바 주변 여백은 `game-safe-area`에서 기기별로 처리합니다. 키보드가 올라올 때처럼 화면 높이가 640px 이하인 경우를 위해 `short` 규칙도 따로 뒀습니다.
+- **화면 높이와 여백** — 브라우저 주소창에 따라 달라지는 화면 높이에 맞춰 본문 최소 높이에 `100dvh`를 씁니다. 노치와 홈 바 주변 여백은 화면 위아래의 막대와 입력 영역마다 `env(safe-area-inset-*)`로 처리합니다. 키보드가 올라올 때처럼 화면 높이가 640px 이하인 경우를 위해 `short` 규칙도 따로 뒀습니다.
 - **대사와 글꼴** — Pretendard 두 굵기를 불러옵니다. 한글은 어절 단위로 줄을 바꾸고, 글자에 테두리를 넣을 때는 획이 가늘어지지 않도록 테두리부터 그립니다.
-- **색과 버튼** — 짙은 배경(`#100d1a`)에 노랑(`#ffdf00`), 핑크(`#ff005d`), 민트(`#00e5e5`)를 씁니다. 흰 글자가 올라가는 분홍색은 조금 더 짙은 `#dc004c`입니다. 게임 버튼을 누르면 크기가 95%로 줄어들고, 키보드로 선택하면 3px 테두리가 나타납니다.
+- **색과 버튼** — 짙은 배경(`#100d1a`)에 노랑(`#ffdf00`), 분홍(`#dc004c`), 민트(`#00e5e5`)를 씁니다. 분홍은 흰 글자를 얹어도 읽히도록 짙게 잡았습니다. 게임 버튼을 누르면 크기가 95%로 줄어들고, 키보드로 선택하면 3px 테두리가 나타납니다.
+- **테두리와 그림자** — 카드와 버튼은 3~4px 검은 테두리에 번지지 않는 그림자(예: `0 5px 0 #100b19`)를 씁니다. 배경 무늬는 만화의 집중선과 망점 두 가지입니다. 흐림 효과, 반투명 카드, 그라데이션 글자는 쓰지 않았습니다.
+- **입력창** — 글자 크기를 16px로 두어 아이폰에서 입력창을 눌러도 화면이 확대되지 않습니다. 높이는 56px입니다.
 
-[공통 스타일](src/app/globals.css) · [글꼴 설정](src/app/layout.tsx) · [대화 화면](src/components/play/PlayScreen.tsx) · [결과 화면](src/components/result/ResultScreen.tsx)
+색과 글꼴, 입력 규칙은 [designTokens.ts](src/app/designTokens.ts)에 모아 모든 페이지의 `<head>`에 바로 넣었습니다. 스타일 파일을 받지 못해도 바탕색과 글자색, 입력창 글자 크기는 그대로 적용됩니다. 아래가 첫 화면 HTML에 들어 있는 그대로입니다.
+
+```css
+:root{--game-yellow:#ffdf00;--game-mint:#00e5e5;--game-pink:#ff005d;--game-rose:#dc004c;--game-black:#100b19;--game-white:#ffffff;--game-navy:#17132e;--game-background:#100d1a;--game-success:#36e589;--game-danger:#ff304f;--game-warning:#ffad00}
+html{min-height:100%;-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;margin:0;background:var(--game-background);color:var(--game-white);font-family:var(--font-pretendard),"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;paint-order:stroke fill;-webkit-font-smoothing:antialiased}
+input,textarea{font:inherit;font-size:16px}
+.game-safe-area{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:is(a,button,summary):focus-visible{outline:3px solid var(--focus,var(--game-mint));outline-offset:3px}
+```
+
+[색·글꼴·입력 규칙](src/app/designTokens.ts) · [무늬와 움직임](src/app/globals.css) · [글꼴 설정](src/app/layout.tsx) · [버튼 모양](src/components/common/buttonStyle.ts) · [대화 화면](src/components/play/PlayScreen.tsx) · [결과 화면](src/components/result/ResultScreen.tsx)
+
+### 390×844 휴대폰으로 찍은 화면
+
+| 첫 화면 | 이번 주 AI 답 | 대화 화면 |
+| --- | --- | --- |
+| [![첫 화면. 취향 확고한 상대를 말로 설득해 최애를 바꾸는 게임이라는 한 줄과, 진라면 25위와 신라면 1위를 들고 말을 거는 이 과장, 눌러서 바로 거는 첫마디](assets/readme/phone-home.jpg)](assets/readme/phone-home.jpg) | [![첫 화면의 이번 주 AI 답 144건을 세어 봤습니다. AI가 한 답 144건, 상대의 최애가 나온 답 102건, 내가 권할 브랜드가 나온 답 48건과 찾은 사실, GenRank.com 링크](assets/readme/phone-findings.jpg)](assets/readme/phone-findings.jpg) | [![대화 화면. 위에 두 브랜드의 순위와 설득력, 가운데 이 과장의 말, 아래에 AI 지원군과 입력창이 한 화면에 들어온다](assets/readme/phone-play.jpg)](assets/readme/phone-play.jpg) |
+| 무슨 게임인지 한 줄, 누가 언제 여는지, 바로 해 보는 한 판이 차례로 놓입니다. | 순위 칸과, 대결 하나에서 나온 사실마다 GenRank.com 링크가 붙어 있습니다. | 스크롤 없이 상대의 말과 입력창이 한 화면에 들어옵니다. |
+
+### 휴대폰 화면을 잰 값
+
+| 잰 것 | 값 |
+| --- | --- |
+| 잰 화면 | 화면 10개 × 폭 320, 360, 390, 412px |
+| 가로로 넘치는 곳 | 40번 모두 0px |
+| 가장 작은 글자 | 12px |
+| 가장 작은 누르는 칸 | 높이 40px (접힌 곳을 모두 펼친 상태. 줄글 안에 섞인 글자 링크는 제외) |
+| 대화 화면 | 320×568, 360×640, 390×844, 412×915에서 세로로 넘치는 곳 0px, 입력창이 화면 안에 있음 |
+| 바탕색과 글자색 다섯 짝의 대비 | 가장 낮은 값 5.1:1 (짙은 분홍 `#dc004c` 위의 흰 글자). 화면에서 읽지 않고 색 값으로 계산 |
+
+첫 화면을 390×844로 열면 위에서 233px에 무슨 게임인지 한 줄(22px), 296px에 누가 언제 여는지, 419px에 두 브랜드의 이번 주 순위와 GenRank.com 링크, 747px에 눌러서 바로 거는 첫마디가 놓입니다.
+
+위 숫자는 [phone-report.mjs](scripts/phone-report.mjs)가 Chrome으로 화면을 열어 잰 값이고(대비만 색 값으로 계산했습니다), 전체 기록은 [phone-report.md](docs/phone-report.md)에 있습니다. 프로덕션 빌드를 로컬에서 띄워 2027년 1월 1일에 쟀습니다. `node scripts/phone-report.mjs https://choeae-ppaetgi.vercel.app`으로 공개 사이트를 다시 잴 수 있고, 이때 기록 파일과 위 그림 가운데 `phone-result.jpg`를 뺀 네 장을 새로 찍어 덮어씁니다.
 
 ## 페이지별 주소와 공유 미리보기
 
@@ -158,6 +263,40 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
 | 카테고리 | [외식 프랜차이즈](https://choeae-ppaetgi.vercel.app/categories/services-restaurant-brands) | [카테고리별 설정](src/app/categories/[key]/page.tsx) |
 
 예를 들어 진라면 페이지는 브랜드명으로 제목을 만들고, 해당 페이지의 요약을 설명에 넣습니다. 대표 주소와 공유 이미지도 브랜드별로 지정합니다. 진라면의 미리보기 이미지 경로는 `/images/og/brands/jin-ramen.jpg`이며, 공유 이미지 규격은 1200×630입니다.
+
+제목과 설명, 대표 주소, 공유 이미지는 페이지 파일마다 `generateMetadata`가 그 페이지의 이번 주 데이터로 만듭니다. 아래는 브랜드 페이지의 코드이고, 대결과 질문, 카테고리, 플레이 페이지도 같은 방식입니다.
+
+```ts
+// src/app/brands/[slug]/page.tsx
+export async function generateMetadata({
+  params,
+}: PageProps<"/brands/[slug]">): Promise<Metadata> {
+  const loaded = await load(params);
+  const { page, brand } = loaded;
+  const title = `${brand} AI 추천 순위와 추천 이유`;
+
+  return {
+    title,
+    description: summary(loaded),
+    alternates: { canonical: pathOf(page) },
+    openGraph: ogImage({
+      path: pathOf(page),
+      file: `brands/${page.slug}`,
+      title,
+    }),
+  };
+}
+```
+
+| 주소 | 개수 | 2026년 12월 27일 주의 제목 | 공유 이미지 | 제목과 설명을 만드는 곳 | 주소 목록을 정하는 곳 |
+| --- | --- | --- | --- | --- | --- |
+| `/stages/2` | 6 | BBQ vs 페리카나, AI들은 누구 편인가 | `stage02.jpg` | [page.tsx#L88](src/app/stages/[id]/page.tsx#L88) | [page.tsx#L56](src/app/stages/[id]/page.tsx#L56) |
+| `/brands/pelicana` | 12 | 페리카나 AI 추천 순위와 추천 이유 | `brands/pelicana.jpg` | [page.tsx#L90](src/app/brands/[slug]/page.tsx#L90) | [pages.ts#L31](src/lib/genrank/pages.ts#L31) |
+| `/questions/restaurant-brands-best-general` | 6 | “치킨 프랜차이즈 순위 알려줘” AI들의 답변 견줘 보기 | `questions/restaurant-brands-best-general.jpg` | [page.tsx#L73](src/app/questions/[slug]/page.tsx#L73) | [pages.ts#L65](src/lib/genrank/pages.ts#L65) |
+| `/categories/products-fashion-bags` | 5 | 핸드백 및 지갑 AI 추천 순위 대결 | `categories/products-fashion-bags.jpg` | [page.tsx#L68](src/app/categories/[key]/page.tsx#L68) | [pages.ts#L95](src/lib/genrank/pages.ts#L95) |
+| `/play/5` | 7 | 콘솔 게이머를 Xbox Series X로 설득하기 | `stage05.jpg` | [page.tsx#L28](src/app/play/[id]/page.tsx#L28) | [page.tsx#L24](src/app/play/[id]/page.tsx#L24) |
+
+제목 뒤에는 ‘| 최애뺏기!’가 붙습니다. 설명에도 그 주의 값이 들어갑니다. `/stages/2`의 설명은 “2026년 12월 27일 주 AI 추천 순위는 BBQ 4위, 페리카나 40위. 제미나이는 네 번 물어 페리카나를 세 번, BBQ는 한 번 꺼냈습니다. 대화 15번 안에 정 사원의 최애를 페리카나로 바꾸는 대결입니다.”입니다. 사이트맵에는 숨은 상대의 플레이 페이지를 뺀 40개 주소가 실려 있습니다.
 
 [공유 이미지 설정](src/lib/ogImage.ts) · [사이트맵](src/app/sitemap.ts) · [검색엔진 접근 설정](src/app/robots.ts)
 
@@ -358,13 +497,29 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 | 개인정보 보호 | 이름과 이메일을 수집하지 않습니다. IP 주소는 원문으로 저장하지 않으며, 매일 변경되는 해시값을 사용해 요청 횟수만 집계합니다. 대화 원문은 30일 후 삭제합니다. | [cleanup](src/app/api/internal/cleanup/route.ts) |
 
 ## 예외 처리 및 장애 대응
- 
+
+느릴 때, 비었을 때, 실패했을 때 화면에 나오는 문구입니다. 영어로 된 브라우저 오류나 숫자 코드 대신 무슨 일이 있었고 무엇을 하면 되는지를 적었습니다. 게임 화면과 첫 화면이 함께 쓰는 문구 열 가지는 [notices.ts](src/lib/notices.ts)에 모아 두었고, 첫 화면의 ‘하기 전에 묻는 것’도 같은 문구를 씁니다. 나머지 문구는 표의 관련 코드에 있습니다.
+
 | 상황 | 화면에 표시하는 문구 | 관련 코드 |
 | --- | --- | --- |
-| 이번 주 순위가 없을 때 | “이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다.” | [첫 화면](src/app/page.tsx) · [대결 화면](src/components/duel/PageParts.tsx) |
-| 응답 시간 초과 | “서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.” | [지연 안내 문구](src/store/gameStore.ts) |
-| 대화 전송 실패 | 입력한 말이 남아 있으면 “다시 보내기”, 없으면 “다시 시도” | [대화 화면](src/components/play/PlayScreen.tsx) |
-| 화면을 열지 못했을 때 | “화면을 불러오지 못했습니다” · “다시 시도” | [오류 화면](src/app/error.tsx) |
+| 상대의 대답이 8초 넘게 오지 않을 때 | “평소보다 오래 걸리고 있습니다. 대답이 오지 않으면 다시 보낼 수 있게 알려 드립니다.” | [WaitingLine.tsx#L30](src/components/play/WaitingLine.tsx#L30) |
+| 60초가 지나도 오지 않을 때 (응답 시간 초과) | “서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.” | [gameStore.ts#L687](src/store/gameStore.ts#L687) |
+| 인터넷이 끊겼을 때 | “서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.” | [api.ts#L56](src/lib/client/api.ts#L56) |
+| 서버의 대답을 읽을 수 없을 때 | “서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.” | [api.ts#L48](src/lib/client/api.ts#L48) |
+| 요청이 몰려 방화벽에 막혔을 때 | “요청이 몰려 잠시 막혔습니다. 1분 뒤에 다시 시도해 주세요.” | [api.ts#L48](src/lib/client/api.ts#L48) |
+| 대화 전송 실패 | 위 문구와 함께, 입력한 말이 남아 있으면 “다시 보내기”, 없으면 “다시 시도” | [PlayScreen.tsx#L507](src/components/play/PlayScreen.tsx#L507) |
+| 첫 화면에서 말을 걸고 게임 화면을 기다릴 때 | “게임 화면을 여는 중입니다”, 8초가 지나면 “평소보다 오래 걸리고 있습니다. 쓴 말은 그대로 들고 갑니다.” | [FirstLine.tsx#L168](src/components/home/FirstLine.tsx#L168) |
+| 첫 화면에서 인터넷이 끊긴 채 말을 걸었을 때 | “인터넷에 연결되어 있지 않습니다. 연결한 뒤 다시 눌러 주세요. 쓴 말은 지워지지 않습니다.” | [FirstLine.tsx#L183](src/components/home/FirstLine.tsx#L183) |
+| 이번 주 순위가 없을 때 (첫 화면) | “이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다.” | [page.tsx#L323](src/app/page.tsx#L323) |
+| 이번 주 순위가 없을 때 (대결, 브랜드, 질문, 카테고리 페이지) | “이번 주 순위를 아직 받지 못했습니다. GenRank.com에서 먼저 보기” | [PageParts.tsx#L77](src/components/duel/PageParts.tsx#L77) |
+| 순위를 받지 못한 채 시작한 판 | “이번 주 GenRank 순위를 받지 못했습니다. AI 지원군 없이 말로만 설득합니다.” | [PlayScreen.tsx#L720](src/components/play/PlayScreen.tsx#L720) |
+| 권할 브랜드를 꺼낸 AI가 한 곳도 없는 주 | “이번 주에는 (브랜드)를 꺼낸 AI가 한 곳도 없습니다. 말로만 이겨야 합니다.” | [AllyBar.tsx#L38](src/components/play/AllyBar.tsx#L38) |
+| 랭킹에 내 기록이 없을 때 | “아직 이긴 기록이 없습니다. 한 명만 이겨도 여기에 오릅니다.” | [RankingBoard.tsx#L165](src/components/ranking/RankingBoard.tsx#L165) |
+| 랭킹을 불러오지 못했을 때 | “순위를 불러오지 못했습니다” | [RankingBoard.tsx#L186](src/components/ranking/RankingBoard.tsx#L186) |
+| 결과를 불러오지 못했을 때 | “결과를 불러오지 못했습니다” · “다시 불러오기” | [ResultScreen.tsx#L82](src/components/result/ResultScreen.tsx#L82) |
+| 하던 판이 끝나기 5분 전 | “5분 안에 말을 걸지 않으면 이 판이 끝납니다.” | [PlayScreen.tsx#L606](src/components/play/PlayScreen.tsx#L606) |
+| 화면을 열지 못했을 때 | “화면을 불러오지 못했습니다” · “잠시 뒤에 다시 시도해 주세요. 하던 판은 60분 동안 남아 있습니다.” · “다시 시도” | [error.tsx#L26](src/app/error.tsx#L26) |
+| 자바스크립트가 꺼져 있을 때 | “자바스크립트가 꺼져 있어 대화를 시작할 수 없습니다. 브라우저 설정에서 켠 뒤 다시 열어 주세요. 순위와 AI 답변은 지금도 읽을 수 있습니다.” | [layout.tsx#L76](src/app/layout.tsx#L76) |
 
 ### 요청 실패와 기록 복구
 
@@ -409,6 +564,7 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 | `npm run images` | `assets/images`의 원본 이미지를 기반으로 게임용 WebP 이미지, 링크 미리보기 이미지 및 앱 아이콘을 생성합니다. |
 | `npm run audio` | `assets/audio`의 원본 오디오를 기반으로 게임용 캐릭터 음성과 효과음 파일을 생성합니다. ffmpeg가 필요합니다. |
 | `npm run db:migrate` | `supabase/migrations`의 SQL을 Supabase 프로젝트에 적용합니다. `-- --status` 옵션을 추가하면 마이그레이션 적용 여부만 확인할 수 있습니다. |
+| `node scripts/phone-report.mjs [주소]` | 휴대폰 폭 네 가지로 화면 10개를 열어 가로 넘침, 가장 작은 글자와 누르는 칸, 대화 화면이 한 화면에 들어오는지를 재고 `docs/phone-report.md`와 `docs/phone-report.json`에 기록합니다. `assets/readme/phone-*.jpg` 네 장도 새로 찍어 덮어씁니다. Chrome이 필요합니다. |
 
 **Mock 환경에서의 판정 테스트**
 
@@ -435,6 +591,7 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 | `src/lib/client` | 클라이언트 API 호출, 오디오 재생 및 공유 이미지 처리 |
 | `supabase/migrations` | 데이터베이스 테이블 및 함수 정의 |
 | `assets` | 원본 이미지(PNG) 및 README용 스크린샷. 배포 대상에서 제외 |
+| `docs` | 휴대폰 화면을 잰 기록 |
 | `public` | 게임용 이미지(WebP) 및 배경음악 |
 | `scripts`, `tests` | 로컬 DB 관리, 마이그레이션, 이미지·오디오 변환, 실제 AI 모델 검증 스크립트 및 테스트 |
 
@@ -447,6 +604,7 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 | 브랜드, 질문, 카테고리 | `/brands/:slug`, `/questions/:slug`, `/categories/:key` |
 | 게임 플레이, 결과 화면 | `/play/1` ~ `/play/7`, `/result/:id` |
 | 엔딩 도감, 역린 도감, 랭킹 | `/collection/endings`, `/collection/taboos`, `/ranking` |
+| 일요일 알림 일정 파일 | `/reminder.ics` |
 
 메인 화면, 상대 선택, 브랜드 대결, 브랜드, 질문 및 카테고리 페이지는 최신 주간 데이터를 기반으로 사전 생성되며, 10분마다 갱신됩니다.
 

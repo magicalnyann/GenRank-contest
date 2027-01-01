@@ -133,7 +133,7 @@ export default function DuelHud({
       </div>
 
       {matchup && (
-        <p className="mt-1 text-center text-[11px] font-bold leading-tight text-white/85 short:hidden">
+        <p className="mt-1 text-center text-xs font-bold leading-tight text-white/85 short:hidden">
           AI 추천 순위 · {matchup.category.name}{" "}
           {matchup.category.total.toLocaleString("ko-KR")}개 중 ·{" "}
           {dayLabel(matchup.weekStart)} 주 ·{" "}

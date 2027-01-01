@@ -1,0 +1,888 @@
+{
+  "measuredOn": "2027-01-01",
+  "base": "http://localhost:3200",
+  "summary": {
+    "pages": 10,
+    "widths": [
+      320,
+      360,
+      390,
+      412
+    ],
+    "worstOverflow": 0,
+    "smallestText": 12,
+    "smallestTarget": 40,
+    "lowestContrast": 5.063304181703112,
+    "playFits": true
+  },
+  "landmarks": [
+    {
+      "name": "무슨 게임인지 한 줄",
+      "top": 233,
+      "height": 55,
+      "width": 358,
+      "fontSize": 22,
+      "fontWeight": 900
+    },
+    {
+      "name": "누가 언제 여는지",
+      "top": 296,
+      "height": 62,
+      "width": 390,
+      "fontSize": 15,
+      "fontWeight": 700
+    },
+    {
+      "name": "바로 해 보는 한 판의 제목",
+      "top": 378,
+      "height": 41,
+      "width": 358,
+      "fontSize": 18,
+      "fontWeight": 900
+    },
+    {
+      "name": "두 브랜드의 이번 주 순위 (GenRank.com 링크)",
+      "top": 419,
+      "height": 40,
+      "width": 167,
+      "fontSize": 13,
+      "fontWeight": 900
+    },
+    {
+      "name": "눌러서 바로 거는 첫마디",
+      "top": 747,
+      "height": 42,
+      "width": 334,
+      "fontSize": 14,
+      "fontWeight": 900
+    },
+    {
+      "name": "직접 쓰는 입력창",
+      "top": 845,
+      "height": 56,
+      "width": 270,
+      "fontSize": 16,
+      "fontWeight": 400
+    },
+    {
+      "name": "보내기 단추",
+      "top": 845,
+      "height": 56,
+      "width": 56,
+      "fontSize": 20,
+      "fontWeight": 900
+    },
+    {
+      "name": "이번 주 AI 답을 세어 본 것",
+      "top": 1030,
+      "height": 65,
+      "width": 358,
+      "fontSize": 26,
+      "fontWeight": 900
+    },
+    {
+      "name": "답 수 세 칸",
+      "top": 1196,
+      "height": 96,
+      "width": 358,
+      "fontSize": 28,
+      "fontWeight": 900
+    },
+    {
+      "name": "이번 주 여섯 대결",
+      "top": 2089,
+      "height": 33,
+      "width": 366,
+      "fontSize": 26,
+      "fontWeight": 900
+    }
+  ],
+  "fits": [
+    {
+      "width": 320,
+      "height": 568,
+      "overflow": 0,
+      "inputBottom": 556,
+      "inputHeight": 56
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "overflow": 0,
+      "inputBottom": 628,
+      "inputHeight": 56
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "inputBottom": 832,
+      "inputHeight": 56
+    },
+    {
+      "width": 412,
+      "height": 915,
+      "overflow": 0,
+      "inputBottom": 903,
+      "inputHeight": 56
+    }
+  ],
+  "rows": [
+    {
+      "path": "/",
+      "name": "첫 화면",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 11307,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 83,
+          "textLinks": 14,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "출처 GenRank.com의 이 질문 페이지",
+            "진라면",
+            "페리카나",
+            "감탄떡볶이",
+            "롱샴",
+            "Xbox Series X",
+            "갤럭시 S26 울트라",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 10516,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 83,
+          "textLinks": 14,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "출처 GenRank.com의 이 질문 페이지",
+            "진라면",
+            "페리카나",
+            "감탄떡볶이",
+            "롱샴",
+            "Xbox Series X",
+            "갤럭시 S26 울트라",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 10036,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 83,
+          "textLinks": 14,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "출처 GenRank.com의 이 질문 페이지",
+            "진라면",
+            "페리카나",
+            "감탄떡볶이",
+            "롱샴",
+            "Xbox Series X",
+            "갤럭시 S26 울트라",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 9702,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 83,
+          "textLinks": 14,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "출처 GenRank.com의 이 질문 페이지",
+            "진라면",
+            "페리카나",
+            "감탄떡볶이",
+            "롱샴",
+            "Xbox Series X",
+            "갤럭시 S26 울트라",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/stages",
+      "name": "상대 고르기",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 2676,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 51,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 2540,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 51,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 2522,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 51,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 2511,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 51,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/stages/1",
+      "name": "대결 소개",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 3795,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 39,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 3599,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 39,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 3381,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 39,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 3268,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 39,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/play/1",
+      "name": "게임 화면",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 844,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "targets": 13,
+          "textLinks": 1,
+          "textLinkSamples": [
+            "GenRank.com"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 844,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "targets": 13,
+          "textLinks": 1,
+          "textLinkSamples": [
+            "GenRank.com"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 844,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "targets": 13,
+          "textLinks": 1,
+          "textLinkSamples": [
+            "GenRank.com"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 844,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "targets": 13,
+          "textLinks": 1,
+          "textLinkSamples": [
+            "GenRank.com"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/ranking",
+      "name": "랭킹",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 11151,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 40,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 7779,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 40,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 7541,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 40,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 7501,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 40,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/collection/endings",
+      "name": "엔딩 도감",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 5493,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 5867,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 6172,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 6385,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/collection/taboos",
+      "name": "역린 도감",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 4957,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 5127,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 5312,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 5437,
+          "smallestText": 13,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 34,
+          "textLinks": 5,
+          "textLinkSamples": [
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/brands/jin-ramen",
+      "name": "브랜드",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 3945,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 53,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 3703,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 53,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 3586,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 53,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 3504,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 53,
+          "textLinks": 7,
+          "textLinkSamples": [
+            "출처 GenRank.com",
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/questions/instant-noodles-ready-meals-ko",
+      "name": "질문",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 5351,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 59,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 4958,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 59,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 4827,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 59,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 4745,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 59,
+          "textLinks": 6,
+          "textLinkSamples": [
+            "“가장 맛있는 라면과 간편식은?”",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    },
+    {
+      "path": "/categories/products-food-instant",
+      "name": "카테고리",
+      "widths": {
+        "320": {
+          "overflow": 0,
+          "height": 2375,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "상대 고르기",
+          "targets": 39,
+          "textLinks": 8,
+          "textLinkSamples": [
+            "신라면",
+            "진라면",
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "360": {
+          "overflow": 0,
+          "height": 2218,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 39,
+          "textLinks": 8,
+          "textLinkSamples": [
+            "신라면",
+            "진라면",
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "390": {
+          "overflow": 0,
+          "height": 2178,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 39,
+          "textLinks": 8,
+          "textLinkSamples": [
+            "신라면",
+            "진라면",
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        },
+        "412": {
+          "overflow": 0,
+          "height": 2104,
+          "smallestText": 12,
+          "smallestTarget": 40,
+          "smallestTargetText": "",
+          "targets": 39,
+          "textLinks": 8,
+          "textLinkSamples": [
+            "신라면",
+            "진라면",
+            "출처 GenRank.com",
+            "GenRank.com",
+            "Amitaro's Voice Material",
+            "YouFulca (https://youful",
+            "Pixabay",
+            "Mixkit"
+          ]
+        }
+      }
+    }
+  ]
+}

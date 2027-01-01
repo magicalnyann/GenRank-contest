@@ -33,6 +33,7 @@ import {
 import { CHARACTER_NAMES } from "@/lib/game/labels";
 import { testimonyLine } from "@/lib/game/testimony";
 import { withJosa } from "@/lib/korean";
+import { NO_RANK_NOTICE } from "@/lib/notices";
 import {
   isGameFinished,
   takeFirstMessage,
@@ -380,6 +381,16 @@ export default function PlayScreen({
     openRef.current = async () => {
       const first = takeFirstMessage(stageId);
 
+      /* 첫 화면에서 쓴 말은 주소에도 실려 온다. (?say=)
+         읽고 나면 주소에서 지워, 새로 고쳐도 같은 말이 다시 채워지지 않게 한다. */
+      const url = new URL(window.location.href);
+      const said = url.searchParams.getAll("say").filter(Boolean).at(-1);
+
+      if (url.searchParams.has("say")) {
+        url.searchParams.delete("say");
+        window.history.replaceState(window.history.state, "", url);
+      }
+
       if (first && isFinished) resetGame();
 
       if (!hasSession && !game.isLoading) {
@@ -398,17 +409,10 @@ export default function PlayScreen({
         return;
       }
 
-      /* 첫 화면의 자바스크립트가 준비되기 전에 보낸 말은 주소에 실려 온다.
+      /* 기억해 둔 말 없이 주소의 말만 온 경우다. 첫 화면의 자바스크립트가
+         준비되기 전에 보냈거나, 연결이 나빠 화면을 통째로 다시 받았을 때다.
          남이 만든 링크로 말이 대신 나가지 않게, 채워 넣기만 한다. */
-      const url = new URL(window.location.href);
-      const said = url.searchParams.getAll("say").filter(Boolean).at(-1);
-
-      if (url.searchParams.has("say")) {
-        if (said) setMessage(said.slice(0, 500));
-
-        url.searchParams.delete("say");
-        window.history.replaceState(window.history.state, "", url);
-      }
+      if (said) setMessage(said.slice(0, 500));
     };
   });
 
@@ -713,8 +717,7 @@ export default function PlayScreen({
                 </>
               ) : (
                 <p className="rounded-lg bg-game-black/85 px-3 py-2 text-[13px] font-bold leading-snug text-white">
-                  이번 주 GenRank 순위를 받지 못했습니다. AI 지원군 없이 말로만
-                  설득합니다.
+                  {NO_RANK_NOTICE}
                 </p>
               )}
 
@@ -728,7 +731,7 @@ export default function PlayScreen({
                       className={`
                         game-button block w-full rounded-lg
                         border-[3px] border-game-black bg-white
-                        px-3 py-1.5 text-left text-sm font-black
+                        px-3 py-2 text-left text-sm font-black
                         text-game-black
                         ${index > 0 ? "short:hidden" : ""}
                       `}
@@ -740,7 +743,7 @@ export default function PlayScreen({
               )}
 
               {attached && (
-                <p className="flex items-center justify-between gap-2 rounded-lg border-[3px] border-game-black bg-game-yellow py-1 pl-3 pr-1 text-[13px] font-black text-game-black">
+                <p className="flex items-center justify-between gap-2 rounded-lg border-[3px] border-game-black bg-game-yellow pl-3 text-[13px] font-black text-game-black">
                   <span className="min-w-0 truncate">
                     {withJosa(attached.label, "을/를")} 붙였습니다. 설득력 +
                     {attached.points}
@@ -751,7 +754,7 @@ export default function PlayScreen({
                     aria-label={`${attached.label} 빼기`}
                     disabled={!canType}
                     onClick={() => setAttachedId(null)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center"
                   >
                     <X size={18} strokeWidth={4} />
                   </button>
@@ -789,7 +792,7 @@ export default function PlayScreen({
                     border-4 border-game-black bg-white px-3.5
                     text-base font-bold text-game-black
                     shadow-[0_4px_0_#100b19]
-                    outline-none placeholder:text-game-black/55
+                    outline-none placeholder:text-game-black/70
                     focus:border-game-rose
                   "
                 />

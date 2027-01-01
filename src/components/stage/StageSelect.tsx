@@ -232,8 +232,9 @@ export default function StageSelect({
           <div
             className="min-w-0 flex-1 touch-pan-y"
             style={{
-              /* 카드와 시작 버튼이 한 화면에 들어오게 높이에 맞춰 줄인다. */
-              maxWidth: "clamp(168px, calc((100dvh - 500px) * 0.75), 320px)",
+              /* 카드와 시작 버튼이 한 화면에 들어오게 높이에 맞춰 줄인다.
+                 카드 말고 위쪽 막대, 제목, 점, 말풍선(두 줄), 시작 버튼이 356px 쯤을 쓴다. */
+              maxWidth: "clamp(150px, calc((100dvh - 370px) * 0.75), 320px)",
             }}
             onTouchStart={(event) => {
               const touch = event.touches[0]!;
@@ -283,7 +284,7 @@ export default function StageSelect({
               aria-current={position === index ? "true" : undefined}
               data-sound="off"
               onClick={() => move(position)}
-              className="flex h-8 w-8 items-center justify-center"
+              className="flex h-10 w-10 items-center justify-center"
             >
               <span
                 className={`
@@ -329,6 +330,15 @@ export default function StageSelect({
               </p>
             </SpeechBubble>
 
+            {/* 시작 버튼은 상대의 말 바로 아래에 둔다. 순위 칸 아래에 두면
+                작은 휴대폰에서 첫 화면 밖으로 밀려난다. */}
+            <Link
+              href={`/play/${stage.id}`}
+              className={`${buttonStyle("pink", "large")} mt-3 w-full`}
+            >
+              {name}에게 말 걸기
+            </Link>
+
             {preview && (
               <div className="mt-4">
                 <RankPlates matchup={preview} />
@@ -370,19 +380,12 @@ export default function StageSelect({
               </span>
             </p>
 
-            <Link
-              href={`/play/${stage.id}`}
-              className={`${buttonStyle("pink", "large")} mt-3 w-full`}
-            >
-              {name}에게 말 걸기
-            </Link>
-
-            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
+            <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 px-1">
               {!stage.isHidden && (
                 <Link
                   href={`/stages/${stage.id}`}
                   prefetch={false}
-                  className="text-[15px] font-black underline decoration-2 underline-offset-4"
+                  className="py-2.5 text-[15px] font-black underline decoration-2 underline-offset-4"
                 >
                   AI마다 뭐라고 답했나
                 </Link>

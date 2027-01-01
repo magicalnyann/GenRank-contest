@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
 import AppShell from "@/components/common/AppShell";
+import DesignTokens from "@/components/common/DesignTokens";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -66,7 +67,20 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
+      <head>
+        <DesignTokens />
+      </head>
+
       <body className="min-h-full flex flex-col">
+        {/* 대화는 자바스크립트로 주고받는다. 꺼져 있으면 그 사실과 할 일을 알린다. */}
+        <noscript>
+          <p className="border-b-4 border-game-black bg-game-yellow px-4 py-3 text-[15px] font-bold leading-snug text-game-black">
+            자바스크립트가 꺼져 있어 대화를 시작할 수 없습니다. 브라우저
+            설정에서 켠 뒤 다시 열어 주세요. 순위와 AI 답변은 지금도 읽을 수
+            있습니다.
+          </p>
+        </noscript>
+
         <AppShell>{children}</AppShell>
       </body>
     </html>

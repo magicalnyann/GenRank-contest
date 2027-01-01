@@ -51,7 +51,7 @@ export default function AllyBar({
     >
       <p
         aria-hidden="true"
-        className="flex h-9 shrink-0 items-center gap-1 rounded-lg bg-game-black/85 px-2 text-[13px] font-black text-white"
+        className="flex h-10 shrink-0 items-center gap-1 rounded-lg bg-game-black/85 px-2 text-[13px] font-black text-white"
       >
         <Megaphone size={15} strokeWidth={3} className="text-game-mint" />
         AI 지원군 {used.length}/{calls}
@@ -69,7 +69,7 @@ export default function AllyBar({
             aria-pressed={isAttached}
             onClick={() => onOpen(ally.modelId)}
             className={`
-              game-button flex h-9 shrink-0 items-center gap-1
+              game-button flex h-10 shrink-0 items-center gap-1
               rounded-lg border-[3px] border-game-black
               px-2.5 text-[13px] font-black
               ${

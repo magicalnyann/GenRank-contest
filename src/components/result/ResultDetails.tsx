@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { CalendarPlus, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
+import { buttonStyle } from "@/components/common/buttonStyle";
 import { NewTag, TabooLevelTag } from "@/components/common/Tags";
 import AllyAnswer from "@/components/duel/AllyAnswer";
 import Caption from "@/components/duel/Caption";
@@ -456,6 +457,29 @@ export function MoreLinks({ result, stage }: Props) {
 
   return (
     <Section title="더 보기">
+      {/* 새 순위가 나오면 같은 상대도 다른 판이 된다. 그날 다시 오게 한다.
+          결과는 나중에 다시 열어 볼 수 있으므로 지나간 날짜가 될 수 있는 날짜는 적지 않는다. */}
+      {result.matchup && !stage.isHidden && (
+        <div className="mb-5 rounded-2xl border-4 border-game-black bg-game-mint p-3.5 shadow-[0_5px_0_#100b19]">
+          <p className="text-base font-black leading-snug">
+            일요일마다 새 순위가 나옵니다
+          </p>
+
+          <p className="mt-1 text-[15px] font-bold leading-relaxed">
+            새 순위에 맞춰 {CHARACTER_NAMES[stage.id]}의 첫마디와 시작
+            설득력, 부를 수 있는 AI가 다시 정해집니다.
+          </p>
+
+          <a
+            href="/reminder.ics"
+            className={`${buttonStyle("white", "small")} mt-3`}
+          >
+            <CalendarPlus aria-hidden="true" size={16} strokeWidth={3} />
+            일요일 알림을 캘린더에 넣기
+          </a>
+        </div>
+      )}
+
       <ul className="border-t-4 border-game-black">
         {links.map(([href, label]) => (
           <li key={href} className="border-b-[3px] border-game-black">

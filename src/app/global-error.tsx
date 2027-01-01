@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
+import DesignTokens from "@/components/common/DesignTokens";
 
 import "./globals.css";
 
@@ -25,6 +26,10 @@ export default function GlobalError({
 
   return (
     <html lang="ko">
+      <head>
+        <DesignTokens />
+      </head>
+
       <body>
         <title>화면을 불러오지 못했습니다 | 최애뺏기!</title>
 

@@ -25,7 +25,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
     <section>
       <h2 className="text-sm font-black text-game-yellow">{title}</h2>
 
-      <ul className="mt-1 flex flex-wrap gap-x-4 text-[15px] font-bold leading-9 text-white">
+      {/* 목록의 링크는 글자만 있어도 높이 40px 로 눌린다. */}
+      <ul className="mt-1 flex flex-wrap gap-x-4 text-[15px] font-bold leading-snug text-white [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center">
         {children}
       </ul>
     </section>

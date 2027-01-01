@@ -4,26 +4,9 @@
    최애뺏기! - Global Styles
 ======================================== */
 
-:root {
-  /* 메인 컬러 */
-  --game-yellow: #ffdf00;
-  --game-pink: #ff005d;
-  --game-mint: #00e5e5;
-
-  /* 흰 글자를 얹는 분홍 */
-  --game-rose: #dc004c;
-
-  /* 기본 컬러 */
-  --game-white: #ffffff;
-  --game-black: #100b19;
-  --game-navy: #17132e;
-  --game-background: #100d1a;
-
-  /* 상태 컬러 */
-  --game-success: #36e589;
-  --game-danger: #ff304f;
-  --game-warning: #ffad00;
-}
+/* 색과 바탕 규칙(:root 의 --game-*, html, body, input, 포커스 테두리)은
+   src/app/designTokens.ts 에 있고 모든 화면의 <head> 에 먼저 들어간다.
+   여기서는 그 이름만 쓴다. */
 
 /* 키보드가 올라온 휴대폰처럼 세로가 짧은 화면 */
 @custom-variant short (@media (max-height: 640px));
@@ -43,65 +26,12 @@
 }
 
 /* ========================================
-   기본 화면 설정
-======================================== */
-
-html {
-  min-height: 100%;
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  min-height: 100vh;
-  min-height: 100dvh;
-
-  margin: 0;
-
-  background: var(--game-background);
-  color: var(--game-white);
-
-  font-family:
-    var(--font-pretendard),
-    "Pretendard",
-    "Apple SD Gothic Neo",
-    "Malgun Gothic",
-    sans-serif;
-
-  word-break: keep-all;
-
-  /* 글자 테두리를 글자 뒤에 그려, 테두리가 굵어도 글자가 가늘어지지 않게 한다. */
-  paint-order: stroke fill;
-
-  -webkit-font-smoothing: antialiased;
-}
-
-/* 모바일 노치 및 홈바 대응 */
-.game-safe-area {
-  padding-top: env(safe-area-inset-top);
-  padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
-}
-
-/* ========================================
    버튼 및 터치 설정
 ======================================== */
-
-button {
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
 
 button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
-}
-
-/* 밝은 바탕에서는 --focus 를 검은색으로 바꿔 쓴다. */
-:is(a, button, summary):focus-visible {
-  outline: 3px solid var(--focus, var(--game-mint));
-  outline-offset: 3px;
 }
 
 .game-button {
@@ -157,12 +87,6 @@ button:disabled {
 /* ========================================
    채팅 입력창
 ======================================== */
-
-input,
-textarea {
-  font: inherit;
-  font-size: 16px;
-}
 
 textarea {
   resize: none;

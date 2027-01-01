@@ -61,7 +61,7 @@ function CitedPages({ answer }: { answer: ServiceAnswer }) {
 
   return (
     <details className="group mt-3 border-t-2 border-game-black/15 pt-2">
-      <summary className="flex cursor-pointer list-none items-center gap-1 py-1 text-[13px] font-black [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1 text-[13px] font-black [&::-webkit-details-marker]:hidden">
         이 답변이 인용한 글 {answer.sourceCount}건
         <ChevronDown
           aria-hidden="true"
@@ -71,24 +71,27 @@ function CitedPages({ answer }: { answer: ServiceAnswer }) {
         />
       </summary>
 
-      <ul className="mt-1 space-y-1.5">
+      {/* 글 하나가 한 줄을 통째로 차지하고, 줄 어디를 눌러도 열린다. (높이 40px 이상) */}
+      <ul className="mt-1">
         {answer.sources.map((source) => (
           <li key={source.url} className="text-[13px] font-bold leading-snug">
             <a
               href={source.url}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="break-words underline underline-offset-2"
+              className="block min-h-10 break-words py-2.5"
             >
-              {source.title}
+              <span className="underline underline-offset-2">
+                {source.title}
+              </span>
               <ExternalLink
                 aria-hidden="true"
                 size={11}
                 strokeWidth={3}
                 className="ml-0.5 inline align-[-1px]"
-              />
-            </a>{" "}
-            <span className="text-game-black/70">{source.domain}</span>
+              />{" "}
+              <span className="text-game-black/70">{source.domain}</span>
+            </a>
           </li>
         ))}
       </ul>

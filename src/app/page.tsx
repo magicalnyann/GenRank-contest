@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CalendarPlus } from "lucide-react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
 import JsonLd from "@/components/common/JsonLd";
@@ -10,15 +11,22 @@ import AllyAnswer from "@/components/duel/AllyAnswer";
 import Caption from "@/components/duel/Caption";
 import { QuestionSource } from "@/components/duel/SourceLine";
 import SpeechBubble from "@/components/duel/SpeechBubble";
+import AfterResult from "@/components/home/AfterResult";
 import DuelStrip from "@/components/home/DuelStrip";
+import Faq, { faqItems } from "@/components/home/Faq";
 import TryPanel from "@/components/home/TryPanel";
+import WeekFindings from "@/components/home/WeekFindings";
 import { STAGE_STARTERS } from "@/data/starters";
 import { assetUrl } from "@/lib/assetUrl";
 import { PROOF_LIMIT } from "@/lib/game/allies";
 import { moveText, startBonusReasons } from "@/lib/game/weekStory";
 import { nextWeekDay, weekLabel } from "@/lib/genrank/format";
-import { loadWeek, type Duel } from "@/lib/genrank/weekly";
+import { loadFindings, loadWeek, type Duel } from "@/lib/genrank/weekly";
 import { withJosa } from "@/lib/korean";
+import { NO_WEEK_NOTICE } from "@/lib/notices";
+import { googleCalendarUrl, reminderAfterWeek } from "@/lib/reminder";
+import { endingCollectionOf, tabooCollectionOf } from "@/lib/server/collections";
+import { isQuizEnabled } from "@/lib/server/config";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -33,6 +41,9 @@ import type { Matchup } from "@/lib/genrank/matchup";
 
    열자마자 이 과장에게 말을 걸 수 있다.
    이번 주 GenRank 데이터를 담아 미리 만들어 두고 10분마다 새로 만든다.
+
+   위에서부터: 누가 언제 여는지와 바로 해 보는 한 판 → 이번 주 AI 답에서 찾은 것
+   → 여섯 대결 → 이기는 법 → 끝난 뒤 이어지는 것 → 주마다 바뀌는 것 → 묻는 것
 ======================================== */
 
 export const revalidate = 600;
@@ -97,7 +108,13 @@ function HowToWin({ duel }: { duel: Duel & { matchup: Matchup } }) {
    주마다 바뀌는 것
 ======================================== */
 
-function WeeklyChange({ duels }: { duels: Array<Duel & { matchup: Matchup }> }) {
+function WeeklyChange({
+  duels,
+  calendarUrl,
+}: {
+  duels: Array<Duel & { matchup: Matchup }>;
+  calendarUrl: string;
+}) {
   return (
     <section
       className="comic-dots border-b-4 border-game-black bg-game-mint px-4 py-10 text-game-black"
@@ -156,6 +173,37 @@ function WeeklyChange({ duels }: { duels: Array<Duel & { matchup: Matchup }> }) 
           시작 설득력은 이 게임의 규칙입니다.
         </p>
 
+        {/* ================================
+            새 순위가 나오는 날 다시 오게 하는 알림
+        ================================ */}
+
+        <div className="mt-6 rounded-2xl border-4 border-game-black bg-white p-3.5 shadow-[0_5px_0_#100b19]">
+          <h3 className="text-lg font-black leading-snug">
+            새 순위가 나오는 일요일에 알림 받기
+          </h3>
+
+          <p className="mt-1 text-[15px] font-bold leading-relaxed">
+            매주 일요일 오전 10시에 울리는 일정을 내 캘린더에 넣습니다.
+            연락처는 받지 않습니다.
+          </p>
+
+          <p className="mt-3 flex flex-wrap gap-2">
+            <a href="/reminder.ics" className={buttonStyle("mint", "small")}>
+              <CalendarPlus aria-hidden="true" size={16} strokeWidth={3} />
+              캘린더에 넣기
+            </a>
+
+            <a
+              href={calendarUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonStyle("white", "small")}
+            >
+              구글 캘린더에 넣기
+            </a>
+          </p>
+        </div>
+
         <Link
           href="/stages"
           prefetch={false}
@@ -169,7 +217,7 @@ function WeeklyChange({ duels }: { duels: Array<Duel & { matchup: Matchup }> }) 
 }
 
 export default async function Home() {
-  const duels = await loadWeek();
+  const [duels, findings] = await Promise.all([loadWeek(), loadFindings()]);
 
   const ready = duels.filter(
     (duel): duel is Duel & { matchup: Matchup } => duel.matchup !== null
@@ -178,6 +226,11 @@ export default async function Home() {
   const example = ready.find((duel) =>
     duel.matchup.allies.some((ally) => ally.quote)
   );
+
+  const first = duels[0]!.stage;
+
+  const endingCount = endingCollectionOf([]).total;
+  const tabooCount = tabooCollectionOf([], isQuizEnabled()).total;
 
   return (
     <main className="[--focus:var(--game-black)]">
@@ -240,8 +293,7 @@ export default async function Home() {
             </h1>
 
             <p className="mx-auto mt-2 max-w-md text-balance px-4 text-center text-[15px] font-bold leading-snug lg:mt-3 lg:text-lg">
-              라면이나 새 폰을 두고 친구와 뭐가 나은지 말다툼한 날, 그 자리에서
-              열어 보세요.
+              {`친구와 “${withJosa(first.currentBrand, "이/가")} 낫다, ${withJosa(first.targetBrand, "이/가")} 낫다”로 말다툼이 붙었을 때, 답장을 보내기 전에 열어 보세요. 상대를 넘긴 말과 AI가 실제로 한 답을 들고 돌아갑니다.`}
             </p>
           </div>
 
@@ -250,6 +302,10 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {findings && findings.items.length > 0 && (
+        <WeekFindings findings={findings} titleClass={SECTION_TITLE} />
+      )}
 
       {/* ====================================
           이번 주 대결
@@ -264,7 +320,7 @@ export default async function Home() {
           <p className="mt-2 px-1 text-[15px] font-bold leading-relaxed text-white/85">
             {ready[0]
               ? `${weekLabel(ready[0].matchup.weekStart)} GenRank.com의 AI 추천 순위입니다. 순위를 누르면 원래 페이지가 열립니다.`
-              : "이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다."}
+              : NO_WEEK_NOTICE}
           </p>
 
           <ul className="mt-5 space-y-5">
@@ -281,7 +337,29 @@ export default async function Home() {
 
       {example && <HowToWin duel={example} />}
 
-      {ready.length > 0 && <WeeklyChange duels={ready} />}
+      {ready[0] && (
+        <AfterResult
+          duel={ready[0]}
+          next={duels[duels.indexOf(ready[0]) + 1] ?? null}
+          endingCount={endingCount}
+          tabooCount={tabooCount}
+          titleClass={`${SECTION_TITLE} text-white`}
+        />
+      )}
+
+      {ready.length > 0 && (
+        <WeeklyChange
+          duels={ready}
+          calendarUrl={googleCalendarUrl(
+            reminderAfterWeek(ready[0]!.matchup.weekStart)
+          )}
+        />
+      )}
+
+      <Faq
+        items={faqItems({ endingCount, tabooCount })}
+        titleClass={SECTION_TITLE}
+      />
 
       <SiteFooter />
     </main>

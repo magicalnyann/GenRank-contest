@@ -21,6 +21,7 @@ import {
   RetryTips,
 } from "@/components/result/ResultDetails";
 import ResultHero from "@/components/result/ResultHero";
+import SendToFriend from "@/components/result/SendToFriend";
 import ShareDialog from "@/components/result/ShareDialog";
 import { getStageById } from "@/data/stages";
 import { useApi } from "@/lib/client/api";
@@ -179,6 +180,7 @@ function Result({
 
       <Reasons result={result} stage={stage} />
       <RetryTips result={result} />
+      <SendToFriend result={result} stage={stage} />
       <Breakdown result={result} stage={stage} />
       <Findings result={result} />
       <MoreLinks result={result} stage={stage} />

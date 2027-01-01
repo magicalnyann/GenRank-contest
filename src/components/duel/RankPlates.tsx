@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink } from "lucide-react";
 
 import { rankLabel, rankMove } from "@/lib/genrank/format";
 
@@ -44,7 +44,7 @@ function Strip({ side, item }: { side: Side; item: MatchupBrand }) {
       rel="noopener noreferrer"
       aria-label={describe(item)}
       className={`
-        flex h-8 min-w-0 items-center gap-1.5
+        flex h-10 min-w-0 items-center gap-1.5
         border-[3px] border-game-black px-2
         text-[13px] font-black leading-none
         ${SIDES[side]}
@@ -93,6 +93,20 @@ function Plate({ side, item }: { side: Side; item: MatchupBrand }) {
             지난주 {rankLabel(item.previousRank)}
           </span>
         )}
+      </span>
+
+      {/* 칸이 좁아 줄이 바뀌어도 화살표 그림만 다음 줄로 떨어지지 않게 묶는다. */}
+      <span className="mt-1.5 block text-xs font-bold underline underline-offset-2">
+        GenRank.com에서{" "}
+        <span className="whitespace-nowrap">
+          보기
+          <ExternalLink
+            aria-hidden="true"
+            size={11}
+            strokeWidth={3}
+            className="ml-0.5 inline align-[-1px]"
+          />
+        </span>
       </span>
     </a>
   );

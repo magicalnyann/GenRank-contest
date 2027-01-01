@@ -8,7 +8,13 @@ import type {
   AIGameStatus,
 } from "@/types/ai";
 
-import { CROWDED_MESSAGE } from "@/lib/client/api";
+import {
+  BROKEN_MESSAGE,
+  CROWDED_MESSAGE,
+  OFFLINE_MESSAGE,
+  TIMEOUT_AFTER_MS,
+  TIMEOUT_MESSAGE,
+} from "@/lib/notices";
 import type { Ally } from "@/lib/game/allies";
 import type { TurnGain } from "@/lib/game/gameEngine";
 import type { Matchup } from "@/lib/genrank/matchup";
@@ -627,16 +633,8 @@ class GameApiError extends Error {
 }
 
 /* 브라우저가 알려 주는 연결 오류는 영어이고 까닭도 알 수 없다.
-   ("Failed to fetch") 화면에는 무엇을 하면 되는지 적는다. */
-
-const TIMEOUT_MESSAGE =
-  "서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.";
-
-const BROKEN_MESSAGE =
-  "서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.";
-
-const OFFLINE_MESSAGE =
-  "서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+   ("Failed to fetch") 화면에는 무엇을 하면 되는지 적는다.
+   그 글은 src/lib/notices.ts 에 모아 두었다. */
 
 /* ========================================
    15. 공통 API 요청
@@ -700,7 +698,7 @@ async function requestGameApi(
 
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 60000);
+  }, TIMEOUT_AFTER_MS);
 
   try {
     const { ok, result } = await postJson(

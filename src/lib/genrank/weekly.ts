@@ -6,10 +6,12 @@ import { normalStages } from "@/data/stages";
 import { openingLineOf } from "@/lib/game/opening";
 import { getStageBundle, NEEDS_PER_GAME } from "@/lib/server/characters";
 
+import { weekFindings } from "./findings";
 import { buildMatchup } from "./matchup";
 import { getGenRankService } from "./service";
 import { toStageGenRankResponse } from "./view";
 
+import type { WeekFindings, WeekFindingsInput } from "./findings";
 import type { Matchup } from "./matchup";
 import type { GenRankStageSnapshot } from "./types";
 import type { OpeningLine } from "@/lib/game/opening";
@@ -88,3 +90,20 @@ export const loadWeek = cache(
   (): Promise<Duel[]> =>
     Promise.all(normalStages.map((stage) => loadDuel(stage.id)))
 );
+
+/* 여섯 대결의 AI 답을 한데 모아 센 것. 견줄 데이터가 없으면 null */
+export const loadFindings = cache(async (): Promise<WeekFindings | null> => {
+  const rows = await Promise.all(
+    normalStages.map(async (stage): Promise<WeekFindingsInput | null> => {
+      const snapshot = await loadSnapshot(stage.id);
+
+      return snapshot
+        ? { stageId: stage.id, snapshot, matchup: buildMatchup(snapshot, stage) }
+        : null;
+    })
+  );
+
+  return weekFindings(
+    rows.filter((row): row is WeekFindingsInput => row !== null)
+  );
+});
