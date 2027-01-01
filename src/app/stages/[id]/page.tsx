@@ -147,7 +147,7 @@ export default async function StagePage({ params }: PageProps<"/stages/[id]">) {
           description: summary(duel),
           image: `stage0${stage.id}`,
           citation: matchup?.question?.url ?? matchup?.category.url ?? null,
-          trail: [{ name: "상대 고르기", path: "/stages" }],
+          trail: [{ name: "스테이지 선택", path: "/stages" }],
         })}
       />
 

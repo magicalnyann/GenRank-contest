@@ -161,7 +161,7 @@ function WeeklyChange({ duels }: { duels: Array<Duel & { matchup: Matchup }> }) 
           prefetch={false}
           className={`${buttonStyle("yellow", "large")} mt-6 w-full sm:w-auto`}
         >
-          상대 고르기
+          스테이지 선택
         </Link>
       </div>
     </section>
@@ -233,15 +233,14 @@ export default async function Home() {
 
               <span className="mt-1 block text-[22px] font-black leading-[1.25] lg:mt-3 lg:text-[34px]">
                 <span className="inline-block">
-                  취향 확고한 상대를 말로 설득해
+                  AI가 1위라는데
                 </span>{" "}
-                <span className="inline-block">최애를 바꾸는 게임</span>
+                <span className="inline-block">그래도 안 바꾸실 건가요?</span>
               </span>
             </h1>
 
             <p className="mx-auto mt-2 max-w-md text-balance px-4 text-center text-[15px] font-bold leading-snug lg:mt-3 lg:text-lg">
-              라면이나 새 폰을 두고 친구와 뭐가 나은지 말다툼한 날, 그 자리에서
-              열어 보세요.
+              추천은 제가 할 테니, 당신은 설득당해 주세요♡
             </p>
           </div>
 
@@ -258,7 +257,7 @@ export default async function Home() {
       <section className="border-b-4 border-game-black bg-game-navy px-3 py-10 [--focus:var(--game-mint)]">
         <div className="mx-auto max-w-5xl">
           <h2 className={`${SECTION_TITLE} px-1 text-white`}>
-            이번 주, 여섯 명이 버티고 있습니다
+            데이터 vs 고집 최후의 승자는?
           </h2>
 
           <p className="mt-2 px-1 text-[15px] font-bold leading-relaxed text-white/85">

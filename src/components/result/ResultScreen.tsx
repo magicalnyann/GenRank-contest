@@ -511,7 +511,7 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
                 href="/stages"
                 className={buttonStyle(isMissing ? "yellow" : "white")}
               >
-                상대 고르기
+                스테이지 선택
               </Link>
             </div>
           </>

@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Press_Start_2P } from "next/font/google";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ChevronLeft,
-  ChevronRight,
   Lock,
   MessageCircle,
   Star,
@@ -32,7 +31,7 @@ import type { ProgressResponse, StatsResponse } from "@/lib/server/contracts";
 import type { StageId } from "@/types/game";
 
 /* ========================================
-   최애뺏기! - 상대 고르기
+   최애뺏기! - 스테이지 선택
 
    카드를 넘기면 그 상대의 이번 주 순위와 조건이 바로 아래에 나온다.
 ======================================== */
@@ -43,6 +42,12 @@ export type StagePreview = Pick<
 >;
 
 /* 히든 스테이지를 여는 숨은 길. 오른쪽 화살표를 777번 누르면 암호를 묻는다. */
+const pixelFont = Press_Start_2P({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+});
+
 const SECRET_CLICK_COUNT = 777;
 
 const HIDDEN_UNLOCK_KEY = "ntr_hidden_stage_07";
@@ -181,27 +186,50 @@ export default function StageSelect({
   const clearedCount = progress?.clearedStageIds.length ?? 0;
 
   const arrow = (direction: "prev" | "next") => {
-    const isPrev = direction === "prev";
-    const isEnd = isPrev ? index === 0 : index === stages.length - 1;
-    const Icon = isPrev ? ChevronLeft : ChevronRight;
+  const isPrev = direction === "prev";
+  const isEnd = isPrev ? index === 0 : index === stages.length - 1;
 
     return (
       <button
         type="button"
         aria-label={isPrev ? "이전 상대" : "다음 상대"}
-        /* 끝에서도 누를 수 있어야 숨은 길을 세므로 disabled 를 쓰지 않는다. */
         aria-disabled={isEnd}
         data-sound="off"
         onClick={() => move(index + (isPrev ? -1 : 1))}
         className={`
-          flex h-16 w-11 shrink-0 select-none
+          pixel-stage-arrow
+          flex h-16 w-11 shrink-0
           items-center justify-center
-          rounded-xl border-4 border-game-black
-          shadow-[0_4px_0_#100b19]
-          ${isEnd ? "cursor-default bg-[#D9D2A6] text-game-black/40" : "game-button bg-game-mint text-game-black"}
+          select-none
+          ${isEnd ? "is-end" : ""}
         `}
       >
-        <Icon aria-hidden="true" size={34} strokeWidth={4} />
+        <svg
+          aria-hidden="true"
+          width="40"
+          height="48"
+          viewBox="0 0 12 14"
+          shapeRendering="crispEdges"
+          style={{
+            transform: isPrev ? "scaleX(-1)" : undefined,
+          }}
+        >
+          <path
+            fill="#100B19"
+            d="M1 0 H4 V1 H5 V2 H6 V3 H7 V4 H8 V5 H9 V6 H10 V8 H9 V9 H8 V10 H7 V11 H6 V12 H5 V13 H4 V14 H1 Z"
+          />
+
+          <path
+            className="pixel-arrow-face"
+            d="M2 1 H3 V2 H4 V3 H5 V4 H6 V5 H7 V6 H8 V7 H9 V7 H8 V8 H7 V9 H6 V10 H5 V11 H4 V12 H3 V13 H2 Z"
+          />
+
+          <path
+            fill="#FFFFFF"
+            opacity="0.75"
+            d="M2 1 H3 V2 H4 V3 H3 V4 H2 Z"
+          />
+        </svg>
       </button>
     );
   };
@@ -213,16 +241,27 @@ export default function StageSelect({
       className="mx-auto max-w-5xl px-3 pb-7 pt-4 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:py-10"
     >
       <div>
-        <div className="flex items-end justify-between gap-3 px-1">
+        <div className="flex items-center justify-between gap-2 px-1">
           <h1
             id="select-title"
-            className="text-[26px] font-black leading-none lg:text-4xl"
+            className={`
+              ${pixelFont.className}
+              text-[14px] leading-tight tracking-[-0.5px] text-[#2D1B4E]
+              sm:text-[18px] lg:text-[22px]
+            `}
           >
-            상대 고르기
+            CHOOSE YOUR TARGET
           </h1>
 
-          <p className="text-[15px] font-black leading-none tabular-nums">
-            이긴 상대 {clearedCount}/{totalStages}
+          <p
+            className={`
+              ${pixelFont.className}
+              shrink-0 rounded-full bg-white/80 px-2.5 py-1.5
+              text-[10px] leading-none text-[#2D1B4E] shadow-sm tabular-nums
+              lg:text-[12px]
+            `}
+          >
+            CLEAR {clearedCount}/{totalStages}
           </p>
         </div>
 
@@ -323,11 +362,25 @@ export default function StageSelect({
           </div>
         ) : (
           <>
-            <SpeechBubble speaker="opponent" name={name} tail="up" tailAt="left-1/2">
+            {/* RPG 캐릭터 대화창 */}
+
+          <div
+            style={
+              {
+                "--dialogue-color": stage.themeColor,
+              } as import("react").CSSProperties
+            }
+          >
+            <SpeechBubble
+              speaker="opponent"
+              name={name}
+              className="stage-rpg-dialogue"
+            >
               <p className="text-base font-bold leading-relaxed">
                 {stage.quote}
               </p>
             </SpeechBubble>
+          </div>
 
             {preview && (
               <div className="mt-4">
@@ -372,7 +425,7 @@ export default function StageSelect({
 
             <Link
               href={`/play/${stage.id}`}
-              className={`${buttonStyle("pink", "large")} mt-3 w-full`}
+              className={`${buttonStyle("pink", "large")} stage-talk-button mt-3 w-full`}
             >
               {name}에게 말 걸기
             </Link>

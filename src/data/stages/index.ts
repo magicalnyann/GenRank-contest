@@ -41,7 +41,7 @@ export const stages: Stage[] = [
     chibiImage: "/images/characters/stage02_sd.webp",
     backgroundImage: "/images/backgrounds/stage02.webp",
 
-    themeColor: "#FFC21A",
+    themeColor: "#2ED47A",
 
     maxTurns: 15,
     tabooCount: 5,
@@ -116,7 +116,7 @@ export const stages: Stage[] = [
     chibiImage: "/images/characters/stage05_sd.webp",
     backgroundImage: "/images/backgrounds/stage05.webp",
 
-    themeColor: "#2ED47A",
+    themeColor: "#9067f1",
 
     maxTurns: 7,
     tabooCount: 7,

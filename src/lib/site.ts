@@ -30,7 +30,7 @@ export const SITE_NAME = "최애뺏기!";
 export const SITE_TITLE = `${SITE_NAME} - 말로 최애를 바꾸는 AI 설득 게임`;
 
 export const SITE_DESCRIPTION =
-  "라면이나 새 폰을 두고 친구와 말다툼한 날, 그 자리에서 여는 게임. " +
+  "AI가 1위라는데, 그래도 안 바꾸실 건가요? " +
   "취향 확고한 상대를 말로 설득해 최애를 바꿔 보세요. " +
   "상대는 GenRank.com의 이번 주 AI 추천 순위를 들고 버팁니다.";
 

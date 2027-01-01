@@ -96,7 +96,7 @@ export default function SiteFooter() {
         </Group>
 
         <Group title="게임">
-          <Item href="/stages">상대 고르기</Item>
+          <Item href="/stages">스테이지 선택</Item>
           <Item href="/ranking">랭킹</Item>
           <Item href="/collection/endings">엔딩 도감</Item>
           <Item href="/collection/taboos">역린 도감</Item>

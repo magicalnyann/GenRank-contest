@@ -102,6 +102,7 @@ const NICKNAME_ANIMALS = [
 
 export function publicName(userId: string): string {
   const hash = createHash("sha256")
+  
     .update(`ntr-ranking:${userId}`)
     .digest();
 

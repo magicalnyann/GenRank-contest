@@ -468,9 +468,10 @@ export default function PlayScreen({
     !(isQuiz && game.quizPhase === "playing");
 
   return (
+    <>
     <main
       className={`
-        relative mx-auto grid h-dvh w-full max-w-[540px]
+        relative mx-auto grid h-dvh w-full max-w-[540px] min-[1024px]:max-w-none
         grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]
         overflow-hidden bg-game-navy
         ${game.triggeredTaboo ? "animate-game-shake" : ""}
@@ -548,11 +549,17 @@ export default function PlayScreen({
 
       {/* 배경과 캐릭터. 말풍선 뒤까지 이어진다. */}
 
-            <div
-        className="relative col-start-1 row-span-2 row-start-2 min-h-0 overflow-hidden bg-cover bg-center"
-        style={{
-          backgroundImage: `url("${assetUrl(stage.backgroundImage)}")`,
-        }}
+        <div
+        className="
+        relative col-start-1 row-span-2 row-start-2
+        min-h-0 overflow-hidden bg-cover bg-center
+        [background-image:var(--mobile-bg)]
+        min-[1024px]:[background-image:var(--desktop-bg)]
+        "
+  style={{
+    "--mobile-bg": `url("${assetUrl(stage.backgroundImage)}")`,
+    "--desktop-bg": `url("/pc-scenes/stage${stageId}.webp")`,
+  } as import("react").CSSProperties}
         onClick={(event) => {
           /* STAGE 07 — 부산 갈매기의 마지막 비행 */
 
@@ -624,7 +631,7 @@ export default function PlayScreen({
 
       <section
         aria-label="대화"
-        className="relative z-20 col-start-1 row-start-3 min-w-0 px-3"
+        className="relative z-20 col-start-1 row-start-3 min-w-0 px-3 min-[1024px]:mx-auto min-[1024px]:w-full min-[1024px]:max-w-[960px]"
         style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
       >
         {game.isExpirationWarning && hasSession && (
@@ -925,5 +932,6 @@ export default function PlayScreen({
         </GameDialog>
       )}
     </main>
+    </>
   );
 }

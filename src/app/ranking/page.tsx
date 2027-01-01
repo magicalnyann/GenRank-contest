@@ -18,7 +18,7 @@ import type { RankingResponse } from "@/lib/server/contracts";
 
 export const revalidate = 300;
 
-const TITLE = "적게 말하고 이긴 사람들";
+const TITLE = "명예의 전당";
 
 const DESCRIPTION =
   "최애뺏기! 랭킹입니다. 어려운 상대를 적은 대화로 설득할수록 점수가 높습니다. 전체 순위와 상대별 순위를 볼 수 있습니다.";
@@ -52,15 +52,18 @@ export default async function RankingPage() {
 
       <header className="comic-rays border-b-4 border-game-black bg-game-yellow px-4 py-7">
         <div className="mx-auto max-w-3xl">
-          <h1 className="text-[32px] font-black leading-tight lg:text-5xl">
+          <h1
+          className="text-[32px] font-bold leading-tight lg:text-5xl"
+          style={{
+          fontFamily: "Galmuri11, sans-serif",
+          textShadow: "2px 2px 0 #FFFFFF",
+        }}
+>
             {TITLE}
           </h1>
-
           <p className="mt-2 text-base font-bold leading-relaxed">
-            난이도 별 하나에 {POINTS_PER_DIFFICULTY.toLocaleString("ko-KR")}점,
-            대화를 남긴 만큼 최대 {MAX_TURN_BONUS.toLocaleString("ko-KR")}점을
-            더합니다. 상대마다 가장 좋은 기록 하나만 세고, 전체 순위는 그
-            합계입니다.
+          별 하나당 {POINTS_PER_DIFFICULTY.toLocaleString("ko-KR")}점 + 아낀 대화만큼 최대{" "}
+          {MAX_TURN_BONUS.toLocaleString("ko-KR")}점 보너스. 상대별 최고 기록만 합산해 순위를 매깁니다.
           </p>
         </div>
       </header>

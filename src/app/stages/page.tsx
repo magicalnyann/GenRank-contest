@@ -16,7 +16,7 @@ import { ogImage } from "@/lib/ogImage";
 import type { StageId } from "@/types/game";
 
 /* ========================================
-   최애뺏기! - 상대 고르기
+   최애뺏기! - 스테이지 선택
    src/app/stages/page.tsx
 
    이번 주 순위를 담아 미리 만들어 두고 10분마다 새로 만든다.
@@ -25,7 +25,7 @@ import type { StageId } from "@/types/game";
 
 export const revalidate = 600;
 
-const TITLE = "상대 고르기";
+const TITLE = "스테이지 선택";
 
 const DESCRIPTION =
   "신라면, BBQ, 엽기떡볶이, 샤넬, PS5, 아이폰. 이번 주 AI 추천 순위를 들고 버티는 여섯 명 가운데 설득할 상대를 고르세요.";

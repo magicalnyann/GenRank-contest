@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "galmuri/dist/galmuri.css";
 
 /* ========================================
    최애뺏기! - Global Styles
@@ -240,3 +241,841 @@ textarea {
     transition: none;
   }
 }
+
+/* ========================================
+  스테이지 카드 광택 효과
+======================================== */
+
+.stage-card-shine {
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.stage-card-shine::after {
+  content: "";
+  position: absolute;
+  inset: -100%;
+
+  background: linear-gradient(
+    45deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.08) 44%,
+    rgb(255 255 255 / 0.45) 49%,
+    rgb(255 255 255 / 0.12) 52%,
+    transparent 56%
+  );
+
+  transform: translate(-60%, 60%);
+  animation: stage-card-shine 3s ease-out infinite;
+}
+
+@keyframes stage-card-shine {
+  0%,
+  65% {
+    transform: translate(-60%, 60%);
+  }
+
+  100% {
+    transform: translate(60%, -60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-card-shine::after {
+    animation: none;
+  }
+}
+
+/* ========================================
+   상단 내비게이션 - 픽셀 버튼
+======================================== */
+
+.pixel-nav-button {
+  --pixel-face: #ffffff;
+  --pixel-shadow: #c6c3d1;
+
+  position: relative;
+  isolation: isolate;
+
+  font-family: "Galmuri11", sans-serif;
+  font-weight: 700;
+
+  color: #100b19;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+
+  transition:
+    transform 0.08s ease,
+    filter 0.12s ease;
+}
+
+/* 픽셀 외곽선 */
+
+.pixel-nav-button::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -2;
+  pointer-events: none;
+
+  background: #100b19;
+
+  clip-path: polygon(
+    0 8px,
+    4px 8px,
+    4px 4px,
+    8px 4px,
+    8px 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 4px,
+    calc(100% - 4px) 4px,
+    calc(100% - 4px) 8px,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 8px) calc(100% - 4px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 4px),
+    4px calc(100% - 4px),
+    4px calc(100% - 8px),
+    0 calc(100% - 8px)
+  );
+}
+
+/* 픽셀 버튼 내부 */
+
+.pixel-nav-button::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  pointer-events: none;
+
+  background: var(--pixel-face);
+
+  box-shadow:
+    inset 0 -3px 0 var(--pixel-shadow),
+    inset 0 2px 0 rgb(255 255 255 / 0.55);
+
+  clip-path: polygon(
+    0 5px,
+    3px 5px,
+    3px 3px,
+    5px 3px,
+    5px 0,
+    calc(100% - 5px) 0,
+    calc(100% - 5px) 3px,
+    calc(100% - 3px) 3px,
+    calc(100% - 3px) 5px,
+    100% 5px,
+    100% calc(100% - 5px),
+    calc(100% - 3px) calc(100% - 5px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 5px) calc(100% - 3px),
+    calc(100% - 5px) 100%,
+    5px 100%,
+    5px calc(100% - 3px),
+    3px calc(100% - 3px),
+    3px calc(100% - 5px),
+    0 calc(100% - 5px)
+  );
+
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+/* 현재 보고 있는 메뉴 */
+
+.pixel-nav-button.is-active {
+  --pixel-face: #ffdf00;
+  --pixel-shadow: #e5a500;
+}
+
+/* 마우스 호버 */
+
+@media (hover: hover) {
+  .pixel-nav-button:hover {
+    --pixel-face: #00e5e5;
+    --pixel-shadow: #00aaaa;
+
+    transform: translateY(-2px);
+  }
+}
+
+/* 클릭 */
+
+.pixel-nav-button:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.pixel-nav-button:active::after {
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.15);
+}
+
+/* 좁은 모바일 화면 */
+
+@media (max-width: 420px) {
+  .pixel-nav-button {
+    font-size: 13px;
+    letter-spacing: -0.5px;
+  }
+}
+
+/* 모션 감소 설정 */
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-nav-button,
+  .pixel-nav-button::after {
+    transition: none;
+  }
+
+  .pixel-nav-button:hover,
+  .pixel-nav-button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ========================================
+   스테이지 선택 - 픽셀 화살표
+======================================== */
+
+.pixel-stage-arrow {
+  --arrow-color: #00e5e5;
+
+  position: relative;
+
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease;
+}
+
+.pixel-stage-arrow svg {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+
+  filter: drop-shadow(0 3px 0 #100b19);
+}
+
+.pixel-stage-arrow .pixel-arrow-face {
+  fill: var(--arrow-color);
+
+  transition: fill 0.12s ease;
+}
+
+/* 마우스 호버 */
+
+@media (hover: hover) {
+  .pixel-stage-arrow:not(.is-end):hover {
+    --arrow-color: #ff005d;
+
+    transform: scale(1.12);
+  }
+}
+
+/* 클릭 */
+
+.pixel-stage-arrow:not(.is-end):active {
+  transform: translateY(3px) scale(0.94);
+}
+
+/* 이동할 수 없는 방향 */
+
+.pixel-stage-arrow.is-end {
+  --arrow-color: #b4ac83;
+
+  cursor: default;
+  opacity: 0.42;
+}
+
+/* 키보드 포커스 */
+
+.pixel-stage-arrow:focus-visible {
+  outline: 3px solid #100b19;
+  outline-offset: 4px;
+}
+
+/* 모션 감소 설정 */
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-stage-arrow,
+  .pixel-stage-arrow .pixel-arrow-face {
+    transition: none;
+  }
+}
+/* ========================================
+   스테이지 카드 - 픽셀 프레임
+======================================== */
+
+.stage-character-card {
+  --sparkle-color: #ffffff;
+  --frame-light: color-mix(
+    in srgb,
+    var(--stage-frame) 55%,
+    white
+  );
+  --frame-dark: color-mix(
+    in srgb,
+    var(--stage-frame) 70%,
+    black
+  );
+
+  position: relative;
+  isolation: isolate;
+
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+
+  /* 계단식 8비트 모서리 */
+
+  clip-path: polygon(
+    0 12px,
+    4px 12px,
+    4px 8px,
+    8px 8px,
+    8px 4px,
+    12px 4px,
+    12px 0,
+
+    calc(100% - 12px) 0,
+    calc(100% - 12px) 4px,
+    calc(100% - 8px) 4px,
+    calc(100% - 8px) 8px,
+    calc(100% - 4px) 8px,
+    calc(100% - 4px) 12px,
+    100% 12px,
+
+    100% calc(100% - 12px),
+    calc(100% - 4px) calc(100% - 12px),
+    calc(100% - 4px) calc(100% - 8px),
+    calc(100% - 8px) calc(100% - 8px),
+    calc(100% - 8px) calc(100% - 4px),
+    calc(100% - 12px) calc(100% - 4px),
+    calc(100% - 12px) 100%,
+
+    12px 100%,
+    12px calc(100% - 4px),
+    8px calc(100% - 4px),
+    8px calc(100% - 8px),
+    4px calc(100% - 8px),
+    4px calc(100% - 12px),
+    0 calc(100% - 12px)
+  );
+}
+
+/* 퍼스널 컬러 프레임 */
+
+.stage-character-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+
+  border: 3px solid var(--stage-frame);
+
+  box-shadow:
+    inset 0 0 0 1px var(--frame-light),
+    inset 0 -3px 0 var(--frame-dark);
+}
+
+/* 테두리 은은한 광택 */
+
+.stage-character-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+
+  padding: 3px;
+
+  background: linear-gradient(
+    120deg,
+    transparent 25%,
+    rgb(255 255 255 / 0.15) 40%,
+    rgb(255 255 255 / 0.95) 50%,
+    rgb(255 255 255 / 0.15) 60%,
+    transparent 75%
+  );
+
+  background-size: 300% 300%;
+
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  mask-composite: exclude;
+
+  animation: stage-frame-gloss 5s ease-in-out infinite;
+}
+
+@keyframes stage-frame-gloss {
+  0%,
+  35% {
+    background-position: 100% 50%;
+  }
+
+  85%,
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* ========================================
+   STAGE 07 - 골드 프레임
+======================================== */
+
+.stage-character-card.is-gold {
+  --stage-frame: #ffd700;
+  --frame-light: #fff4ae;
+  --frame-dark: #c98b00;
+  --sparkle-color: #ffe55c;
+}
+
+.stage-character-card.is-gold::before {
+  border-color: #ffd700;
+
+  box-shadow:
+    inset 0 0 0 1px #fff6bd,
+    inset 0 -3px 0 #ce9200,
+    inset 0 0 12px rgb(255 215 0 / 0.35);
+}
+
+/* ========================================
+   8비트 픽셀 키라키라
+======================================== */
+
+.stage-sparkle {
+  position: absolute;
+
+  width: 4px;
+  height: 4px;
+
+  color: var(--sparkle-color);
+  background: currentColor;
+
+  pointer-events: none;
+  opacity: 0;
+
+  /* 도트 십자별 */
+
+  box-shadow:
+    0 -8px 0 currentColor,
+    0 -4px 0 currentColor,
+    0 4px 0 currentColor,
+    0 8px 0 currentColor,
+    -8px 0 0 currentColor,
+    -4px 0 0 currentColor,
+    4px 0 0 currentColor,
+    8px 0 0 currentColor,
+    -4px -4px 0 currentColor,
+    4px 4px 0 currentColor,
+    -4px 4px 0 currentColor,
+    4px -4px 0 currentColor;
+
+  transform-origin: center;
+
+  animation: stage-kirakira 3.2s ease-in-out infinite;
+}
+
+/* 왼쪽 상단 */
+
+.stage-sparkle.sparkle-1 {
+  top: 10%;
+  left: 9%;
+  animation-delay: 0s;
+}
+
+
+
+/* ========================================
+  캐릭터 카드 - 라운드 프레임
+======================================== */
+
+.stage-character-card {
+  --frame-light: color-mix(
+    in srgb,
+    var(--stage-frame) 55%,
+    white
+  );
+
+  --frame-dark: color-mix(
+    in srgb,
+    var(--stage-frame) 75%,
+    #28143a
+  );
+
+  --sparkle-color: #ffffff;
+
+  isolation: isolate;
+  overflow: hidden;
+  border: none;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+/* ========================================
+   퍼스널 컬러 테두리
+======================================== */
+
+.stage-character-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+
+  pointer-events: none;
+
+  box-shadow:
+    inset 0 0 0 3px var(--frame-dark),
+    inset 0 0 0 5px var(--stage-frame),
+    inset 0 0 0 6px var(--frame-light);
+}
+
+/* ========================================
+   테두리 은은한 광택
+======================================== */
+
+.stage-character-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+
+  pointer-events: none;
+
+  padding: 4px;
+
+  background: linear-gradient(
+    125deg,
+    transparent 25%,
+    rgb(255 255 255 / 0.12) 38%,
+    rgb(255 255 255 / 0.85) 48%,
+    rgb(255 255 255 / 0.15) 55%,
+    transparent 70%
+  );
+
+  background-size: 300% 300%;
+
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+
+  animation: stage-frame-gloss 5s ease-in-out infinite;
+}
+
+@keyframes stage-frame-gloss {
+  0%,
+  45% {
+    background-position: 100% 100%;
+  }
+
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+/* ========================================
+   STAGE 07 - 골드 프레임
+======================================== */
+
+.stage-character-card.is-gold {
+  --frame-light: #fff4ad;
+  --frame-dark: #b97a08;
+  --sparkle-color: #ffe766;
+}
+
+.stage-character-card.is-gold::before {
+  box-shadow:
+    inset 0 0 0 3px #b97a08,
+    inset 0 0 0 5px #ffd700,
+    inset 0 0 0 6px #fff4ad;
+}
+
+/* ========================================
+   픽셀 키라키라
+======================================== */
+
+.stage-sparkle {
+  position: absolute;
+
+  width: 20px;
+  height: 20px;
+
+  background: var(--sparkle-color);
+
+  opacity: 0;
+
+  pointer-events: none;
+
+  /* 8비트 별 모양 */
+
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    60% 30%,
+    70% 30%,
+    70% 40%,
+    100% 40%,
+    100% 60%,
+    70% 60%,
+    70% 70%,
+    60% 70%,
+    60% 100%,
+    40% 100%,
+    40% 70%,
+    30% 70%,
+    30% 60%,
+    0 60%,
+    0 40%,
+    30% 40%,
+    30% 30%,
+    40% 30%
+  );
+
+  animation:
+    stage-pixel-sparkle 3.2s ease-in-out infinite;
+}
+
+/* 왼쪽 위 */
+
+.stage-sparkle.sparkle-1 {
+  top: 8%;
+  left: 8%;
+
+  width: 22px;
+  height: 22px;
+
+  animation-delay: 0s;
+}
+
+/* 오른쪽 위 */
+
+.stage-sparkle.sparkle-2 {
+  top: 17%;
+  right: 7%;
+
+  width: 14px;
+  height: 14px;
+
+  animation-delay: -1.6s;
+}
+
+/* 왼쪽 아래 */
+
+.stage-sparkle.sparkle-3 {
+  bottom: 19%;
+  left: 5%;
+
+  width: 16px;
+  height: 16px;
+
+  animation-delay: -2.4s;
+}
+
+/* 오른쪽 중간 */
+
+.stage-sparkle.sparkle-4 {
+  top: 48%;
+  right: 6%;
+
+  width: 20px;
+  height: 20px;
+
+  animation-delay: -0.8s;
+}
+
+/* ========================================
+   키라키라 애니메이션
+======================================== */
+
+@keyframes stage-pixel-sparkle {
+  0%,
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  72% {
+    opacity: 0.75;
+    transform: scale(0.55);
+  }
+
+  80% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  88% {
+    opacity: 0.85;
+    transform: scale(0.75);
+  }
+
+  95% {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+/* ========================================
+   모션 감소 설정
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-character-card::after,
+  .stage-sparkle {
+    animation: none;
+  }
+}
+
+.stage-character-card {
+  clip-path: none !important;
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+
+.stage-character-card::before,
+.stage-character-card::after {
+  clip-path: none !important;
+  border-radius: 18px !important;
+}
+
+/* ========================================
+   스테이지 선택 - RPG 대화창
+======================================== */
+
+/* 캐릭터 이름표 */
+
+.stage-rpg-dialogue > div:first-child > p {
+  background: color-mix(
+    in srgb,
+    var(--dialogue-color) 65%,
+    white
+  );
+
+  color: #100b19;
+
+  border: 2px solid #100b19;
+  border-radius: 7px;
+
+  padding-block: 3px;
+
+  font-weight: 800;
+
+  box-shadow: none;
+}
+
+/* 대화창 본체 */
+
+.stage-rpg-dialogue > div:nth-child(2) {
+  position: relative;
+
+  background: #ffffff;
+
+  border: 2px solid #100b19;
+  border-radius: 12px;
+
+  /* 기존 테두리 두께 차이만큼 여백 보정 */
+  padding: 22px 18px 16px;
+
+  box-shadow:
+    0 3px 0 rgb(16 11 25 / 0.18),
+    inset 0 0 0 3px #ffffff,
+    inset 0 0 0 4px
+      color-mix(
+        in srgb,
+        var(--dialogue-color) 28%,
+        white
+      );
+}
+
+/* RPG 대화창 장식 */
+
+.stage-rpg-dialogue > div:nth-child(2)::after {
+  content: "";
+
+  position: absolute;
+
+  right: 12px;
+  bottom: 7px;
+
+  width: 10px;
+  height: 6px;
+
+  background: color-mix(
+    in srgb,
+    var(--dialogue-color) 75%,
+    #100b19
+  );
+
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    50% 100%
+  );
+
+  pointer-events: none;
+}
+
+/* ========================================
+   스테이지 선택 - 말 걸기 버튼
+======================================== */
+
+.stage-talk-button {
+  background: #e90056;
+  color: #ffffff;
+
+  border-color: transparent;
+  border-radius: 12px;
+
+  box-shadow:
+    inset 0 0 0 2px #bc0046,
+    inset 0 2px 0 rgb(255 255 255 / 0.2),
+    0 3px 0 #a90040;
+
+  font-weight: 800;
+
+  transition:
+    background 0.15s ease,
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+/* 마우스 호버 */
+
+@media (hover: hover) {
+  .stage-talk-button:hover {
+    background: #ff126b;
+  }
+}
+
+/* 클릭 */
+
+.stage-talk-button:active:not(:disabled) {
+  transform: translateY(2px);
+
+  box-shadow:
+    inset 0 0 0 2px #bc0046,
+    inset 0 2px 3px rgb(130 0 40 / 0.25),
+    0 1px 0 #a90040;
+}
+

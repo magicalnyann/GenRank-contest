@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { assetUrl } from "@/lib/assetUrl";
 
@@ -7,11 +10,11 @@ import { buttonStyle } from "./buttonStyle";
 import { SoundButton } from "./IconButtons";
 
 /* ========================================
-   최애뺏기! - 화면 맨 위의 길 안내
+   최애뺏기! - 상단 내비게이션
 ======================================== */
 
 const LINKS = [
-  ["/stages", "상대 고르기"],
+  ["/stages", "스테이지 선택"],
   ["/ranking", "랭킹"],
   ["/collection/endings", "도감"],
 ] as const;
@@ -22,6 +25,8 @@ export default function SiteNav({
   /* 첫 화면은 큰 로고가 따로 있다. */
   logo?: boolean;
 }) {
+  const pathname = usePathname();
+
   return (
     <nav
       aria-label="주요 화면"
@@ -31,6 +36,8 @@ export default function SiteNav({
         px-3 pb-2.5 pt-[max(8px,env(safe-area-inset-top))]
       "
     >
+      {/* 로고 */}
+
       {logo && (
         <Link href="/" className="game-button shrink-0">
           <Image
@@ -44,23 +51,44 @@ export default function SiteNav({
         </Link>
       )}
 
+      {/* 픽셀 메뉴 버튼 */}
+
       <ul className="flex min-w-0 gap-1.5">
-        {LINKS.map(([href, label], index) => (
-          <li
-            key={href}
-            /* 로고와 함께 놓으면 좁은 휴대폰에서는 자리가 모자란다. */
-            className={logo && index > 0 ? "hidden sm:block" : ""}
-          >
-            <Link
-              href={href}
-              prefetch={false}
-              className={`${buttonStyle("white", "small")} whitespace-nowrap`}
+        {LINKS.map(([href, label], index) => {
+          const isActive =
+            href === "/collection/endings"
+              ? pathname.startsWith("/collection/")
+              : pathname === href ||
+                pathname.startsWith(`${href}/`);
+
+          return (
+            <li
+              key={href}
+              className={
+                logo && index > 0
+                  ? "hidden sm:block"
+                  : ""
+              }
             >
-              {label}
-            </Link>
-          </li>
-        ))}
+              <Link
+                href={href}
+                prefetch={false}
+                aria-current={isActive ? "page" : undefined}
+                className={`
+                  ${buttonStyle("white", "small")}
+                  pixel-nav-button
+                  whitespace-nowrap
+                  ${isActive ? "is-active" : ""}
+                `}
+              >
+                {label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
+
+      {/* 소리 버튼 */}
 
       <SoundButton />
     </nav>

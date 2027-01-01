@@ -37,8 +37,9 @@ export default function EndingCollectionPage() {
       color="#FF8AC4"
       intro={
         <p>
-          상대마다 성공, 실패, 특수 엔딩이 하나씩 있습니다. 모두{" "}
-          {initial.total}개이고, 진 판에서도 하나를 얻습니다.
+          실패해도 괜찮아요. 상대별 성공·실패·특수 엔딩까지 총{" "}
+          {initial.total}개가 기다립니다!
+
         </p>
       }
     >

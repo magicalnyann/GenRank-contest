@@ -99,7 +99,7 @@ export default async function CategoryRoute({
           description: summary(loaded),
           image: `categories/${page.key}`,
           citation: matchup?.category.url ?? null,
-          trail: [{ name: "상대 고르기", path: "/stages" }],
+          trail: [{ name: "스테이지 선택", path: "/stages" }],
         })}
       />
 

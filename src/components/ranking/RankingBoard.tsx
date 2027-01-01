@@ -216,7 +216,7 @@ export default function RankingBoard({
         prefetch={false}
         className={`${buttonStyle("yellow", "large")} mt-6 w-full`}
       >
-        {challenge === "/stages" ? "상대 고르기" : `${opponent}에게 도전`}
+        {challenge === "/stages" ? "스테이지 선택" : `${opponent}에게 도전`}
       </Link>
     </div>
   );
