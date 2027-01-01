@@ -382,9 +382,13 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 ## AI 도구 활용 내역
 
 - **코드 작성, 테스트 및 문서 작성** — Claude Code (Claude Opus 5.6, Claude Fable 5.2)
+- **UI/UX 디자인 구현 및 반응형 웹 개발 보조** — ChatGPT, OpenAI Codex
+- **캐릭터 페르소나 구체화 및 프롬프트 엔지니어링 보조** — ChatGPT
 - **AI 캐릭터 대사 생성 및 발언 분석** — OpenAI `gpt-6-luna`
 - **캐릭터, 배경, 엔딩 및 역린 일러스트 제작** — ChatGPT 이미지 생성
 - **배경음악 제작** — Google 생성형 AI
+
+게임 기획, UI/UX 디자인, 아트 디렉션, 캐릭터 세계관 및 공략 설계는 제작자가 직접 담당했으며, AI 도구는 구현과 제작 과정에 활용했습니다.
 
 캐릭터 음성은 실제 성우가 녹음한 음성 리소스를 사용했습니다. AI 음성 합성은 사용하지 않았으며, 음성별 배포처 및 라이선스는 아래 [출처](#출처)에서 확인할 수 있습니다.
 
@@ -607,4 +611,6 @@ GenRank는 스마트폰 순위를 기종별로 집계하므로, 스테이지 6�
 - 효과음: [Pixabay](https://pixabay.com/sound-effects/), [Mixkit](https://mixkit.co/free-sound-effects/)
 - 목소리와 효과음 파일은 다시 나눠 줄 수 없어 이 저장소에 넣지 않았습니다. 필요하면 위의 원래 사이트에서 받아 주세요.
 - 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), [SIL Open Font License 1.1](src/app/fonts/LICENSE)
+- 한글 픽셀 글꼴: [Galmuri](https://github.com/quiple/galmuri)
+- 영문 픽셀 글꼴: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P)
 - 게임에 나오는 상표와 제품 이름의 권리는 각 회사에 있습니다. 등장인물과 대화는 지어낸 것이고, 이 게임은 특정 브랜드를 추천하지 않으며 등장하는 회사와 관계가 없습니다.
