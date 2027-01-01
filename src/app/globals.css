@@ -1079,3 +1079,36 @@ textarea {
     0 1px 0 #a90040;
 }
 
+/* ========================================
+   히든 보스 - 픽셀 버튼
+======================================== */
+
+/* 골드 버튼 */
+
+.pixel-nav-button.pixel-gold {
+  --pixel-face: #ffd700;
+  --pixel-shadow: #d99a00;
+}
+
+/* 핑크 닫기 버튼 */
+
+.pixel-nav-button.pixel-close {
+  --pixel-face: #ff005d;
+  --pixel-shadow: #b80043;
+  color: #ffffff;
+}
+
+/* 호버 */
+
+@media (hover: hover) {
+  .pixel-nav-button.pixel-gold:hover {
+    --pixel-face: #fff176;
+    --pixel-shadow: #e5a500;
+  }
+
+  .pixel-nav-button.pixel-close:hover {
+    --pixel-face: #ff4387;
+    --pixel-shadow: #dc004c;
+  }
+}
+

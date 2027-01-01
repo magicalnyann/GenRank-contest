@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import HiddenBossButton from "@/components/home/HiddenBossButton";
+import CharacterHead from "@/components/duel/CharacterHead";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
 import JsonLd from "@/components/common/JsonLd";
@@ -291,7 +293,7 @@ export default async function Home() {
               : "이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다."}
           </p>
 
-          <ul className="mt-5 space-y-5">
+                    <ul className="mt-5 space-y-5">
             {duels.map((duel, index) => (
               <DuelStrip
                 key={duel.stage.id}
@@ -299,6 +301,144 @@ export default async function Home() {
                 side={index % 2 === 0 ? "right" : "left"}
               />
             ))}
+
+            {/* ========================================
+                STAGE 07 - HIDDEN BOSS
+            ======================================== */}
+
+            <li
+              className="
+                overflow-hidden rounded-2xl
+                border-4 border-game-black
+                bg-white text-game-black
+                lg:grid lg:grid-cols-2
+              "
+            >
+              {/* 히든 보스 실루엣 */}
+
+              <div
+                className="
+                  comic-rays flex flex-row-reverse
+                  items-end border-game-black
+                  border-b-4 bg-[#E8B100]
+                  lg:order-2 lg:border-b-0 lg:border-l-4
+                "
+              >
+                <Image
+                  src={assetUrl("/images/characters/stage7card.webp")}
+                  alt="히든 보스"
+                  width={1402}
+                  height={1122}
+                  className="
+                    game-image shrink-0
+                    h-[138px] w-auto
+                    lg:h-[190px]
+                    object-contain object-bottom
+                  "
+                />
+
+                <div className="min-w-0 flex-1 self-center px-3 py-4 lg:px-5">
+                  <p
+                    className="text-[14px] font-black"
+                    style={{
+                      fontFamily: "Galmuri11, sans-serif",
+                    }}
+                  >
+                    HIDDEN BOSS · 대화 ???번
+                  </p>
+
+                  <h3 className="mt-1 text-[21px] font-black leading-[1.25] lg:text-2xl">
+                    ???의 최애를 ???으로
+                  </h3>
+                </div>
+              </div>
+
+              {/* 히든 보스 정보 */}
+
+              <div className="space-y-3 p-3 lg:self-center lg:p-5">
+                <div className="grid grid-cols-2">
+                  <div
+                    className="
+                      rounded-l-xl border-[3px]
+                      border-game-black bg-game-mint
+                      px-3 py-2 font-black
+                    "
+                  >
+                    <span className="block text-xs font-bold">
+                      내가 권할 것
+                    </span>
+
+                    <span className="mt-0.5 block text-[15px]">
+                      ???
+                    </span>
+
+                    <span className="mt-1 block text-[28px] leading-none">
+                      ??위
+                    </span>
+                  </div>
+
+                  <div
+                    className="
+                      rounded-r-xl border-[3px] border-l-0
+                      border-game-black bg-game-rose
+                      px-3 py-2 font-black text-white
+                    "
+                  >
+                    <span className="block text-xs font-bold">
+                      상대의 최애
+                    </span>
+
+                    <span className="mt-0.5 block text-[15px]">
+                      ???
+                    </span>
+
+                    <span className="mt-1 block text-[28px] leading-none">
+                      ??위
+                    </span>
+                  </div>
+                </div>
+
+                {/* 일곱 번째 냥캣 */}
+
+                <div className="flex items-center gap-3">
+                  <div
+                    aria-hidden="true"
+                    className="
+                      h-[54px] w-[90px] shrink-0
+                      bg-contain bg-center bg-no-repeat
+                      lg:h-[64px] lg:w-[110px]
+                    "
+                    style={{
+                      backgroundImage:
+                        "url('/images/ui/genrank-cat-7.png')",
+                    }}
+                  />
+
+                  <p
+                    className="
+                      text-[14px] font-bold
+                      leading-snug text-game-navy
+                      lg:text-[16px]
+                    "
+                    style={{
+                      fontFamily: "Galmuri11, sans-serif",
+                    }}
+                  >
+                    이 상대는 나도 모른다냥....
+                  </p>
+                </div>
+
+                {/* 히든 보스 대사 */}
+
+                <p className="text-[15px] font-bold leading-relaxed">
+                  “마! 니는 야구를 순위 보고 응원하나?”
+                </p>
+
+                {/* 스테이지 선택으로 이동 */}
+
+              <HiddenBossButton />
+              </div>
+            </li>
           </ul>
         </div>
       </section>

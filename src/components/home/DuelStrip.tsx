@@ -50,7 +50,11 @@ export default function DuelStrip({
           stageId={stage.id}
           side={side}
           eager={eager}
-          className="h-[138px] lg:h-[190px]"
+          className={
+            stage.id === 5
+              ? "h-[150px] lg:h-[205px]"
+              : "h-[138px] lg:h-[190px]"
+          }
         />
 
         <div className="min-w-0 flex-1 self-center px-3 py-4 lg:px-5">
@@ -126,7 +130,7 @@ export default function DuelStrip({
           <Link
             href={`/play/${stage.id}`}
             prefetch={false}
-            className={`${buttonStyle("ink")} shrink-0`}
+            className={`${buttonStyle("pink")} pixel-nav-button pixel-close shrink-0 whitespace-nowrap`}
           >
             말 걸기
           </Link>
