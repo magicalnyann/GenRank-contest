@@ -207,6 +207,48 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
   </tr>
 </table>
 
+## 취향 논쟁을 레트로 아케이드 게임으로
+
+《최애뺏기!》는 누구나 한 번쯤 경험해 본 브랜드 취향 논쟁을
+만화풍 일러스트와 레트로 아케이드 감성으로 표현했습니다.
+
+### 게임의 시각적 정체성
+
+- **키비주얼** — 주인공과 일곱 명의 상대를 하나의 장면에 담았습니다. 마지막 상대는 실루엣으로 등장합니다.
+- **픽셀 타이포그래피** — Galmuri와 Press Start 2P를 메뉴, 버튼, 스테이지 번호에 활용하고 대화와 긴 설명에는 Pretendard를 적용했습니다.
+- **캐릭터별 고유 색상** — 캐릭터마다 서로 다른 색상과 카드 프레임을 적용했습니다.
+- **캐릭터 선택 카드** — 만화풍 집중선과 망점, 은은한 광택, 픽셀 반짝임 효과를 조합했습니다.
+- **대화 인터페이스** — RPG 스타일의 이름표와 말풍선, 캐릭터의 표정 변화로 감정과 반응을 전달합니다.
+- **픽셀 버튼** — 주요 내비게이션과 대결 버튼, 랭킹 및 도감 탭에 계단식 모서리와 눌림 효과를 적용했습니다.
+
+### 첫 화면에서 움직이는 GenRank 순위
+
+"AI가 1위라는데 그래도 안 바꾸실 건가요?"
+
+첫 화면의 숫자는 이번 주 대결에 참여하는 브랜드의 실제
+GenRank 추천 순위를 활용해 엘리베이터처럼 움직입니다.
+
+이미 받아 둔 순위 데이터를 재사용하므로 애니메이션을 위한
+추가 API 요청은 발생하지 않습니다.
+
+순위 데이터를 받지 못한 경우에는 1~10위의 예시 숫자로
+연출하며, 실제 순위가 아님을 화면에 명시합니다.
+
+### 관련 구현
+
+| 기능 | 소스 코드 |
+| --- | --- |
+| 메인 키비주얼 | [page.tsx](src/app/page.tsx) |
+| GenRank 순위 애니메이션 | [RollingRank.tsx](src/components/home/RollingRank.tsx) |
+| 캐릭터 카드 | [StageCard.tsx](src/components/stage/StageCard.tsx) |
+| 스테이지 선택 | [StageSelect.tsx](src/components/stage/StageSelect.tsx) |
+| 픽셀 버튼 및 애니메이션 | [globals.css](src/app/globals.css) |
+| 히든 보스 해금 안내 | [HiddenBossButton.tsx](src/components/home/HiddenBossButton.tsx) |
+
+| 메인 타이틀의 순위 데이터 미수신 | “GenRank 데이터를 불러오지 못해 예시 순위를 표시하고 있습니다.” | [page.tsx](src/app/page.tsx) |
+| 메인 대결 목록의 순위 데이터 미수신 | “GenRank 데이터를 가져오지 못했다냥....” 스테이지마다 서로 다른 픽셀 고양이와 캐릭터 기본 대사를 표시합니다. | [DuelStrip.tsx](src/components/home/DuelStrip.tsx) |
+| 스테이지 선택 화면의 순위 데이터 미수신 | “GenRank 순위를 가져오지 못했다냥!” 기존 순위판 위치에 안내 이미지와 대결 가능 여부를 표시합니다. | [StageSelect.tsx](src/components/stage/StageSelect.tsx) |
+
 ## 휴대폰에서 대화할 때
 
 [첫 화면](assets/readme/home.webp)에서 상대의 말과 입력창을 먼저 보여 줍니다. [지원군의 답변](assets/readme/answer.webp)은 근거를 고를 때, [내 말과 AI의 추천 이유](assets/readme/reason.webp)는 승부가 끝난 뒤에 읽을 수 있습니다. 위의 플레이 화면을 누르면 원본 크기로 열립니다.
