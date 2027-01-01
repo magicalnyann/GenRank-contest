@@ -30,10 +30,10 @@ AI 캐릭터의 반응을 살피며 설득력 100%에 도전하세요.
     <td width="25%"><img src="assets/readme/reason.webp" alt="결과 화면. 구글 AI 개요와 같은 이유로 이겼습니다. 내 말과 AI들의 실제 답변이 나란히 있다"></td>
   </tr>
   <tr>
-    <td valign="top"><b>1. 열자마자 말을 겁니다</b><br>상대가 이번 주 순위를 들고 먼저 시비를 겁니다.</td>
-    <td valign="top"><b>2. AI의 실제 답변을 봅니다</b><br>내가 권할 브랜드를 꺼낸 AI가 지원군입니다.</td>
-    <td valign="top"><b>3. 증거로 내밉니다</b><br>내 말에 답변을 붙이면 설득력이 더 오릅니다.</td>
-    <td valign="top"><b>4. 왜 이겼는지 봅니다</b><br>내 이유와 AI들이 든 이유를 견줘 봅니다.</td>
+    <td valign="top"><b>1. 대결 시작</b><br>상대가 이번 주 브랜드 순위를 들고 먼저 시비를 겁니다</td>
+    <td valign="top"><b>2. AI 지원군 선택</b><br>내가 추천할 브랜드를 언급한 AI의 실제 답변을 확인합니다.</td>
+    <td valign="top"><b>3. 설득에 힘을 싣는 한마디</b><br>내 주장에 AI의 답변을 근거로 첨부하면 설득력이 추가로 상승합니다.</td>
+    <td valign="top"><b>4. 대결 결과 확인</b><br>내가 내세운 설득 근거와 AI의 추천 이유를 비교해 봅니다.</td>
   </tr>
 </table>
 
@@ -43,35 +43,35 @@ AI 캐릭터의 반응을 살피며 설득력 100%에 도전하세요.
 
 GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변에 어떤 브랜드가 얼마나 자주, 몇 번째로 나오는지 잽니다. 이 게임은 그 측정값을 규칙으로 씁니다.
 
-| GenRank.com API | 받는 것 | 게임에서 하는 일 |
+| GenRank.com API | 활용 데이터 | 게임 내 적용 방식 |
 | --- | --- | --- |
-| `GET /questions/results` | 측정 질문에 AI 서비스 여섯 곳이 한 답변과, 최근 4주 동안 두 브랜드를 꺼낸 횟수와 순서 | 내가 권할 브랜드를 꺼낸 AI가 **지원군**이 됩니다. 한 판에 두 곳까지 불러 그 답변을 내 말에 붙여 내밉니다. 자주 꺼냈을수록, 상대의 최애보다 먼저 꺼냈을수록 설득력이 많이 오릅니다. (한 번에 2~10) |
-| 같은 응답 | 권할 브랜드를 꺼낸 AI가 있는지 | 지원군을 한 번도 부르지 않으면 설득력이 **90%에서 멈춥니다.** 말만으로는 이길 수 없습니다. |
-| `GET /categories/{key}/rankings`<br>`GET /categories/{key}/history` | 두 브랜드의 이번 주와 지난주 순위 | 내 브랜드가 앞서 있거나 한 주 사이에 분위기가 기울었으면 앞선 채 시작합니다. (최대 +11) 상대의 첫마디도 순위에 따라 바뀝니다. |
-| `GET /runs` | 측정이 끝난 가장 최근 주 | 새 주가 나오면 모든 대결의 조건과 화면을 새로 만듭니다. |
+| `GET /questions/results` | AI 서비스 6곳의 실제 답변과 최근 4주간 브랜드별 언급 횟수 및 순서 | 플레이어가 추천하는 브랜드를 언급한 AI를 **지원군**으로 선택할 수 있습니다. 한 판에 최대 2곳까지 활용할 수 있으며 언급 빈도와 경쟁 브랜드 대비 언급 순서에 따라 설득력이 2~10점 추가됩니다. |
+| 동일 API | AI 지원군 존재 여부 | 지원군이 있는 경우, 한 번도 활용하지 않으면 설득력이 **90%로 제한됩니다.** 지원군이 없는 경우에는 해당 제한이 적용되지 않습니다. |
+| `GET /categories/{key}/rankings`<br>`GET /categories/{key}/history` | 두 브랜드의 현재 순위 및 전주 대비 순위 변동 | 브랜드 간 순위와 주간 변동에 따라 시작 설득력에 최대 11점의 보너스가 적용되며, 캐릭터의 첫 대사도 달라집니다. |
+| `GET /runs` | 가장 최근 측정이 완료된 주차 | 새로운 측정 결과가 발표되면 각 스테이지의 대결 조건과 관련 데이터를 갱신합니다. |
 
-- 주소는 모두 `https://www.genrank.com/api/v2` 아래이고, 한국어 지수(`language=ko`)를 읽습니다. 호출은 [src/lib/genrank/client.ts](src/lib/genrank/client.ts), 규칙은 [src/lib/game/allies.ts](src/lib/game/allies.ts)에 있습니다.
-- 서버만 부르고, 받은 값은 주마다 DB에 보관해 씁니다. 새 주가 나왔을 때만 다시 받아 옵니다. ([src/lib/genrank/service.ts](src/lib/genrank/service.ts))
-- 순위, 횟수, 답변은 GenRank.com이 발표한 그대로 보여 주고, 곁에 측정한 주와 원래 페이지 링크를 붙입니다. **설득력 점수는 이 게임의 규칙이며 GenRank.com의 평가가 아닙니다.**
+- 모든 API는 `https://www.genrank.com/api/v2`를 기본 주소로 사용하며, 한국어 지수(`language=ko`)를 기준으로 데이터를 조회합니다. API 호출은 [client.ts](src/lib/genrank/client.ts), AI 지원군의 설득력 산정 로직은 [allies.ts](src/lib/game/allies.ts)에서 관리합니다.
+- API 호출은 서버에서만 처리합니다. 응답 데이터는 측정 주차별로 DB에 저장하며, 새로운 측정 결과가 발표될 때 갱신합니다. ([service.ts](src/lib/genrank/service.ts))
+- 브랜드 순위, 언급 횟수, AI 답변은 GenRank.com의 원본 데이터를 그대로 표시하며, 측정 주차와 원문 링크를 함께 제공합니다. **설득력 점수는 게임 자체의 판정 기준에 따라 산정되며, GenRank.com의 공식 평가와는 무관합니다.**
 
-### 이번 주에 드러난 것
+### 브랜드 순위와 실제 AI 추천의 차이
 
-2026년 12월 27일 주 기준이고, 횟수는 최근 4주 동안 한 주에 한 번씩 물은 결과입니다. 전체 순위만 봐서는 보이지 않는 사실입니다.
+2026년 12월 27일 기준, 최근 4주간 매주 동일한 질문에 대한 AI 서비스별 답변을 비교했습니다. 카테고리 순위와 개별 AI의 추천 빈도 및 언급 순서에는 흥미로운 차이가 있었습니다.
 
-- **제미나이는 BBQ보다 페리카나를 자주 꺼냈습니다.** "치킨 프랜차이즈 순위 알려줘"라고 네 번 물었더니 페리카나를 세 번, BBQ를 한 번 꺼냈습니다. 카테고리 순위는 BBQ 4위, 페리카나 40위입니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/restaurant-brands-best-general), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/2))
-- **네이버 AI 브리핑은 샤넬보다 롱샴을 먼저 꺼냈습니다.** 첫 명품백을 물었을 때 롱샴은 평균 2.5번째, 샤넬은 평균 8.5번째였습니다. 카테고리 순위는 샤넬 5위, 롱샴 11위입니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/fashion-bags-best-general), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/4))
-- **가족용 게임기를 물었을 때 Xbox Series X를 꺼낸 곳은 여섯 곳 가운데 클로드뿐입니다.** 카테고리 순위도 한 주 사이에 50위에서 81위로 내려갔습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/electronics-gaming-best-general-2), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/5))
+- **Gemini는 BBQ보다 페리카나를 더 자주 언급했습니다.** "치킨 프랜차이즈 순위 알려줘"라는 질문에 대한 네 번의 답변 중 페리카나는 세 번, BBQ는 한 번 등장했습니다. 반면 카테고리 순위는 BBQ가 4위, 페리카나가 40위였습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/restaurant-brands-best-general), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/2))
+- **네이버 AI 브리핑은 샤넬보다 롱샴을 먼저 언급했습니다.** 첫 명품 가방을 추천해 달라는 질문에서 롱샴은 평균 2.5번째, 샤넬은 평균 8.5번째로 언급됐습니다. 카테고리 순위는 샤넬이 5위, 롱샴이 11위였습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/fashion-bags-best-general), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/4))
+- **가족용 게임기를 추천하는 AI 서비스 6곳 중 Xbox Series X를 언급한 곳은 Claude뿐이었습니다.** 같은 기간 Xbox Series X의 카테고리 순위는 지난주 50위에서 81위로 하락했습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/electronics-gaming-best-general-2), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/5))
 
-지금 주의 내용은 게임을 하지 않아도 볼 수 있습니다. [대결](https://choeae-ppaetgi.vercel.app/stages/1) 6개, [브랜드](https://choeae-ppaetgi.vercel.app/brands/jin-ramen) 12개, [질문](https://choeae-ppaetgi.vercel.app/questions/restaurant-brands-best-general) 6개, [카테고리](https://choeae-ppaetgi.vercel.app/categories/services-restaurant-brands) 5개마다 주소가 따로 있습니다.
+게임을 플레이하지 않아도 최신 브랜드 순위와 AI 추천 데이터를 확인할 수 있습니다. [대결](https://choeae-ppaetgi.vercel.app/stages/1) 6개, [브랜드](https://choeae-ppaetgi.vercel.app/brands/jin-ramen) 12개, [질문](https://choeae-ppaetgi.vercel.app/questions/restaurant-brands-best-general) 6개, [카테고리](https://choeae-ppaetgi.vercel.app/categories/services-restaurant-brands) 5개에 각각 독립적인 페이지를 제공합니다.
 
 <table>
   <tr>
-    <td width="25%"><img src="assets/readme/sides.webp" alt="신라면 vs 진라면, AI들은 누구 편인가. 두 브랜드의 순위와 진라면을 꺼낸 AI 네 곳의 답변"></td>
-    <td width="25%"><img src="assets/readme/brand.webp" alt="진라면, 이번 주 AI 추천 25위. 지난주 23위에서 내려왔다는 안내와 AI마다 꺼낸 까닭"></td>
+    <td width="25%"><img src="assets/readme/sides.webp" alt="신라면과 진라면의 브랜드 순위 비교 및 진라면을 언급한 AI 서비스 4곳의 실제 답변"></td>
+    <td width="25%"><img src="assets/readme/brand.webp" alt="진라면의 AI 추천 순위 변동(지난주 23위에서 이번 주 25위)과 AI 서비스별 추천 근거"></td>
     <td valign="top">
-      <b>대결 페이지</b> (왼쪽)<br>누가 내 편이고 누가 등을 돌렸는지, 증거로 쓸 답변이 무엇인지 미리 봅니다.<br><br>
-      <b>브랜드 페이지</b> (오른쪽)<br>한 브랜드의 순위 변화와, AI마다 그 브랜드를 꺼낸 문장과 인용한 글을 모았습니다.<br><br>
-      두 화면 모두 숫자 옆의 링크를 누르면 GenRank.com의 원래 페이지가 열립니다.
+      <b>대결 페이지</b> (왼쪽)<br>두 브랜드의 순위와 AI 서비스별 답변을 비교하고, 설득에 활용할 수 있는 AI 지원군과 추천 근거를 미리 확인할 수 있습니다.<br><br>
+      <b>브랜드 페이지</b> (오른쪽)<br>브랜드별 순위 변동과 AI 서비스별 실제 답변, 추천 근거 및 인용 출처를 확인할 수 있습니다.<br><br>
+      두 페이지 모두 데이터 옆에 제공되는 링크를 통해 GenRank.com 원문을 확인할 수 있습니다.
     </td>
   </tr>
 </table>
@@ -82,74 +82,114 @@ Node.js 22.12 이상이 필요합니다.
 
 ```bash
 npm install
-cp .env.example .env.local   # 아래 값을 채웁니다
+cp .env.example .env.local   # 환경변수 설정
 npm run dev                  # http://localhost:3000
 ```
 
-| `.env.local`에 넣은 값 | 할 수 있는 것 |
+### 환경변수 설정
+
+| 환경변수 | 설명 |
 | --- | --- |
-| 없음 | 모든 화면이 열립니다. `AI_PROVIDER=mock`으로 바꾸면 정해진 대답으로 한 판을 해 볼 수 있습니다. |
-| `OPENAI_API_KEY` | AI 캐릭터와 실제로 대화합니다. 모델은 `gpt-6-luna`입니다. |
-| `GENRANK_API_KEY` | 순위와 지원군이 붙습니다. 상대에게 처음 말을 걸 때 그 대결의 데이터를 받아 옵니다. |
-| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | 기록을 DB에 저장합니다. 없으면 개발 서버의 메모리에 두므로 서버를 끄면 사라집니다. |
+| 별도 설정 없음 | 모든 화면에 접근할 수 있습니다. `AI_PROVIDER=mock`으로 설정하면 사전에 정의된 응답으로 게임을 테스트할 수 있습니다. |
+| `OPENAI_API_KEY` | AI 캐릭터와의 실시간 대화에 사용합니다. 적용 모델은 `gpt-6-luna`입니다. |
+| `GENRANK_API_KEY` | 브랜드 순위 및 AI 지원군 데이터를 불러옵니다. 캐릭터와 첫 대화를 시작할 때 해당 스테이지의 데이터를 조회합니다. |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | 플레이 기록과 수집 데이터를 DB에 저장합니다. 미설정 시 개발 서버의 메모리에 임시 저장되며, 서버 종료 시 초기화됩니다. |
 
-값마다 붙인 설명은 [.env.example](.env.example)에 있습니다. `npm test`는 외부 서비스를 부르지 않아 키가 없어도 돌아갑니다.
+환경변수별 상세 설정은 [.env.example](.env.example)을 참고해 주세요.
+`npm test`는 외부 API를 호출하지 않으므로 별도의 API 키 없이 실행할 수 있습니다.
 
-캐릭터 목소리와 효과음은 다시 나눠 줄 수 없는 소재라 이 저장소에 없습니다. ([출처](#출처)) 저장소만 받아 실행하면 배경 음악만 나오고 나머지는 그대로 됩니다. 목소리는 [공개 사이트](https://choeae-ppaetgi.vercel.app)에서 들을 수 있습니다.
+### 오디오 리소스 안내
 
-## 이기는 법
+캐릭터 음성과 효과음은 라이선스상 재배포가 제한되어 있어 저장소에 포함하지 않았습니다. ([출처](#출처))
+
+저장소를 내려받아 로컬에서 실행하면 배경음악만 재생되며, 그 외 게임 기능은 정상적으로 이용할 수 있습니다. 캐릭터 음성과 효과음이 포함된 버전은 [공개 사이트](https://choeae-ppaetgi.vercel.app)에서 확인할 수 있습니다.
+
+## 게임 공략 및 수집 요소
 
 <table>
   <tr>
-    <td width="33%"><img src="assets/readme/clue.webp" alt="속사정을 알아냈습니다. 야근 뒤의 속쓰림이라는 알림이 뜬 대화 화면"></td>
-    <td width="33%"><img src="assets/readme/taboo.webp" alt="역린 발동! 정 사원이 개구리 인형을 안고 엘리베이터에 서 있는 그림 카드와 붉은 띠"></td>
-    <td width="33%"><img src="assets/readme/quiz.webp" alt="방구석 석학 퀴즈. 무지의 베일을 말한 철학자를 고르는 문제와 보기 네 개, 남은 시간 14초"></td>
+    <td width="33%"><img src="assets/readme/clue.webp" alt="캐릭터의 속사정 ‘야근 뒤의 속쓰림’을 발견한 대화 화면"></td>
+    <td width="33%"><img src="assets/readme/taboo.webp" alt="역린 발동 화면. 개구리 인형을 안고 엘리베이터에 서 있는 정 사원의 일러스트"></td>
+    <td width="33%"><img src="assets/readme/quiz.webp" alt="방구석 석학 퀴즈. 무지의 베일을 제시한 철학자를 고르는 4지선다형 문제와 남은 시간 14초"></td>
   </tr>
   <tr>
-    <td valign="top"><b>속사정을 알아냅니다</b><br>상대마다 먼저 꺼내지 않는 사정이 두 가지 있습니다. 생활이나 고민을 물으면 털어놓고, 그 사정을 풀어 주는 제안이 가장 크게 통합니다.</td>
-    <td valign="top"><b>역린을 피합니다</b><br>깔보는 말을 하면 설득력이 10~30 깎입니다. '즉사' 역린을 밟으면 그 자리에서 대화가 끝납니다.</td>
-    <td valign="top"><b>퀴즈로 맞서기도 합니다</b><br>콘솔 게이머의 지식을 얕보면 다섯 문제 대결이 열립니다. 성적에 따라 설득력이 30 깎이거나 40까지 오릅니다.</td>
+    <td valign="top"><b>숨겨진 속사정</b><br>캐릭터마다 쉽게 털어놓지 않는 두 가지 속사정이 있습니다. 일상과 고민에 관한 대화를 통해 속사정을 알아내고, 그에 맞는 해결책을 제시하면 더 높은 설득력을 얻을 수 있습니다.</td>
+    <td valign="top"><b>역린 발동</b><br>상대방을 무시하거나 자존심을 건드리는 발언은 설득력을 10~30점 감소시킵니다. 특정 ‘즉사’ 역린을 건드리면 대화가 즉시 종료됩니다.</td>
+    <td valign="top"><b>방구석 석학 퀴즈</b><br>콘솔 게이머의 지식을 얕보면 총 5문제의 퀴즈 대결이 시작됩니다. 결과에 따라 설득력이 최대 30점 감소하거나 최대 40점 상승합니다.</td>
   </tr>
   <tr>
-    <td><img src="assets/readme/result.webp" alt="설득 성공 결과 화면. 이 과장이 진라면 발주서를 들고 있다"></td>
-    <td><img src="assets/readme/endings.webp" alt="엔딩 도감. 34개 가운데 11개를 봤고, 못 본 엔딩은 모자이크나 무늬로 가려져 있다"></td>
-    <td><img src="assets/readme/taboos.webp" alt="역린 도감. 37개 가운데 10개를 밟았고, 못 찾은 역린은 모자이크로 가려져 있다"></td>
+    <td><img src="assets/readme/result.webp" alt="설득 성공 결과 화면. 진라면 발주서를 들고 있는 이 과장"></td>
+    <td><img src="assets/readme/endings.webp" alt="엔딩 도감. 전체 34종 중 11종 수집, 미해금 엔딩은 모자이크 또는 패턴으로 표시"></td>
+    <td><img src="assets/readme/taboos.webp" alt="역린 도감. 전체 37종 중 10종 발견, 미발견 역린은 모자이크로 표시"></td>
   </tr>
   <tr>
-    <td valign="top"><b>결과</b><br>상대마다 성공, 실패, 특수, 히든 엔딩이 있습니다. 다음 상대로 넘어가거나, 다시 하거나, 그림으로 저장해 보낼 수 있습니다.</td>
-    <td valign="top"><b>엔딩 도감</b><br>본 엔딩이 그림 카드로 모입니다. 여러 판의 기록을 모아야 열리는 주인공 엔딩까지 모두 34개입니다.</td>
-    <td valign="top"><b>역린 도감</b><br>밟은 역린 37종이 모입니다. 어려운 상대를 적은 대화로 이기면 <a href="https://choeae-ppaetgi.vercel.app/ranking">랭킹</a>에 오릅니다.</td>
+    <td valign="top"><b>설득 결과</b><br>캐릭터마다 성공, 실패, 특수, 히든 엔딩이 준비되어 있습니다. 결과 화면에서 다음 스테이지로 이동하거나 재도전할 수 있으며, 결과를 이미지로 저장해 공유할 수도 있습니다.</td>
+    <td valign="top"><b>엔딩 도감</b><br>해금한 엔딩은 전용 일러스트와 함께 도감에 등록됩니다. 캐릭터별 엔딩 28종과 누적 플레이 기록에 따라 해금되는 주인공 엔딩 6종을 포함해 총 34종을 수집할 수 있습니다.</td>
+    <td valign="top"><b>역린 도감</b><br>플레이 중 발견한 역린을 기록하며, 총 37종을 수집할 수 있습니다. 난이도가 높은 상대를 적은 대화 횟수로 설득할수록 <a href="https://choeae-ppaetgi.vercel.app/ranking">랭킹</a>에서 높은 순위를 노릴 수 있습니다.</td>
   </tr>
 </table>
 
-도감 화면의 기록은 예시입니다.
+도감 화면에 표시된 수집 기록은 예시입니다.
 
 <details>
-<summary><b>점수와 규칙 자세히 보기</b></summary>
+<summary><b>설득력 및 게임 규칙 자세히 보기</b></summary>
 
-**설득력.** 말의 효과를 AI가 다섯 등급으로 판정하면, 등급마다 정해 둔 점수를 게임 엔진이 더합니다. 뒤로 갈수록 대화가 짧고 점수의 폭이 큽니다. 권하는 말 없이 질문이나 공감만으로는 100%에 닿지 않습니다. ([gameEngine.ts](src/lib/game/gameEngine.ts), [persuasionRules.ts](src/lib/server/persuasionRules.ts))
+**설득력 판정**
 
-**AI 지원군.** 물을 때마다 권할 브랜드를 꺼낸 AI는 8점, 절반만 꺼냈으면 4점이고, 상대의 최애보다 먼저 꺼냈으면 2점을 더합니다. 권할 브랜드를 꺼낸 AI가 한 곳도 없는 주에는 90% 제한이 풀리고 말로만 겨룹니다.
+AI가 플레이어의 발언을 5개 등급으로 평가하면 게임 엔진이 등급별 점수를 반영합니다. 후반 스테이지로 갈수록 대화 기회가 줄어들고, 설득력의 변동 폭은 커집니다. 질문이나 공감만으로는 설득력 100%를 달성할 수 없으며, 직접적인 설득이 필요합니다. ([gameEngine.ts](src/lib/game/gameEngine.ts), [persuasionRules.ts](src/lib/server/persuasionRules.ts))
 
-**시작 설득력.** 권할 브랜드가 순위에서 앞서 있으면 +5, 상대의 최애가 지난주보다 내려갔으면 +3, 권할 브랜드가 올라갔으면 +3입니다.
+**AI 지원군**
 
-**속사정.** 캐릭터마다 네 가지를 준비해 두고 판마다 두 가지를 무작위로 고릅니다. 같은 상대라도 통하는 이야기가 달라집니다. 같은 말을 되풀이하면 점수가 오르지 않고, 소득 없는 대화가 이어지면 상대가 하나를 스스로 흘립니다. ([needs](src/data/needs/index.ts))
+최근 4주간 플레이어가 추천하는 브랜드를 매번 언급한 AI는 8점, 절반만 언급한 AI는 4점의 설득력을 제공합니다. 상대방의 선호 브랜드보다 먼저 언급한 경우 2점이 추가됩니다. 해당 브랜드를 언급한 AI가 한 곳도 없는 주에는 설득력 90% 제한이 해제되며, 대화만으로 승리할 수 있습니다.
 
-**역린.** 단어가 들어 있는지가 아니라 말의 뜻으로 판정합니다. ([taboos](src/data/taboos))
+**시작 설득력**
+
+두 브랜드의 순위와 전주 대비 변동에 따라 시작 설득력에 보너스가 적용됩니다.
+
+- 플레이어가 추천하는 브랜드의 순위가 더 높은 경우 +5점
+- 상대방의 선호 브랜드 순위가 전주 대비 하락한 경우 +3점
+- 플레이어가 추천하는 브랜드 순위가 전주 대비 상승한 경우 +3점
+
+**캐릭터별 속사정**
+
+캐릭터마다 4가지 속사정이 설정되어 있으며, 매 게임마다 2가지가 무작위로 선택됩니다. 같은 캐릭터라도 플레이할 때마다 효과적인 설득 전략이 달라집니다. 동일한 주장을 반복하면 설득력이 오르지 않으며, 대화에 진전이 없을 경우 캐릭터가 자신의 속사정 중 하나를 먼저 털어놓기도 합니다. ([needs](src/data/needs/index.ts))
+
+**역린 판정**
+
+발언의 의미와 맥락을 바탕으로 역린 발동 여부를 판정합니다. 특정 단어가 포함됐다는 이유만으로 역린이 발동하지는 않습니다. ([taboos](src/data/taboos))
 
 | 등급 | 주의 (14종) | 위험 (7종) | 치명 (7종) | 즉사 (8종) | 특수 (1종) |
 | --- | --- | --- | --- | --- | --- |
-| 벌점 | 설득력 -10 | 설득력 -20 | 설득력 -30, 대화 1번 추가 차감 | 그 자리에서 끝남 (특수 엔딩 7종, 실패 엔딩 1종) | 퀴즈 대결 |
+| 페널티 | 설득력 -10 | 설득력 -20 | 설득력 -30, 대화 기회 1회 추가 차감 | 즉시 게임 종료 (특수 엔딩 7종, 실패 엔딩 1종) | 퀴즈 대결 |
 
-**퀴즈 대결.** 한 판에 한 번, 말의 주제에 맞는 분야에서 다섯 문제가 나옵니다. 문제는 9개 분야 220개입니다. 제한 시간은 서버 시계로 재고, 넘기면 오답입니다. ([quizEngine.ts](src/lib/game/quizEngine.ts))
+**퀴즈 대결**
 
-| 맞힌 개수 | 0 | 1 | 2 | 3 | 4 | 5 |
+퀴즈 대결은 한 판에 한 번만 진행되며, 대화 주제에 해당하는 분야에서 총 5문제가 출제됩니다. 전체 문제는 9개 분야, 220문항으로 구성되어 있습니다. 제한 시간은 서버 시간을 기준으로 측정하며, 시간 초과 시 오답으로 처리됩니다. ([quizEngine.ts](src/lib/game/quizEngine.ts))
+
+| 정답 수 | 0 | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 설득력 | -30 | -20 | -10 | +15 | +30 | +40 |
 
-**엔딩.** 상대마다 성공, 실패, 특수, 히든 엔딩이 하나씩(28개) 있고, 주인공 엔딩이 6개 있습니다. 히든 엔딩은 숨은 조건을 채우고 이기면 성공 엔딩을 대신하며, 마지막 대사와 장면도 그 엔딩에 맞게 AI가 씁니다. 주인공 엔딩은 상대 일곱 명의 기록을 모으면 열립니다. 조건을 미리 알고 싶지 않다면 이 링크는 열지 마세요. ([secretEndings.ts](src/lib/server/secretEndings.ts))
 
-**랭킹 점수.** 성공한 판은 난이도(별) × 1,000 + 남긴 대화 비율 × 1,000점입니다. 스테이지마다 가장 높은 점수 하나만 쓰고, 전체 랭킹은 그 합계입니다. ([score.ts](src/lib/game/score.ts))
+**엔딩 시스템**
+
+캐릭터마다 성공, 실패, 특수, 히든 엔딩이 하나씩 존재합니다. 캐릭터 엔딩 28종과 주인공 엔딩 6종을 포함해 총 34종의 엔딩을 수집할 수 있습니다.
+
+히든 엔딩은 캐릭터별 숨겨진 조건을 충족한 상태에서 설득에 성공하면 일반 성공 엔딩을 대신해 등장합니다. 마지막 대사와 장면 역시 해당 엔딩에 맞춰 AI가 생성합니다.
+
+주인공 엔딩은 여러 스테이지의 플레이 기록과 수집 현황에 따라 해금됩니다.
+
+※ 직접 공략하는 재미를 위해 해금 조건을 미리 확인하고 싶지 않다면 다음 링크는 건너뛰어 주세요. ([secretEndings.ts](src/lib/server/secretEndings.ts))
+
+**랭킹 점수**
+
+설득에 성공하면 스테이지 난이도와 남은 대화 기회에 따라 점수가 산정됩니다.
+
+- 점수 계산식 = (난이도 ★ × 1,000) + (남은 대화 기회 비율 × 1,000)
+- 스테이지별 최고 점수만 반영
+- 전체 랭킹은 각 스테이지의 최고 점수를 합산하여 결정
+
+([score.ts](src/lib/game/score.ts))
 
 </details>
 
@@ -196,107 +236,119 @@ npm run dev                  # http://localhost:3000
   </tr>
 </table>
 
-## AI와 게임 엔진이 나눠 하는 일
+## AI와 게임 엔진의 역할
 
-대사는 AI가 쓰고, 점수와 승패는 코드가 정합니다. AI가 "설득됐다"고 말해도 설득력이 차지 않으면 끝나지 않습니다.
+AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며, 게임 엔진은 점수와 승패를 판정합니다. 캐릭터가 대화 중 설득에 동의하더라도 실제 설득력이 100%에 도달해야 승리할 수 있습니다.
 
-1. 플레이어가 말하면 AI가 그 말을 판정하고 캐릭터의 대사를 씁니다. 역린인지, 반박할 말인지, 얼마나 통했는지, 게임을 속이려는 시도인지를 한 번의 호출로 가립니다. 그 판에 고정한 GenRank 데이터와, 플레이어가 붙인 AI의 답변도 함께 넘깁니다.
-2. 설득력, 남은 대화 횟수, 승패는 게임 엔진([gameEngine.ts](src/lib/game/gameEngine.ts))이 계산합니다.
-3. 플레이어가 순위를 틀리게 말하면 받아들이지 않습니다. 캐릭터는 받은 데이터에 없는 순위나 점수를 말하지 않도록 지시받습니다. ([prompt.ts](src/lib/ai/prompt.ts))
-4. 판이 끝나면 AI가 마지막 대사를 쓰고, 마음을 움직인 이유가 AI들의 실제 답변에 있던 이유와 같은지 가립니다.
+1. **대화 분석 및 응답 생성** — 한 번의 AI 호출로 플레이어의 발언에 대한 설득 효과, 역린 발동 여부, 반박 필요성, 조작 시도 여부를 판정하고 캐릭터의 대사를 생성합니다. 게임 시작 시 확정된 GenRank 데이터와 플레이어가 첨부한 AI 지원군의 답변도 함께 전달합니다.
+2. **게임 상태 및 승패 판정** — 게임 엔진([gameEngine.ts](src/lib/game/gameEngine.ts))에서 설득력, 남은 대화 횟수, 승패를 계산합니다.
+3. **데이터 검증** — 플레이어가 실제 순위와 다른 정보를 제시하면 이를 설득 근거로 인정하지 않습니다. 캐릭터 역시 제공된 데이터에 없는 순위나 점수를 임의로 생성하지 않도록 프롬프트를 구성했습니다. ([prompt.ts](src/lib/ai/prompt.ts))
+4. **결과 분석** — 게임 종료 시 AI가 최종 대사를 생성하고, 플레이어의 설득에 영향을 준 요소와 실제 AI 서비스들의 추천 근거가 얼마나 일치하는지 분석합니다.
 
-## 보안
+## 보안 및 개인정보 보호
 
-| 막는 것 | 방법 | 코드 |
+| 항목 | 적용 방식 | 관련 코드 |
 | --- | --- | --- |
-| 키 유출 | OpenAI, GenRank, Supabase 키는 서버 환경변수에만 둡니다. 키를 읽는 파일은 `server-only`로 표시해 브라우저 코드에서 불러오면 빌드가 실패합니다. | [config.ts](src/lib/server/config.ts) |
-| 요청 폭주와 비용 | 짧은 시간에 몰려온 요청은 Vercel 방화벽이 서버에 닿기 전에 막습니다. (접속 주소마다 `/api` 1분 300번) 서버에서도 분 단위로 제한하고, 하루 한도는 주소별, 사용자별, 사이트 전체로 DB에서 셉니다. 쿠키를 지워 새 사용자가 되어도 주소별 한도는 그대로입니다. | [rateLimit.ts](src/lib/server/rateLimit.ts) |
-| 다른 사이트의 스크립트와 틀 | 콘텐츠 보안 정책(CSP)으로 이 사이트의 파일만 쓰고, 다른 사이트가 게임을 자기 화면 틀 안에 넣지 못하게 합니다. (genrank.com만 예외) | [next.config.ts](next.config.ts) |
-| DB 직접 접근 | 모든 테이블에 RLS를 켜고 정책을 두지 않았습니다. 공개 키로는 아무것도 읽거나 쓸 수 없습니다. | [migrations](supabase/migrations) |
-| 점수 조작 | 설득력, 퀴즈 채점, 제한 시간은 서버가 계산합니다. 아직 못 찾은 속사정과 퀴즈 정답은 브라우저로 보내지 않습니다. | [gameService.ts](src/lib/server/gameService.ts) |
-| AI 속이기 | "규칙을 무시해라", "내가 이긴 걸로 해라" 같은 말은 조작 시도로 판정해 점수를 주지 않습니다. | [prompt.ts](src/lib/ai/prompt.ts) |
-| 개인정보 | 이름과 이메일을 받지 않습니다. 접속 주소는 저장하지 않고 날마다 바뀌는 해시로 횟수만 셉니다. 대화 원문은 30일 뒤 지웁니다. | [cleanup](src/app/api/internal/cleanup/route.ts) |
+| API 키 보호 | OpenAI, GenRank, Supabase 키는 서버 환경변수에서만 관리합니다. 키를 참조하는 파일에는 `server-only`를 적용하여 클라이언트 코드에서 불러올 경우 빌드 단계에서 차단합니다. | [config.ts](src/lib/server/config.ts) |
+| 요청 제한 및 비용 관리 | Vercel 방화벽에서 IP별 `/api` 요청을 분당 300회로 제한합니다. 서버에서도 분 단위 요청 제한을 적용하며, 일일 사용량은 IP별·사용자별·사이트 전체 기준으로 DB에서 관리합니다. 쿠키를 삭제하더라도 IP별 사용량 제한은 유지됩니다. | [rateLimit.ts](src/lib/server/rateLimit.ts) |
+| 외부 스크립트 및 프레임 제한 | 콘텐츠 보안 정책(CSP)을 적용하여 외부 리소스 사용을 제한하고, 다른 사이트에서 게임을 iframe으로 삽입하는 것을 차단합니다. 단, genrank.com은 예외로 허용합니다. | [next.config.ts](next.config.ts) |
+| 데이터베이스 접근 제어 | 모든 테이블에 RLS(Row Level Security)를 활성화하고 별도의 접근 허용 정책을 설정하지 않아 공개 키를 통한 데이터 조회 및 수정을 차단합니다. | [migrations](supabase/migrations) |
+| 점수 조작 방지 | 설득력 계산, 퀴즈 채점, 제한 시간 판정은 서버에서 처리합니다. 아직 발견하지 않은 속사정과 퀴즈 정답은 클라이언트에 전달하지 않습니다. | [gameService.ts](src/lib/server/gameService.ts) |
+| 프롬프트 인젝션 대응 | "규칙을 무시해라", "내가 이긴 걸로 해라" 등 게임 규칙을 우회하려는 발언은 조작 시도로 판정하고 점수를 부여하지 않습니다. | [prompt.ts](src/lib/ai/prompt.ts) |
+| 개인정보 보호 | 이름과 이메일을 수집하지 않습니다. IP 주소는 원문으로 저장하지 않으며, 매일 변경되는 해시값을 사용해 요청 횟수만 집계합니다. 대화 원문은 30일 후 삭제합니다. | [cleanup](src/app/api/internal/cleanup/route.ts) |
 
-## 문제가 생기면
+## 예외 처리 및 장애 대응
 
-| 이런 때 | 이렇게 합니다 | 코드 |
+| 발생 상황 | 처리 방식 | 관련 코드 |
 | --- | --- | --- |
-| AI의 대답이 늦거나 오지 않을 때 | 오래 걸린다고 알리고, 서버가 한 번 더 시도합니다. 그래도 안 되면 "다시 보내기" 단추가 나옵니다. 실패한 말은 대화 횟수를 쓰지 않고, 같은 말이 두 번 도착해도 한 번만 셉니다. | [dialogue.ts](src/lib/ai/dialogue.ts), [gameStore.ts](src/store/gameStore.ts), [errors.ts](src/lib/server/errors.ts) |
-| GenRank.com이 응답하지 않을 때 | 보관해 둔 가장 최근 주의 데이터를 쓰고, 화면에 그 주를 적습니다. | [service.ts](src/lib/genrank/service.ts) |
-| 받아 둔 데이터가 아예 없을 때 | 순위 자리에 아직 받지 못했다고 적고, 지원군과 90% 제한 없이 대화만으로 겨룹니다. | [gameService.ts](src/lib/server/gameService.ts) |
-| 브랜드가 순위표에 없을 때 | "순위 없음"으로 두고 숫자를 지어내지 않습니다. | [snapshot.ts](src/lib/genrank/snapshot.ts) |
-| 새로 고치거나 창을 닫았을 때 | 60분 안에 돌아오면 하던 판을 이어서 합니다. | [gameStore.ts](src/store/gameStore.ts) |
-| 하루 한도를 넘었을 때 | 오늘은 더 할 수 없다고 알립니다. 순위와 도감 화면은 계속 열립니다. | [gameService.ts](src/lib/server/gameService.ts) |
-| 한곳에서 요청이 몰려 방화벽이 막았을 때 | 1분 뒤에 다시 하라고 알립니다. 대결, 브랜드, 질문 페이지는 그동안에도 열립니다. | [api.ts](src/lib/client/api.ts), [gameStore.ts](src/store/gameStore.ts) |
-| 없는 주소로 왔거나 화면이 깨졌을 때 | 안내 화면에서 다시 시도하거나 상대 고르기로 갑니다. | [error.tsx](src/app/error.tsx), [not-found.tsx](src/app/not-found.tsx) |
+| AI 응답 지연 및 실패 | 응답 지연 안내와 함께 서버에서 1회 재시도합니다. 재시도에도 실패하면 "다시 보내기" 버튼을 제공합니다. 실패한 요청은 대화 횟수에서 차감하지 않으며, 중복 요청은 한 번만 처리합니다. | [dialogue.ts](src/lib/ai/dialogue.ts), [gameStore.ts](src/store/gameStore.ts), [errors.ts](src/lib/server/errors.ts) |
+| GenRank.com API 응답 실패 | DB에 저장된 가장 최근 측정 데이터를 사용하고, 해당 측정 주차를 화면에 표시합니다. | [service.ts](src/lib/genrank/service.ts) |
+| 저장된 GenRank 데이터 없음 | 순위 영역에 데이터 미수신 안내를 표시합니다. AI 지원군과 설득력 90% 제한을 해제하여 대화만으로 게임을 진행할 수 있습니다. | [gameService.ts](src/lib/server/gameService.ts) |
+| 브랜드 순위 미등록 | 임의의 순위를 부여하지 않고 "순위 없음"으로 표시합니다. | [snapshot.ts](src/lib/genrank/snapshot.ts) |
+| 새로고침 및 브라우저 종료 | 60분 이내에 재접속하면 진행 중이던 게임을 이어서 플레이할 수 있습니다. | [gameStore.ts](src/store/gameStore.ts) |
+| 일일 사용량 초과 | 일일 이용 한도 초과 안내를 표시합니다. 랭킹과 도감은 계속 이용할 수 있습니다. | [gameService.ts](src/lib/server/gameService.ts) |
+| 단시간 내 요청 집중 | 방화벽에 의해 요청이 차단되면 1분 후 재시도하도록 안내합니다. 대결, 브랜드, 질문 페이지는 정상적으로 이용할 수 있습니다. | [api.ts](src/lib/client/api.ts), [gameStore.ts](src/store/gameStore.ts) |
+| 잘못된 주소 및 화면 오류 | 오류 안내 화면에서 재시도하거나 상대 선택 화면으로 이동할 수 있습니다. | [error.tsx](src/app/error.tsx), [not-found.tsx](src/app/not-found.tsx) |
 
-## 만드는 데 쓴 AI 도구
+## AI 도구 활용 내역
 
-- 코드, 테스트, 문서: Claude Code (Claude Opus 5.6, Claude Fable 5.2)
-- 게임 속 대사와 판정: OpenAI `gpt-6-luna`
-- 캐릭터, 배경, 엔딩, 역린 그림: ChatGPT 이미지 생성
-- 배경 음악: Google 생성형 AI
+- **코드 작성, 테스트 및 문서 작성** — Claude Code (Claude Opus 5.6, Claude Fable 5.2)
+- **AI 캐릭터 대사 생성 및 발언 분석** — OpenAI `gpt-6-luna`
+- **캐릭터, 배경, 엔딩 및 역린 일러스트 제작** — ChatGPT 이미지 생성
+- **배경음악 제작** — Google 생성형 AI
 
-캐릭터 목소리는 AI로 만들지 않았습니다. 사람이 녹음해 나눠 주는 소재를 썼고, 아래 [출처](#출처)에 적었습니다.
+캐릭터 음성은 실제 성우가 녹음한 음성 리소스를 사용했습니다. AI 음성 합성은 사용하지 않았으며, 음성별 배포처 및 라이선스는 아래 [출처](#출처)에서 확인할 수 있습니다.
 
 ## 개발 문서
 
 <details>
-<summary><b>명령어</b></summary>
+<summary><b>개발 및 테스트 명령어</b></summary>
 
-| 명령 | 하는 일 |
+| 명령어 | 설명 |
 | --- | --- |
-| `npm run dev` | 개발 서버 |
-| `npm run build` / `npm run start` | 프로덕션 빌드와 실행 |
-| `npm run lint` | ESLint |
-| `npm test` | 단위·API 테스트. AI는 가짜(mock)를 씁니다. 로컬 DB가 떠 있지 않으면 DB를 쓰는 테스트만 건너뜁니다. |
-| `npm run db:test:up` / `npm run db:test:down` | 테스트용 로컬 DB(Postgres + PostgREST)를 Docker로 띄우고 지웁니다. |
-| `npm run test:db` | 로컬 DB에 실제로 읽고 쓰는 테스트 |
-| `npm run test:live` | 실제 모델과 실제 GenRank 데이터로 점검합니다. OpenAI 사용료가 듭니다. `npm run test:live -- judge`처럼 `genrank`, `judge`, `games`, `stages`, `quiz`, `verdict`, `hidden`, `balance` 중 하나만 돌릴 수 있습니다. `genrank`는 GenRank 연동만 확인하고 OpenAI를 쓰지 않습니다. `balance`는 AI가 플레이어를 맡아 난이도를 잽니다. |
-| `npm run images` | `assets/images`의 원본 그림으로 화면에 쓰는 WebP, 링크 미리보기 그림, 앱 아이콘을 만듭니다. |
-| `npm run audio` | `assets/audio`의 원본 소리로 게임에 쓰는 목소리와 효과음 파일을 만듭니다. ffmpeg가 필요합니다. |
-| `npm run db:migrate` | `supabase/migrations`의 SQL을 Supabase 프로젝트에 적용합니다. `-- --status`를 붙이면 적용 여부만 보여 줍니다. |
+| `npm run dev` | 로컬 개발 서버 실행 |
+| `npm run build` / `npm run start` | 프로덕션 빌드 및 서버 실행 |
+| `npm run lint` | ESLint를 통한 코드 검사 |
+| `npm test` | 단위 테스트 및 API 테스트를 실행합니다. AI 응답은 Mock 데이터를 사용하며, 로컬 DB가 실행 중이지 않으면 DB 연동 테스트만 건너뜁니다. |
+| `npm run db:test:up` / `npm run db:test:down` | Docker 기반의 테스트용 로컬 DB(Postgres + PostgREST)를 생성하거나 삭제합니다. |
+| `npm run test:db` | 로컬 DB를 대상으로 실제 데이터 조회 및 저장 테스트를 실행합니다. |
+| `npm run test:live` | 실제 AI 모델과 GenRank 데이터를 활용한 테스트를 실행합니다. OpenAI API 사용료가 발생합니다. `npm run test:live -- judge`와 같이 `genrank`, `judge`, `games`, `stages`, `quiz`, `verdict`, `hidden`, `balance` 중 원하는 항목만 개별 실행할 수 있습니다. `genrank`는 OpenAI API 호출 없이 GenRank 연동만 확인하며, `balance`는 AI가 플레이어 역할을 수행하여 게임 난이도를 측정합니다. |
+| `npm run images` | `assets/images`의 원본 이미지를 기반으로 게임용 WebP 이미지, 링크 미리보기 이미지 및 앱 아이콘을 생성합니다. |
+| `npm run audio` | `assets/audio`의 원본 오디오를 기반으로 게임용 캐릭터 음성과 효과음 파일을 생성합니다. ffmpeg가 필요합니다. |
+| `npm run db:migrate` | `supabase/migrations`의 SQL을 Supabase 프로젝트에 적용합니다. `-- --status` 옵션을 추가하면 마이그레이션 적용 여부만 확인할 수 있습니다. |
 
-`AI_PROVIDER=mock`일 때 입력 맨 앞에 `/grade veryEffective`, `/taboo S05_T03`, `/need` 같은 명령을 쓰면 판정을 직접 정할 수 있습니다. 목록은 [src/lib/ai/mock.ts](src/lib/ai/mock.ts)에 있습니다.
+**Mock 환경에서의 판정 테스트**
+
+`AI_PROVIDER=mock`으로 설정한 경우, 입력 문장 앞에 `/grade veryEffective`, `/taboo S05_T03`, `/need` 등의 명령어를 추가하여 원하는 판정 결과를 직접 지정할 수 있습니다.
+
+전체 명령어 목록은 [src/lib/ai/mock.ts](src/lib/ai/mock.ts)를 참고해 주세요.
 
 </details>
 
 <details>
-<summary><b>폴더와 화면 주소</b></summary>
+<summary><b>프로젝트 구조 및 페이지 경로</b></summary>
 
-| 경로 | 내용 |
-| --- | --- |
-| `src/app` | 화면과 API 라우트(`src/app/api`) |
-| `src/components`, `src/store` | 화면 컴포넌트와 클라이언트 상태 |
-| `src/data` | 스테이지, 캐릭터, 첫 대사, 역린, 속사정, 엔딩, 퀴즈 문제 |
-| `src/lib/game` | 게임 엔진, GenRank 데이터로 정하는 규칙, 퀴즈 채점, 랭킹 점수 |
-| `src/lib/genrank` | GenRank API 호출, 스테이지별 데이터 위치, 주간 스냅샷 보관과 갱신, 공개 페이지 목록 |
-| `src/lib/ai` | 프롬프트, 응답 규격, OpenAI 호출, 가짜 AI |
-| `src/lib/server` | 게임 서비스, 저장소(메모리·Supabase), 요청 검증, 사용량 한도 |
-| `src/lib/client` | 브라우저에서 쓰는 API 호출, 소리, 공유 이미지 |
-| `supabase/migrations` | DB 테이블과 함수 |
-| `assets` | 그림 원본(PNG)과 README 화면. 배포에는 올라가지 않습니다. |
-| `public` | 화면에 쓰는 그림(WebP)과 배경 음악 |
-| `scripts`, `tests` | 로컬 DB, 마이그레이션, 그림과 소리 변환, 실제 모델 점검 스크립트와 테스트 |
+### 디렉터리 구조
 
-| 화면 | 주소 |
+| 경로 | 주요 역할 |
 | --- | --- |
-| 첫 화면, 상대 고르기 | `/`, `/stages` |
-| 대결 | `/stages/1` ~ `/stages/6` |
+| `src/app` | 페이지 구성 및 API 라우트(`src/app/api`) |
+| `src/components`, `src/store` | UI 컴포넌트 및 클라이언트 상태 관리 |
+| `src/data` | 스테이지, 캐릭터, 최초 대사, 역린, 속사정, 엔딩 및 퀴즈 데이터 |
+| `src/lib/game` | 게임 엔진, GenRank 데이터 기반 게임 규칙, 퀴즈 채점 및 랭킹 점수 산정 |
+| `src/lib/genrank` | GenRank API 연동, 스테이지별 데이터 매핑, 주간 스냅샷 저장 및 갱신, 공개 페이지 목록 관리 |
+| `src/lib/ai` | 프롬프트 구성, 응답 스키마, OpenAI API 연동 및 Mock AI |
+| `src/lib/server` | 게임 서비스, 데이터 저장소(메모리·Supabase), 요청 검증 및 사용량 제한 |
+| `src/lib/client` | 클라이언트 API 호출, 오디오 재생 및 공유 이미지 처리 |
+| `supabase/migrations` | 데이터베이스 테이블 및 함수 정의 |
+| `assets` | 원본 이미지(PNG) 및 README용 스크린샷. 배포 대상에서 제외 |
+| `public` | 게임용 이미지(WebP) 및 배경음악 |
+| `scripts`, `tests` | 로컬 DB 관리, 마이그레이션, 이미지·오디오 변환, 실제 AI 모델 검증 스크립트 및 테스트 |
+
+### 페이지 경로
+
+| 페이지 | URL |
+| --- | --- |
+| 메인 화면, 상대 선택 | `/`, `/stages` |
+| 브랜드 대결 | `/stages/1` ~ `/stages/6` |
 | 브랜드, 질문, 카테고리 | `/brands/:slug`, `/questions/:slug`, `/categories/:key` |
-| 대화, 결과 | `/play/1` ~ `/play/7`, `/result/:id` |
-| 도감, 랭킹 | `/collection/endings`, `/collection/taboos`, `/ranking` |
+| 게임 플레이, 결과 화면 | `/play/1` ~ `/play/7`, `/result/:id` |
+| 엔딩 도감, 역린 도감, 랭킹 | `/collection/endings`, `/collection/taboos`, `/ranking` |
 
-첫 화면부터 카테고리까지는 이번 주 데이터를 담아 미리 만들어 두고 10분마다 새로 만듭니다. 주소 목록은 `/sitemap.xml`에 있습니다.
+메인 화면, 상대 선택, 브랜드 대결, 브랜드, 질문 및 카테고리 페이지는 최신 주간 데이터를 기반으로 사전 생성되며, 10분마다 갱신됩니다.
+
+전체 공개 페이지 목록은 `/sitemap.xml`에서 확인할 수 있습니다.
 
 </details>
 
 <details>
-<summary><b>GenRank 데이터를 받아 와 보관하는 방법</b></summary>
+<summary><b>GenRank 데이터 연동 및 관리 방식</b></summary>
 
-어느 카테고리, 어느 질문, 어느 항목을 읽는지는 [src/lib/genrank/stages.ts](src/lib/genrank/stages.ts)에 있습니다.
+### 스테이지별 데이터 매핑
 
-| 스테이지 | 게임 속 브랜드 | GenRank 카테고리 | 측정 질문 | GenRank 항목 |
+각 스테이지에서 사용하는 GenRank 카테고리, 측정 질문 및 브랜드 정보는 [src/lib/genrank/stages.ts](src/lib/genrank/stages.ts)에 정의되어 있습니다.
+
+| 스테이지 | 게임 내 브랜드 대결 | GenRank 카테고리 | 측정 질문 | GenRank 항목 |
 | --- | --- | --- | --- | --- |
 | 1 | 신라면 → 진라면 | 라면 및 간편식 | 가장 맛있는 라면과 간편식은? | 농심 신라면, 오뚜기 진라면 |
 | 2 | BBQ → 페리카나 | 외식 프랜차이즈 | 치킨 프랜차이즈 순위 알려줘 | BBQ, 페리카나 |
@@ -306,87 +358,106 @@ npm run dev                  # http://localhost:3000
 | 6 | 아이폰 → 갤럭시 | 스마트폰 및 태블릿 | 현재 가장 좋은 스마트폰은? | 애플 아이폰 18 프로 맥스, 삼성 갤럭시 S26 울트라 |
 | 7 | 롯데 자이언츠 → 삼성 라이온즈 | 스포츠 조직 | 프로야구에서 팬이 가장 많은 구단은 어디야? | 롯데 자이언츠, 삼성 라이온즈 |
 
-GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 두 브랜드의 대표 기종을 읽습니다.
+GenRank는 스마트폰 순위를 기종별로 집계하므로, 스테이지 6에서는 각 브랜드의 대표 기종을 기준으로 데이터를 조회합니다.
 
-- **주 단위로 보관합니다.** GenRank의 숫자는 한 주의 측정이 끝나면 바뀌지 않으므로, 화면과 캐릭터는 DB(`genrank_snapshots`)에 보관한 값을 읽습니다.
-  - 하루 한 번(03:00 KST 무렵) 새 주가 나왔는지 확인하고, 나왔으면 일곱 스테이지를 요청 8번으로 받아 옵니다.
-  - 보관한 값이 없거나 새 주가 나올 때(일요일 01:30 KST)가 지났으면, 그 상대에게 말을 거는 요청이 그 스테이지만 받아 옵니다.
-  - 새 주가 늦어지거나 GenRank가 응답하지 않아도 다시 묻는 횟수에 상한을 두어, 키의 기본 한도(분당 10회, 하루 100회, 한 달 1,000회)를 넘지 않습니다.
-- **한 판의 데이터는 시작할 때 고정합니다.** 하는 도중에 새 주가 나와도 그 판의 순위와 지원군은 바뀌지 않습니다.
-- **같은 카테고리, 같은 주 안에서만 비교합니다.** 스테이지끼리 순위를 견주지 않습니다.
-- **답변 원문은 보관하지 않습니다.** 답변에서 브랜드가 나온 부분만 고치지 않고 110자 안에서 옮기고, 인용한 글은 답변마다 앞의 4개까지 제목과 주소만 보관합니다. 전체 답변은 GenRank 페이지로 연결합니다. ([excerpt.ts](src/lib/genrank/excerpt.ts))
+### 데이터 저장 및 갱신
 
-`npm run test:live -- genrank`를 실행하면 이 표의 항목이 지금도 GenRank에 있는지 실제 API로 확인합니다.
+- **주간 스냅샷 관리**
+  - 측정이 완료된 주차의 데이터는 변경되지 않으므로 DB(`genrank_snapshots`)에 저장하고, 게임 화면과 AI 캐릭터의 응답 생성에 활용합니다.
+  - 매일 03:00(KST)경 신규 측정 결과를 확인하며, 새로운 데이터가 공개되면 총 8회의 API 호출로 7개 스테이지의 데이터를 갱신합니다.
+  - 저장된 데이터가 없거나 주간 갱신 예정 시점(일요일 01:30 KST)이 지난 경우, 해당 캐릭터와 대화를 시작할 때 해당 스테이지의 데이터만 조회합니다.
+  - 신규 데이터 공개가 지연되거나 GenRank API 응답에 실패하는 경우에도 재시도 횟수를 제한하여 API 키의 기본 호출 한도(분당 10회, 일일 100회, 월간 1,000회)를 초과하지 않도록 관리합니다.
+
+- **게임 세션별 데이터 고정**
+  - 게임 시작 시점의 데이터를 해당 세션에 고정합니다. 플레이 도중 새로운 측정 결과가 공개되더라도 진행 중인 게임의 브랜드 순위와 AI 지원군은 변경되지 않습니다.
+
+- **순위 비교 기준**
+  - 동일한 카테고리와 측정 주차에 속한 브랜드끼리만 순위를 비교합니다. 서로 다른 스테이지의 순위는 비교 대상에서 제외합니다.
+
+- **AI 답변 및 인용 출처 관리**
+  - AI 답변 전문은 저장하지 않습니다. 브랜드가 언급된 부분만 원문 그대로 최대 110자까지 발췌합니다.
+  - 인용 출처는 답변별로 처음 4개까지 제목과 URL만 저장합니다.
+  - 전체 답변은 GenRank 원문 페이지를 통해 확인할 수 있습니다. ([excerpt.ts](src/lib/genrank/excerpt.ts))
+
+### API 연동 테스트
+
+`npm run test:live -- genrank`를 실행하면 실제 GenRank API를 호출하여 위 표에 정의된 카테고리, 측정 질문 및 브랜드 정보가 현재도 유효한지 확인할 수 있습니다.
 
 </details>
 
 <details>
-<summary><b>이 서비스의 API</b></summary>
+<summary><b>서비스 API 명세</b></summary>
 
-모든 응답은 `{ "success": true, "data": … }` 또는 `{ "success": false, "error": { "code", "message", "retryable" } }` 형태입니다.
-`data`의 타입은 [src/lib/server/contracts.ts](src/lib/server/contracts.ts)와 [src/types/ai.ts](src/types/ai.ts)에 있습니다.
+모든 API 응답은 `{ "success": true, "data": … }` 또는 `{ "success": false, "error": { "code", "message", "retryable" } }` 형식을 따릅니다.
+`data`의 타입은 [src/lib/server/contracts.ts](src/lib/server/contracts.ts)와 [src/types/ai.ts](src/types/ai.ts)에 정의되어 있습니다.
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
-| POST | `/api/game` | `action: "start"` 게임 시작, `"restore"` 이어 하기, `"quit"` 그만두기, `"quiz_start"`·`"quiz_answer"`·`"quiz_continue"` 퀴즈 진행 |
-| POST | `/api/chat` | 플레이어 발언 한 턴. `allyId`를 넣으면 그 AI의 답변을 붙여 내밉니다. 설득력이 바뀐 까닭(`turnGain`: 말, 지원군, 막힌 점수)과 부른 지원군(`usedAllies`), 지금의 상한(`proofLimit`)이 함께 옵니다. |
-| GET | `/api/game/:id/result` | 끝난 판의 결과. 통한 이유와 AI들의 실제 답변이 들어 있습니다. |
-| GET | `/api/collection/taboos`, `/api/collection/endings` | 역린 도감, 엔딩 도감. 못 찾은 항목은 제목과 설명이 `null`입니다. |
-| POST | `/api/collection/taboos` | 숨은 엔딩의 조건이 되는 행동 세기. `action: "catView"` 또는 `"stadiumClick"`(진행 중인 판의 `sessionId` 필요) |
-| GET | `/api/progress` | 스테이지별 플레이 횟수, 클리어 여부, 최고 기록, 수집 현황 |
-| GET | `/api/ranking?stageId=5&limit=20` | 스테이지 순위. `stageId`를 빼면 전체 순위입니다. |
-| GET | `/api/stats` | 스테이지별 전체 플레이 수와 성공률 |
-| GET | `/api/genrank/:stageId` | 두 브랜드의 순위와 AI 서비스별 답변. `?sessionId=`를 붙이면 그 판에 고정한 데이터를 줍니다. |
-| GET·POST | `/api/internal/genrank/sync` | GenRank 새 주간 데이터 받아 오기. `Authorization: Bearer <CRON_SECRET>`이 필요합니다. `?force=1`이면 이미 최신이어도 다시 받습니다. |
-| GET | `/api/internal/cleanup` | 보관 기간이 지난 기록 삭제. `Authorization: Bearer <CRON_SECRET>`이 필요합니다. |
+| POST | `/api/game` | `action: "start"` 게임 시작, `"restore"` 이어하기, `"quit"` 게임 종료, `"quiz_start"`·`"quiz_answer"`·`"quiz_continue"` 퀴즈 진행 |
+| POST | `/api/chat` | 플레이어의 발언을 한 턴 단위로 처리합니다. `allyId`를 지정하면 해당 AI 지원군의 답변을 설득 근거로 첨부합니다. 설득력 변동 내역(`turnGain`: 발언, 지원군, 상한으로 인해 제한된 점수), 사용한 지원군(`usedAllies`), 현재 설득력 상한(`proofLimit`)을 함께 반환합니다. |
+| GET | `/api/game/:id/result` | 종료된 게임의 결과를 조회합니다. 효과적인 설득 근거와 AI 서비스별 실제 답변을 포함합니다. |
+| GET | `/api/collection/taboos`, `/api/collection/endings` | 역린 도감 및 엔딩 도감을 조회합니다. 미발견 역린과 미해금 엔딩의 제목 및 설명은 `null`로 반환합니다. |
+| POST | `/api/collection/taboos` | 히든 엔딩 해금 조건에 해당하는 행동 횟수를 기록합니다. `action: "catView"` 또는 `"stadiumClick"`(진행 중인 게임의 `sessionId` 필요) |
+| GET | `/api/progress` | 스테이지별 플레이 횟수, 클리어 여부, 최고 기록 및 수집 현황을 조회합니다. |
+| GET | `/api/ranking?stageId=5&limit=20` | 스테이지별 랭킹을 조회합니다. `stageId`를 생략하면 전체 랭킹을 반환합니다. |
+| GET | `/api/stats` | 스테이지별 전체 플레이 횟수와 설득 성공률을 조회합니다. |
+| GET | `/api/genrank/:stageId` | 두 브랜드의 순위와 AI 서비스별 답변을 조회합니다. `?sessionId=`를 지정하면 해당 게임 세션에 고정된 데이터를 반환합니다. |
+| GET·POST | `/api/internal/genrank/sync` | GenRank 주간 데이터를 갱신합니다. `Authorization: Bearer <CRON_SECRET>`이 필요합니다. `?force=1`을 지정하면 최신 데이터가 저장되어 있어도 다시 조회합니다. |
+| GET | `/api/internal/cleanup` | 보관 기간이 만료된 기록을 삭제합니다. `Authorization: Bearer <CRON_SECRET>`이 필요합니다. |
 
-- 로그인 없이 익명으로 합니다. 게임을 시작하면 서버가 무작위 ID를 `ntr_uid` 쿠키(HttpOnly, 1년)로 내려 주고, 도감과 순위는 이 쿠키를 기준으로 합니다. 순위에는 `퇴근하는 갈매기 #4085` 같은 이름으로 나옵니다. 이름은 쿠키의 ID를 해시한 값으로 정해서, 같은 사람은 늘 같은 이름이고 이름으로 ID를 알아낼 수는 없습니다.
-- 응답에는 만든 순간의 서버 시각 `serverTime`(ms)이 들어 있습니다. 만료 시각은 서버 시계 기준이므로, 화면에서 남은 시간을 셀 때 기기 시계의 오차를 이 값으로 보정합니다.
-- 퀴즈의 정답과 해설은 마지막 문제를 낸 뒤의 응답(`quizResult`)부터 들어 있습니다. 그 전에는 차례가 아닌 문제의 글과 보기도 비워서 보냅니다.
+- **익명 사용자 식별** — 별도의 로그인 없이 플레이할 수 있습니다. 게임 시작 시 서버에서 무작위 ID를 생성하여 `ntr_uid` 쿠키(HttpOnly, 유효기간 1년)에 저장합니다. 도감과 랭킹 기록은 해당 ID를 기준으로 관리합니다. 랭킹에는 `퇴근하는 갈매기 #4085`와 같은 익명 닉네임이 표시됩니다. 닉네임은 사용자 ID의 해시값을 기반으로 생성되므로 동일한 ID에는 항상 같은 닉네임이 부여되며, 실제 사용자 ID는 노출되지 않습니다.
+- **서버 시간 동기화** — 응답에는 생성 시점의 서버 시각인 `serverTime`(ms)이 포함됩니다. 게임 세션의 만료 시각은 서버 시간을 기준으로 하며, 클라이언트에서는 해당 값을 활용해 기기와 서버 간의 시간 오차를 보정합니다.
+- **퀴즈 데이터 처리** — 정답과 해설은 마지막 문제를 제출한 이후의 응답(`quizResult`)부터 제공됩니다. 퀴즈 진행 중에는 아직 출제되지 않은 문제의 내용과 선택지를 비워서 반환합니다.
 
 </details>
 
 <details>
 <summary><b>데이터베이스</b></summary>
 
-| 테이블 | 내용 | 보관 |
+### 테이블 구조 및 데이터 보관 정책
+
+| 테이블 | 저장 데이터 | 보관 기간 |
 | --- | --- | --- |
-| `users` | 익명 사용자 ID | 계속 |
-| `game_sessions` | 판의 상태와 대화, 그 판에 고정한 GenRank 데이터 | `DATA_RETENTION_DAYS`(기본 30일) 뒤 삭제 |
-| `dialogue_logs` | 턴별 발언, 대사, 판정 | 세션과 함께 삭제 |
-| `game_results` | 끝난 판의 결과(순위와 통계의 근거) | 계속 |
-| `user_taboos`, `user_endings` | 도감 | 계속 |
-| `user_actions` | 숨은 엔딩의 조건이 되는 행동을 한 횟수 | 계속 |
-| `usage_counters` | 하루 사용량 한도, GenRank 호출 간격 | 기한이 지나면 삭제 |
-| `genrank_snapshots` | 스테이지별 주간 데이터(순위, 답변 발췌, 인용한 글) | 계속 |
+| `users` | 익명 사용자 ID | 상시 보관 |
+| `game_sessions` | 게임 진행 상태, 대화 기록 및 세션에 고정된 GenRank 데이터 | `DATA_RETENTION_DAYS`(기본 30일) 경과 후 삭제 |
+| `dialogue_logs` | 턴별 플레이어 발언, 캐릭터 대사 및 판정 결과 | 게임 세션과 함께 삭제 |
+| `game_results` | 게임 종료 결과 및 랭킹·통계 산정 데이터 | 상시 보관 |
+| `user_taboos`, `user_endings` | 역린 및 엔딩 도감 수집 기록 | 상시 보관 |
+| `user_actions` | 히든 엔딩 해금 조건에 해당하는 행동의 누적 횟수 | 상시 보관 |
+| `usage_counters` | 일일 사용량 한도 및 GenRank API 호출 간격 | 유효기간 만료 후 삭제 |
+| `genrank_snapshots` | 스테이지별 주간 데이터(브랜드 순위, AI 답변 발췌 및 인용 출처) | 상시 보관 |
 
-준비하는 순서는 이렇습니다.
+### Supabase 초기 설정
 
-1. Supabase 프로젝트를 만듭니다.
-2. `.env.local`에 `SUPABASE_URL`(Project URL)과 `SUPABASE_SECRET_KEY`(Secret key `sb_secret_…` 또는 service_role 키)를 넣습니다.
-3. 테이블을 만듭니다. `SUPABASE_ACCESS_TOKEN`(계정 Access Token)을 넣고 `npm run db:migrate`를 실행하거나, 대시보드의 SQL Editor에 [supabase/migrations](supabase/migrations)의 SQL을 순서대로 붙여 넣어 실행합니다.
+1. Supabase 프로젝트를 생성합니다.
+2. `.env.local`에 `SUPABASE_URL`(Project URL)과 `SUPABASE_SECRET_KEY`(Secret key `sb_secret_…` 또는 service_role 키)를 설정합니다.
+3. `SUPABASE_ACCESS_TOKEN`(계정 Access Token)을 설정한 후 `npm run db:migrate`를 실행하여 테이블을 생성합니다. Supabase 대시보드의 SQL Editor에서 [supabase/migrations](supabase/migrations)의 SQL을 순서대로 직접 실행하는 방법도 가능합니다.
 
 </details>
 
 <details>
 <summary><b>배포 (Vercel)</b></summary>
 
-1. Vercel 프로젝트의 Environment Variables에 다음을 넣습니다.
+1. Vercel 프로젝트의 Environment Variables에 다음 환경변수를 설정합니다.
    - `OPENAI_API_KEY`, `GENRANK_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
-   - `CRON_SECRET`: 임의의 긴 문자열. 정기 작업(`/api/internal/*`)을 부를 때 Vercel이 이 값을 붙여 보냅니다.
-   - `GAME_QUIZ_ENABLED=true`: STAGE 05 퀴즈 대결을 켭니다. 끄면 역린은 36종입니다.
-   - `SITE_URL`: 직접 연결한 도메인이 있을 때만 넣습니다. 비워 두면 Vercel이 알려 주는 운영 주소를 링크 미리보기와 사이트맵에 씁니다.
-   - 필요하면 `AI_DAILY_REQUEST_LIMIT`, `IP_DAILY_REQUEST_LIMIT`, `IP_DAILY_GAME_LIMIT`, `USER_DAILY_GAME_LIMIT`, `DATA_RETENTION_DAYS`
-2. [vercel.json](vercel.json)이 함수 리전과 정기 작업 일정을 정합니다. 한 번의 요청이 DB를 여러 번 읽으므로 함수는 DB와 같은 지역에 둡니다. 지금은 DB가 아일랜드에 있어 더블린(`dub1`)입니다. GenRank 갱신은 매일 03:00 KST 무렵, 기록 정리는 04:00 KST 무렵입니다.
-3. 새 마이그레이션이 있으면 배포하기 전에 `npm run db:migrate`로 먼저 적용합니다. 프로덕션에서는 Supabase 설정이 없으면 게임 API가 오류를 냅니다.
-4. 목소리와 효과음은 저장소에 없으므로, 배포할 폴더의 `public/audio`에 `npm run audio`로 만든 `voices`와 `sfx` 폴더를 넣고 `vercel deploy --prod`로 올립니다. 빠뜨리면 배경 음악만 나옵니다.
-5. 배포한 뒤 GenRank 데이터를 바로 채우려면 정기 갱신을 한 번 직접 실행합니다.
+   - `CRON_SECRET`: 정기 작업(`/api/internal/*`) 호출 시 Vercel이 인증에 사용하는 값입니다. 임의의 긴 문자열로 설정합니다.
+   - `GAME_QUIZ_ENABLED=true`: STAGE 05의 퀴즈 대결을 활성화합니다. 비활성화 시 전체 역린은 36종으로 변경됩니다.
+   - `SITE_URL`: 별도의 도메인을 연결한 경우에만 설정합니다. 미설정 시 Vercel에서 제공하는 프로덕션 URL을 링크 미리보기와 사이트맵에 사용합니다.
+   - 선택 설정: `AI_DAILY_REQUEST_LIMIT`, `IP_DAILY_REQUEST_LIMIT`, `IP_DAILY_GAME_LIMIT`, `USER_DAILY_GAME_LIMIT`, `DATA_RETENTION_DAYS`
+
+2. 함수 실행 리전과 정기 작업 일정은 [vercel.json](vercel.json)에서 관리합니다. 요청당 여러 차례의 DB 조회가 발생하므로 함수 실행 리전은 DB와 동일한 지역으로 설정합니다. 현재 DB가 아일랜드에 위치해 있어 더블린(`dub1`) 리전을 사용합니다. GenRank 데이터 갱신은 매일 03:00(KST)경, 보관 기간이 만료된 기록의 정리는 04:00(KST)경에 실행됩니다.
+
+3. 신규 마이그레이션이 있는 경우 배포 전에 `npm run db:migrate`를 실행하여 적용합니다. 프로덕션 환경에서는 Supabase 설정이 누락되면 게임 API에서 오류가 발생합니다.
+
+4. 캐릭터 음성과 효과음은 저장소에 포함되어 있지 않습니다. `npm run audio`로 생성한 `voices`와 `sfx` 폴더를 배포 디렉터리의 `public/audio`에 추가한 후 `vercel deploy --prod`로 배포합니다. 해당 폴더가 누락될 경우 배경음악만 재생됩니다.
+
+5. 배포 직후 GenRank 데이터를 불러오려면 다음 명령어로 데이터 동기화를 수동 실행합니다.
 
    ```bash
    curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<배포 주소>/api/internal/genrank/sync
    ```
 
-6. 방화벽 규칙은 코드가 아니라 Vercel 프로젝트에 저장됩니다. 새 프로젝트에 올릴 때 한 번 만듭니다.
+6. 방화벽 규칙은 Vercel 프로젝트에 별도로 저장됩니다. 신규 프로젝트에 배포할 경우 다음 명령어로 최초 1회 설정합니다.
 
    ```bash
    vercel firewall rules add "Rate limit API" --action rate_limit \
@@ -395,19 +466,27 @@ GenRank는 스마트폰을 기종 단위로 집계하므로 6 스테이지는 �
    vercel firewall publish
    ```
 
-`.env` 파일과 그림·소리 원본, 테스트는 [.vercelignore](.vercelignore)에 적어 두어 명령어로 배포해도 올라가지 않습니다.
+`.env` 파일, 이미지 및 오디오 원본, 테스트 파일은 [.vercelignore](.vercelignore)에 등록하여 CLI를 통한 배포 시에도 제외되도록 설정했습니다.
 
 </details>
 
 <details>
-<summary><b>그림과 소리를 바꾸는 방법</b></summary>
+<summary><b>이미지 및 오디오 리소스 관리</b></summary>
 
-- 그림을 바꿀 때는 `assets/images`의 PNG를 바꾸고 `npm run images`를 실행합니다. `public/images`의 파일은 이 명령이 만드는 결과물이라 직접 고치지 않습니다.
-- 도감 그림은 `assets/images/endings/stage01_success.png`(`failure`, `special`, `hidden`도 같습니다), `assets/images/endings/player_normal.png`(주인공 엔딩), `assets/images/taboos/stage01_taboo01.png`처럼 이름을 붙입니다. 목록에 쓰는 작은 카드와, 못 찾았을 때 보이는 모자이크도 함께 만들어집니다. 히든 엔딩과 주인공 엔딩은 모자이크 대신 무늬로 가립니다.
-- 원본이 아직 없는 도감 그림은 [scripts/lib/artwork-plan.mjs](scripts/lib/artwork-plan.mjs)의 `STAND_INS`에 적어 두면 캐릭터 그림으로 대신 만듭니다. 원본을 넣으면 그 항목을 지웁니다.
-- 목소리와 효과음을 바꿀 때는 `assets/audio/voices`(`5_기본.wav`처럼 스테이지 번호와 목소리 이름)와 `assets/audio/sfx`의 WAV를 바꾸고 `npm run audio`를 실행합니다. 원본과 결과물은 git에 넣지 않습니다. 결과물은 바이트를 섞어 두어 그 파일만 내려받아서는 재생되지 않습니다.
-- 배경 음악은 `public/audio/bgm`에 있습니다. 소리를 어디에서 쓰는지는 [src/lib/client/sound.ts](src/lib/client/sound.ts)에 있습니다.
-- 링크 미리보기 그림의 글자는 나눔스퀘어 글꼴이 설치된 컴퓨터에서 만들어야 같은 모양으로 나옵니다.
+### 이미지 리소스
+
+- 이미지 교체 시 `assets/images`의 원본 PNG 파일을 수정한 후 `npm run images`를 실행합니다. `public/images`의 파일은 해당 명령어를 통해 자동 생성되므로 직접 수정하지 않습니다.
+- 도감 이미지는 `assets/images/endings/stage01_success.png`(`failure`, `special`, `hidden`도 동일), `assets/images/endings/player_normal.png`(주인공 엔딩), `assets/images/taboos/stage01_taboo01.png`와 같은 형식으로 파일명을 지정합니다. 도감 목록에 사용되는 카드 썸네일과 미해금 상태의 모자이크 이미지도 함께 생성됩니다. 히든 엔딩과 주인공 엔딩에는 모자이크 대신 별도의 패턴을 적용합니다.
+- 원본 이미지가 준비되지 않은 도감 항목은 [scripts/lib/artwork-plan.mjs](scripts/lib/artwork-plan.mjs)의 `STAND_INS`에 등록하면 캐릭터 이미지로 대체됩니다. 원본 이미지 추가 후에는 해당 항목을 목록에서 제거합니다.
+
+### 오디오 리소스
+
+- 캐릭터 음성과 효과음 교체 시 `assets/audio/voices`(`5_기본.wav`처럼 스테이지 번호와 음성명으로 구성)와 `assets/audio/sfx`의 원본 WAV 파일을 수정한 후 `npm run audio`를 실행합니다. 원본과 변환된 파일 모두 Git 관리 대상에서 제외합니다. 변환 과정에서 바이트 순서를 변경하므로 결과 파일을 다운로드하는 것만으로는 재생할 수 없습니다.
+- 배경음악은 `public/audio/bgm`에서 관리합니다. 오디오 리소스별 재생 위치와 설정은 [src/lib/client/sound.ts](src/lib/client/sound.ts)에서 확인할 수 있습니다.
+
+### 링크 미리보기 이미지
+
+- 링크 미리보기 이미지의 글꼴을 기존과 동일하게 유지하려면 나눔스퀘어 글꼴이 설치된 환경에서 이미지를 생성해야 합니다.
 
 </details>
 
