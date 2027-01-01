@@ -1,4 +1,4 @@
-<a href="https://choeae-ppaetgi.vercel.app"><img src="public/images/og/default.jpg" alt="최애뺏기! 말로 최애를 바꾸는 설득 게임. 상대는 GenRank.com 순위로 버팁니다. 일곱 캐릭터와 주인공이 모여 있는 그림"></a>
+<img src="public/images/backgrounds/main-visual.png" alt="최애뺏기! 주인공과 여섯 명의 상대, 그리고 정체를 숨긴 히든 보스" width="100%">
 
 # 최애뺏기!
 AI가 1위라는데, 그래도 안 바꾸실 건가요? 
