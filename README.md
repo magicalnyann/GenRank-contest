@@ -1,4 +1,4 @@
-<img src="public/images/backgrounds/main-visual.png" alt="최애뺏기! 주인공과 여섯 명의 상대, 그리고 정체를 숨긴 히든 보스" width="100%">
+<img src="https://raw.githubusercontent.com/magicalnyann/GenRank-contest/Jiawoo/public/images/backgrounds/main-visual.png" alt="최애뺏기! 메인 키비주얼" width="100%">
 
 # 최애뺏기!
 AI가 1위라는데, 그래도 안 바꾸실 건가요? 
