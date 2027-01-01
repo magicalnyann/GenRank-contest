@@ -382,11 +382,65 @@ export default function StageSelect({
             </SpeechBubble>
           </div>
 
-            {preview && (
+                        {/* GenRank 순위판 및 데이터 미수신 안내 */}
+
+            {preview ? (
               <div className="mt-4">
                 <RankPlates matchup={preview} />
               </div>
-            )}
+            ) : !stage.isHidden ? (
+              <div
+                role="status"
+                className="
+                  relative mt-4 flex min-h-[90px]
+                  w-full items-center
+                  overflow-hidden rounded-xl
+                  bg-game-navy
+                "
+              >
+                {/* 흑백 픽셀 고양이 */}
+
+                <div
+                  aria-hidden="true"
+                  className="
+                    absolute inset-y-0 left-0
+                    w-[30%]
+                    bg-contain bg-left bg-no-repeat
+                  "
+                  style={{
+                    backgroundImage:
+                      "url('/images/ui/genrank-error.png')",
+                  }}
+                />
+
+                {/* 데이터 미수신 안내 */}
+
+                <div className="ml-[30%] flex-1 py-3 pl-2 pr-3 text-center">
+                  <p
+                    className="
+                      text-[14px] font-bold
+                      leading-snug text-white
+                      lg:text-[17px]
+                    "
+                    style={{
+                      fontFamily: "Galmuri11, sans-serif",
+                    }}
+                  >
+                    GenRank 순위를 가져오지 못했지만
+                  </p>
+
+                  <p
+                    className="
+                      mt-1 text-[12px] font-bold
+                      leading-snug text-white/70
+                      lg:text-[14px]
+                    "
+                  >
+                    그래도 설득은 할 수 있다냥!
+                  </p>
+                </div>
+              </div>
+            ) : null}
 
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[15px] font-black">
               <span className="flex items-center gap-1">

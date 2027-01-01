@@ -64,19 +64,62 @@ export default function DuelStrip({
         </div>
       </div>
 
-      <div className="space-y-3 p-3 lg:self-center lg:p-5">
+        {/* GenRank 데이터 및 미수신 안내 */}
+        <div className="space-y-3 p-3 lg:self-center lg:p-5">
         {matchup ? (
           <>
             <RankPlates matchup={matchup} />
 
-            <p className="text-[15px] font-bold leading-relaxed">
+            <p className="mt-3 text-[15px] font-bold leading-relaxed">
               {matchup.fact.headline}
             </p>
           </>
         ) : (
-          <p className="text-[15px] font-bold leading-relaxed">
-            “{stage.quote}”
-          </p>
+          <>
+            {/* 스테이지별 픽셀 고양이 */}
+
+            <div
+              role="status"
+              className="
+                flex min-h-[90px] w-full
+                items-center gap-3
+              "
+            >
+              <div
+                aria-hidden="true"
+                className="
+                  h-[76px] w-[30%] shrink-0
+                  bg-contain bg-center bg-no-repeat
+                  lg:h-[90px]
+                "
+                style={{
+                  backgroundImage: `url('/images/ui/genrank-cat-${stage.id}.png')`,
+                }}
+              />
+
+              <p
+                className="
+                  flex-1 text-center
+                  text-[14px] font-bold
+                  leading-relaxed text-game-navy
+                  lg:text-[17px]
+                "
+                style={{
+                  fontFamily: "Galmuri11, sans-serif",
+                }}
+              >
+                GenRank 데이터를
+                <br />
+                가져오지 못했다냥....
+              </p>
+            </div>
+
+            {/* 기존 캐릭터 대사 유지 */}
+
+            <p className="mt-3 text-[15px] font-bold leading-relaxed">
+              “{stage.quote}”
+            </p>
+          </>
         )}
 
         <div className="flex items-center gap-4">

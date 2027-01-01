@@ -12,6 +12,8 @@ import { QuestionSource } from "@/components/duel/SourceLine";
 import SpeechBubble from "@/components/duel/SpeechBubble";
 import DuelStrip from "@/components/home/DuelStrip";
 import TryPanel from "@/components/home/TryPanel";
+import RollingRank from "@/components/home/RollingRank";
+
 import { STAGE_STARTERS } from "@/data/starters";
 import { assetUrl } from "@/lib/assetUrl";
 import { PROOF_LIMIT } from "@/lib/game/allies";
@@ -19,6 +21,7 @@ import { moveText, startBonusReasons } from "@/lib/game/weekStory";
 import { nextWeekDay, weekLabel } from "@/lib/genrank/format";
 import { loadWeek, type Duel } from "@/lib/genrank/weekly";
 import { withJosa } from "@/lib/korean";
+
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -178,6 +181,21 @@ export default async function Home() {
   const example = ready.find((duel) =>
     duel.matchup.allies.some((ally) => ally.quote)
   );
+    const rollingRanks = Array.from(
+    new Set(
+      ready
+        .flatMap(({ matchup }) => [
+          matchup.current.rank,
+          matchup.target.rank,
+        ])
+        .filter(
+          (rank): rank is number =>
+            typeof rank === "number" &&
+            Number.isInteger(rank) &&
+            rank > 0
+        )
+    )
+  ).sort((a, b) => a - b);
 
   return (
     <main className="[--focus:var(--game-black)]">
@@ -203,45 +221,52 @@ export default async function Home() {
           무슨 게임인지와 바로 걸어 보는 첫마디
       ==================================== */}
 
-      <SiteNav logo={false} />
+            <SiteNav logo={false} />
 
       <section className="comic-rays border-b-4 border-game-black bg-game-yellow text-game-black">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-center lg:gap-10 lg:px-8 lg:py-10">
           <div>
-            <div
-              aria-hidden="true"
-              className="
-                h-[122px] border-b-4 border-game-black
-                bg-game-yellow bg-cover bg-[center_8%]
-                lg:h-[330px] lg:rounded-2xl lg:border-4
-              "
-              style={{
-                backgroundImage: `url("${assetUrl("/images/backgrounds/crowd.webp")}")`,
-              }}
-            />
+            {/* 메인 키비주얼 */}
 
-            <h1 className="px-4 text-center lg:px-0">
+            <h1 className="text-center">
               <Image
-                src={assetUrl("/images/ui/main_title.webp")}
+                src={assetUrl("/images/backgrounds/main-visual.png")}
                 alt={SITE_NAME}
-                width={1100}
-                height={367}
+                width={1672}
+                height={941}
                 preload
                 fetchPriority="high"
-                className="relative mx-auto -mt-[58px] w-[310px] lg:-mt-24 lg:w-[540px]"
+                sizes="(min-width: 1024px) 600px, 100vw"
+                className="
+                  mx-auto block h-auto w-full
+                  object-contain
+                  lg:rounded-2xl
+                "
               />
 
+              {/* GenRank 순위 롤링 */}
+
               <span className="mt-1 block text-[22px] font-black leading-[1.25] lg:mt-3 lg:text-[34px]">
-                <span className="inline-block">
-                  AI가 1위라는데
+                <span className="inline-block whitespace-nowrap">
+                  AI가 <RollingRank ranks={rollingRanks} />위라는데
                 </span>{" "}
-                <span className="inline-block">그래도 안 바꾸실 건가요?</span>
+                <span className="inline-block">
+                  그래도 안 바꾸실 건가요?
+                </span>
               </span>
             </h1>
 
             <p className="mx-auto mt-2 max-w-md text-balance px-4 text-center text-[15px] font-bold leading-snug lg:mt-3 lg:text-lg">
               추천은 제가 할 테니, 당신은 설득당해 주세요♡
             </p>
+
+            {/* GenRank 미수신 안내 */}
+
+            {rollingRanks.length === 0 && (
+              <p className="mt-2 px-3 text-center text-[11px] font-medium leading-relaxed text-game-black/65 lg:text-[13px]">
+                ※ GenRank 데이터를 불러오지 못해 예시 순위를 표시하고 있습니다.
+              </p>
+            )}
           </div>
 
           <div className="mx-auto max-w-[520px] px-3 pb-6 pt-4 lg:p-0">
