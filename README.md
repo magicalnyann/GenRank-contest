@@ -236,7 +236,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 | 첫 화면 | 이번 주 AI 답 | 대화 화면 |
 | --- | --- | --- |
 | [![첫 화면. 취향 확고한 상대를 말로 설득해 최애를 바꾸는 게임이라는 한 줄과, 진라면 25위와 신라면 1위를 들고 말을 거는 이 과장, 눌러서 바로 거는 첫마디](assets/readme/phone-home.jpg)](assets/readme/phone-home.jpg) | [![첫 화면의 이번 주 AI 답 144건을 세어 봤습니다. AI가 한 답 144건, 상대의 최애가 나온 답 102건, 내가 권할 브랜드가 나온 답 48건과 찾은 사실, GenRank.com 링크](assets/readme/phone-findings.jpg)](assets/readme/phone-findings.jpg) | [![대화 화면. 위에 두 브랜드의 순위와 설득력, 가운데 이 과장의 말, 아래에 AI 지원군과 입력창이 한 화면에 들어온다](assets/readme/phone-play.jpg)](assets/readme/phone-play.jpg) |
-| 무슨 게임인지 한 줄, 누가 언제 여는지, 바로 해 보는 한 판이 차례로 놓입니다. | 순위 칸과, 대결 하나에서 나온 사실마다 GenRank.com 링크가 붙어 있습니다. | 스크롤 없이 상대의 말과 입력창이 한 화면에 들어옵니다. |
+| 무슨 게임인지 한 줄, 누가 언제 여는지, 바로 해 보는 한 판이 차례로 놓입니다. | 대결 하나에서 나온 사실마다 GenRank.com 링크가 붙어 있습니다. | 스크롤 없이 상대의 말과 입력창이 한 화면에 들어옵니다. |
 
 ### 휴대폰 화면을 잰 값
 
@@ -498,7 +498,7 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 
 ## 예외 처리 및 장애 대응
 
-느릴 때, 비었을 때, 실패했을 때 화면에 나오는 문구입니다. 영어로 된 브라우저 오류나 숫자 코드 대신 무슨 일이 있었고 무엇을 하면 되는지를 적었습니다. 게임 화면과 첫 화면이 함께 쓰는 문구 열 가지는 [notices.ts](src/lib/notices.ts)에 모아 두었고, 첫 화면의 ‘하기 전에 묻는 것’도 같은 문구를 씁니다. 나머지 문구는 표의 관련 코드에 있습니다.
+느릴 때, 비었을 때, 실패했을 때 화면에 나오는 문구입니다. 영어로 된 브라우저 오류나 숫자 코드 대신 무슨 일이 있었고 무엇을 하면 되는지를 적었습니다. 문구 열 가지는 [notices.ts](src/lib/notices.ts)에 모아 두었고, 그 가운데 다섯 가지는 첫 화면의 ‘하기 전에 묻는 것’이 게임 화면과 같은 값으로 씁니다. 나머지 문구는 표의 관련 코드에 있습니다.
 
 | 상황 | 화면에 표시하는 문구 | 관련 코드 |
 | --- | --- | --- |
@@ -507,17 +507,17 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 | 인터넷이 끊겼을 때 | “서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.” | [api.ts#L56](src/lib/client/api.ts#L56) |
 | 서버의 대답을 읽을 수 없을 때 | “서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.” | [api.ts#L48](src/lib/client/api.ts#L48) |
 | 요청이 몰려 방화벽에 막혔을 때 | “요청이 몰려 잠시 막혔습니다. 1분 뒤에 다시 시도해 주세요.” | [api.ts#L48](src/lib/client/api.ts#L48) |
-| 대화 전송 실패 | 위 문구와 함께, 입력한 말이 남아 있으면 “다시 보내기”, 없으면 “다시 시도” | [PlayScreen.tsx#L507](src/components/play/PlayScreen.tsx#L507) |
-| 첫 화면에서 말을 걸고 게임 화면을 기다릴 때 | “게임 화면을 여는 중입니다”, 8초가 지나면 “평소보다 오래 걸리고 있습니다. 쓴 말은 그대로 들고 갑니다.” | [FirstLine.tsx#L168](src/components/home/FirstLine.tsx#L168) |
-| 첫 화면에서 인터넷이 끊긴 채 말을 걸었을 때 | “인터넷에 연결되어 있지 않습니다. 연결한 뒤 다시 눌러 주세요. 쓴 말은 지워지지 않습니다.” | [FirstLine.tsx#L183](src/components/home/FirstLine.tsx#L183) |
+| 대화 전송 실패 | 위 문구와 함께, 입력한 말이 남아 있으면 “다시 보내기”, 없으면 “다시 시도” | [PlayScreen.tsx#L513](src/components/play/PlayScreen.tsx#L513) |
+| 첫 화면에서 말을 걸고 게임 화면을 기다릴 때 | “게임 화면을 여는 중입니다”, 8초가 지나면 “평소보다 오래 걸리고 있습니다. 쓴 말은 그대로 들고 갑니다.” | [FirstLine.tsx#L173](src/components/home/FirstLine.tsx#L173) |
+| 첫 화면에서 인터넷이 끊긴 채 말을 걸었을 때 | “인터넷에 연결되어 있지 않습니다. 연결한 뒤 다시 눌러 주세요. 쓴 말은 지워지지 않습니다.” | [FirstLine.tsx#L188](src/components/home/FirstLine.tsx#L188) |
 | 이번 주 순위가 없을 때 (첫 화면) | “이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다.” | [page.tsx#L323](src/app/page.tsx#L323) |
 | 이번 주 순위가 없을 때 (대결, 브랜드, 질문, 카테고리 페이지) | “이번 주 순위를 아직 받지 못했습니다. GenRank.com에서 먼저 보기” | [PageParts.tsx#L77](src/components/duel/PageParts.tsx#L77) |
-| 순위를 받지 못한 채 시작한 판 | “이번 주 GenRank 순위를 받지 못했습니다. AI 지원군 없이 말로만 설득합니다.” | [PlayScreen.tsx#L720](src/components/play/PlayScreen.tsx#L720) |
+| 순위를 받지 못한 채 시작한 판 | “이번 주 GenRank 순위를 받지 못했습니다. AI 지원군 없이 말로만 설득합니다.” | [PlayScreen.tsx#L726](src/components/play/PlayScreen.tsx#L726) |
 | 권할 브랜드를 꺼낸 AI가 한 곳도 없는 주 | “이번 주에는 (브랜드)를 꺼낸 AI가 한 곳도 없습니다. 말로만 이겨야 합니다.” | [AllyBar.tsx#L38](src/components/play/AllyBar.tsx#L38) |
 | 랭킹에 내 기록이 없을 때 | “아직 이긴 기록이 없습니다. 한 명만 이겨도 여기에 오릅니다.” | [RankingBoard.tsx#L165](src/components/ranking/RankingBoard.tsx#L165) |
 | 랭킹을 불러오지 못했을 때 | “순위를 불러오지 못했습니다” | [RankingBoard.tsx#L186](src/components/ranking/RankingBoard.tsx#L186) |
 | 결과를 불러오지 못했을 때 | “결과를 불러오지 못했습니다” · “다시 불러오기” | [ResultScreen.tsx#L82](src/components/result/ResultScreen.tsx#L82) |
-| 하던 판이 끝나기 5분 전 | “5분 안에 말을 걸지 않으면 이 판이 끝납니다.” | [PlayScreen.tsx#L606](src/components/play/PlayScreen.tsx#L606) |
+| 하던 판이 끝나기 5분 전 | “5분 안에 말을 걸지 않으면 이 판이 끝납니다.” | [PlayScreen.tsx#L612](src/components/play/PlayScreen.tsx#L612) |
 | 화면을 열지 못했을 때 | “화면을 불러오지 못했습니다” · “잠시 뒤에 다시 시도해 주세요. 하던 판은 60분 동안 남아 있습니다.” · “다시 시도” | [error.tsx#L26](src/app/error.tsx#L26) |
 | 자바스크립트가 꺼져 있을 때 | “자바스크립트가 꺼져 있어 대화를 시작할 수 없습니다. 브라우저 설정에서 켠 뒤 다시 열어 주세요. 순위와 AI 답변은 지금도 읽을 수 있습니다.” | [layout.tsx#L76](src/app/layout.tsx#L76) |
 

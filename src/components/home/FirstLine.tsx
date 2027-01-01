@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, SendHorizontal, WifiOff } from "lucide-react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
+import { wellFormed } from "@/lib/game/firstLine";
 import {
   OFFLINE_START_NOTICE,
   OPENING_NOTICE,
@@ -69,7 +70,7 @@ export default function FirstLine({
     };
   }, [isOffline]);
 
-  const go = (line: string) => {
+  const go = (written: string) => {
     /* 끊긴 채로 넘어가면 빈 화면만 보게 된다. 쓴 말을 둔 채 여기서 알린다. */
     if (!navigator.onLine) {
       setIsOffline(true);
@@ -78,10 +79,14 @@ export default function FirstLine({
 
     setIsOffline(false);
 
+    /* 주소에 실을 수 있는 글자로만 넘긴다. */
+    const line = wellFormed(written);
+
     if (line) queueFirstMessage(stageId, line);
 
-    /* 쓴 말은 주소에도 싣는다. 연결이 나빠 화면을 통째로 다시 받게 되면
-       기억해 둔 말이 사라지는데, 그때는 게임 화면이 주소의 말을 입력창에 채운다. */
+    /* 쓴 말은 주소에도 싣는다. 게임 화면은 기억해 둔 말과 주소의 말이 같을 때만 보낸다.
+       연결이 나빠 화면을 통째로 다시 받게 되면 기억해 둔 말이 사라지는데,
+       그때는 게임 화면이 주소의 말을 입력창에 채운다. */
     startOpening(() =>
       router.push(line ? `${path}?say=${encodeURIComponent(line)}` : path)
     );

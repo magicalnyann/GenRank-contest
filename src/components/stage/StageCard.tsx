@@ -68,7 +68,12 @@ export default function StageCard({
 
       {isLocked ? (
         <span className="absolute inset-0 flex items-center justify-center pb-10">
-          <Lock size={92} strokeWidth={2.5} className="text-game-yellow" />
+          {/* 작은 휴대폰에서 카드가 줄면 자물쇠도 함께 줄어 위쪽 표와 겹치지 않는다. */}
+          <Lock
+            size={92}
+            strokeWidth={2.5}
+            className="h-auto w-[46%] max-w-[92px] text-game-yellow"
+          />
         </span>
       ) : failedImage === stage.characterImage ? (
         <span className="absolute inset-0 flex items-center justify-center">

@@ -30,6 +30,7 @@ import {
   getCharacterImagePaths,
   getVoicePath,
 } from "@/lib/game/characterFiles";
+import { firstLinePlan } from "@/lib/game/firstLine";
 import { CHARACTER_NAMES } from "@/lib/game/labels";
 import { testimonyLine } from "@/lib/game/testimony";
 import { withJosa } from "@/lib/korean";
@@ -379,17 +380,22 @@ export default function PlayScreen({
 
   useEffect(() => {
     openRef.current = async () => {
-      const first = takeFirstMessage(stageId);
+      const queued = takeFirstMessage(stageId);
 
       /* 첫 화면에서 쓴 말은 주소에도 실려 온다. (?say=)
-         읽고 나면 주소에서 지워, 새로 고쳐도 같은 말이 다시 채워지지 않게 한다. */
+         읽고 나면 주소에서 지워, 새로 고쳐도 같은 말이 다시 채워지지 않게 한다.
+         상태에 null 을 넘겨야 Next 의 라우터도 바뀐 주소를 안다. 지금 상태를 그대로
+         넘기면 라우터는 옛 주소를 기억하고 있다가 화면을 새로 그릴 때 ?say= 를 되살린다. */
       const url = new URL(window.location.href);
       const said = url.searchParams.getAll("say").filter(Boolean).at(-1);
 
       if (url.searchParams.has("say")) {
         url.searchParams.delete("say");
-        window.history.replaceState(window.history.state, "", url);
+        window.history.replaceState(null, "", url);
       }
+
+      /* 기억해 둔 말은 주소에 같은 말이 실려 왔을 때만 보낸다. (firstLinePlan) */
+      const { send: first, fill } = firstLinePlan(queued, said);
 
       if (first && isFinished) resetGame();
 
@@ -412,7 +418,7 @@ export default function PlayScreen({
       /* 기억해 둔 말 없이 주소의 말만 온 경우다. 첫 화면의 자바스크립트가
          준비되기 전에 보냈거나, 연결이 나빠 화면을 통째로 다시 받았을 때다.
          남이 만든 링크로 말이 대신 나가지 않게, 채워 넣기만 한다. */
-      if (said) setMessage(said.slice(0, 500));
+      if (fill) setMessage(fill);
     };
   });
 
