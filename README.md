@@ -69,6 +69,17 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
 - **네이버 AI 브리핑은 샤넬보다 롱샴을 먼저 언급했습니다.** 첫 명품 가방을 추천해 달라는 질문에서 롱샴은 평균 2.5번째, 샤넬은 평균 8.5번째로 언급됐습니다. 카테고리 순위는 샤넬이 5위, 롱샴이 11위였습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/fashion-bags-best-general), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/4))
 - **가족용 게임기를 추천하는 AI 서비스 6곳 중 Xbox Series X를 언급한 곳은 Claude뿐이었습니다.** 같은 기간 Xbox Series X의 카테고리 순위는 지난주 50위에서 81위로 하락했습니다. ([GenRank.com의 질문](https://www.genrank.com/ko-kr/q/electronics-gaming-best-general-2), [게임 속 대결](https://choeae-ppaetgi.vercel.app/stages/5))
 
+<table>
+  <tr>
+    <td width="50%"><img src="assets/readme/promo-allies.webp" alt="AI 지원군을 불러라! STAGE 02 정 사원. 제미나이의 실제 답변 “그 외 페리카나, 네네치킨, 60계치킨, 노랑통닭 등이 뒤를 잇고 있습니다.” 네 번 물어 세 번 꺼냄, 평균 6.3번째. GenRank.com API에서 가져온 실제 답변을 내 말에 더하세요. 한 판에 최대 두 곳"></td>
+    <td width="50%"><img src="assets/readme/promo-reason.webp" alt="95위가 7위를 이긴 이유는? STAGE 03 최 대리 성공 엔딩. 감탄떡볶이 95위, 엽기떡볶이 7위. AI 6곳 중 감탄떡볶이를 언급한 곳은 클로드 한 곳뿐. 2026년 12월 27일 주 플레이 예시, 출처 GenRank.com"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>정 사원에게는 Gemini</b><br>치킨 순위 질문에서 페리카나를 언급한 Gemini의 답변을 설득의 근거로 제시합니다.</td>
+    <td valign="top"><b>95위가 7위를 이긴 판</b><br>감탄떡볶이를 언급한 AI는 Claude 한 곳뿐이었고, 승부는 최 대리의 속사정에서 갈렸습니다.</td>
+  </tr>
+</table>
+
 게임을 플레이하지 않아도 최신 브랜드 순위와 AI 추천 데이터를 확인할 수 있습니다. [대결](https://choeae-ppaetgi.vercel.app/stages/1) 6개, [브랜드](https://choeae-ppaetgi.vercel.app/brands/jin-ramen) 12개, [질문](https://choeae-ppaetgi.vercel.app/questions/restaurant-brands-best-general) 6개, [카테고리](https://choeae-ppaetgi.vercel.app/categories/services-restaurant-brands) 5개에 각각 독립적인 페이지를 제공합니다.
 
 <table>
@@ -112,6 +123,13 @@ npm run dev                  # http://localhost:3000
 저장소를 내려받아 로컬에서 실행하면 배경음악만 재생되며, 그 외 게임 기능은 정상적으로 이용할 수 있습니다. 캐릭터 음성과 효과음이 포함된 버전은 [공개 사이트](https://choeae-ppaetgi.vercel.app)에서 확인할 수 있습니다.
 
 ## 게임 공략 및 수집 요소
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/readme/promo-howto.webp" alt="직접 쓴 한마디에 반응이 달라진다! STAGE 04 명품 애호가. 가방 원가를 이야기했을 때와 친구들 코디를 제안했을 때 돌아온 서로 다른 대답. 10번의 대화 안에 설득력 100% 도전, 90%를 넘으려면 AI 지원군을 한 번 이상 부르세요"></td>
+    <td width="50%"><img src="assets/readme/promo-taboo.webp" alt="설득하랬더니 왜 긁고 있어요?! 콘솔 게이머의 역린 “게임 수집 시뮬레이터” 발동 그림. 37가지 역린이 당신을 기다립니다"></td>
+  </tr>
+</table>
 
 <table>
   <tr>
@@ -202,6 +220,8 @@ AI가 플레이어의 발언을 5개 등급으로 평가하면 게임 엔진이 
 
 ## 상대
 
+<img src="assets/readme/promo-lineup.webp" alt="GenRank AI 추천 데이터로 만든 설득 게임. 상대의 최애와 내가 권할 것: 이 과장 신라면과 진라면, 정 사원 BBQ와 페리카나, 최 대리 엽기떡볶이와 감탄떡볶이, 명품 애호가 샤넬과 롱샴, 콘솔 게이머 PS5와 Xbox Series X, 박 차장 아이폰 18 프로 맥스와 갤럭시 S26 울트라. Powered by GenRank.com API">
+
 여섯 명을 모두 설득하면 히든 스테이지의 김 부장이 나타납니다.
 
 <table>
@@ -240,6 +260,13 @@ AI가 플레이어의 발언을 5개 등급으로 평가하면 게임 엔진이 
     <td width="64"><img src="public/images/characters/stage07_sd.webp" width="64" alt=""></td>
     <td><b>김 부장</b> (히든)<br>"내 손자도 롯데 팬이다. 무슨 말인지 알겠나?"</td>
     <td>롯데 자이언츠 → 삼성 라이온즈<br>★★★★★ · 대화 3번</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/readme/promo-endings.webp" alt="34개의 엔딩 수록! 그중에는 아무도 예상하지 못한 결말도. 캐릭터마다 다른 엔딩 그림 카드가 흩어져 있다"></td>
+    <td width="50%"><img src="assets/readme/promo-cast.webp" alt="일곱 상대가 소파에 모여 있는 그림. 이 과장, 정 사원, 최 대리, 명품 애호가, 콘솔 게이머, 박 차장과 뒤에 그림자로 선 히든 스테이지의 김 부장"></td>
   </tr>
 </table>
 
