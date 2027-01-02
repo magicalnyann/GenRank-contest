@@ -83,8 +83,10 @@ export default function AfterResult({
             )}
 
             <p className="mt-3 text-[15px] font-bold leading-relaxed">
-              아래쪽 단추는 곧바로 다음 상대
-              {next ? `, ${CHARACTER_NAMES[next.stage.id]}` : ""}에게 넘어갑니다.
+              글 아래의 ‘글 복사하기’ 단추로 대화방에 붙이고, 화면 맨 아래의 ‘
+              {next ? `다음 상대, ${CHARACTER_NAMES[next.stage.id]}` : "다음 상대"}
+              ’ 단추를 누르면 곧바로 다음 판이 시작됩니다. ‘일요일 알림을
+              캘린더에 넣기’ 단추도 같은 화면에 있습니다.
             </p>
           </li>
 

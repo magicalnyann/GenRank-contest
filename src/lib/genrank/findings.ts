@@ -34,6 +34,9 @@ export interface WeekFinding {
   key: WeekFindingKey;
   text: string;
 
+  /* 이 사실만 떼어 제목으로 쓸 수 있을 때의 짧은 한 줄 */
+  headline?: string;
+
   /* 이 숫자가 나온 대결. 여러 대결을 합친 숫자면 null */
   stageId: StageId | null;
 
@@ -60,6 +63,9 @@ export interface WeekFindings {
 
   /* 순위가 더 낮은 브랜드를 권해야 하는 대결의 수 */
   underdogDuels: number;
+
+  /* 순위표와 가장 어긋난 답 하나. 그런 답이 없는 주에는 null */
+  headline: string | null;
 
   items: WeekFinding[];
 }
@@ -202,6 +208,7 @@ function oftener(underdogs: Row[]): WeekFinding | null {
         ? `${withJosa(ranked(current), "은/는")} ${countOf(own, "번")} 꺼냈습니다.`
         : `${withJosa(ranked(current), "은/는")} 한 번도 꺼내지 않았습니다.`
     }`,
+    headline: `${withJosa(cell.label, "은/는")} ${ranked(current)}보다 ${withJosa(ranked(target), "을/를")} 더 자주 꺼냈습니다`,
     stageId: row.stageId,
     source: sourceOf(row),
   };
@@ -241,6 +248,7 @@ function earlier(underdogs: Row[], skip: StageId | null): WeekFinding | null {
   return {
     key: "earlier",
     text: `${withJosa(cell.label, "은/는")} ${ranked(current)}(평균 ${orderText(cell.current!.meanRank!)})보다 ${ranked(target)}(평균 ${orderText(cell.target.meanRank!)})${josa(target.label, "을/를")} 먼저 꺼냈습니다.`,
+    headline: `${withJosa(cell.label, "은/는")} ${ranked(current)}보다 ${withJosa(ranked(target), "을/를")} 먼저 꺼냈습니다`,
     stageId: row.stageId,
     source: sourceOf(row),
   };
@@ -305,6 +313,7 @@ function absent(rows: Row[]): WeekFinding | null {
   return {
     key: "absent",
     text: `순위가 높다고 모든 AI가 꺼내지는 않습니다. ${withJosa(namesOf(cells.map((cell) => cell.label)), "은/는")} 같은 질문을 ${countOf(trials, "번")} 받고도 ${withJosa(ranked(row.matchup.current), "을/를")} 한 번도 꺼내지 않았습니다.`,
+    headline: `${withJosa(namesOf(cells.map((cell) => cell.label)), "은/는")} ${withJosa(ranked(row.matchup.current), "을/를")} 한 번도 꺼내지 않았습니다`,
     stageId: row.stageId,
     source: sourceOf(row),
   };
@@ -329,6 +338,8 @@ export function weekFindings(inputs: WeekFindingsInput[]): WeekFindings | null {
   );
 
   const often = oftener(underdogs);
+  const early = earlier(underdogs, often?.stageId ?? null);
+  const none = absent(rows);
 
   return {
     weekStart: rows.map(({ matchup }) => matchup.weekStart).sort().at(-1)!,
@@ -352,12 +363,14 @@ export function weekFindings(inputs: WeekFindingsInput[]): WeekFindings | null {
 
     underdogDuels: underdogs.length,
 
+    headline: often?.headline ?? early?.headline ?? none?.headline ?? null,
+
     items: [
       coverage(underdogs, rows.length),
       often,
-      earlier(underdogs, often?.stageId ?? null),
+      early,
       spread(underdogs),
-      absent(rows),
+      none,
     ].filter((item): item is WeekFinding => item !== null),
   };
 }

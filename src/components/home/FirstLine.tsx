@@ -114,26 +114,9 @@ export default function FirstLine({
 
   return (
     <form action={path} method="get" onSubmit={handleSubmit}>
-      <div className="space-y-1.5">
-        {starters.map((line) => (
-          <button
-            key={line}
-            type="submit"
-            name="say"
-            value={line}
-            className="
-              game-button block w-full rounded-lg
-              border-[3px] border-game-black bg-white
-              px-3 py-2 text-left text-sm font-black
-              text-game-black
-            "
-          >
-            {line}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-2 flex items-center gap-2">
+      {/* 쓰는 칸이 먼저 오고, 눌러서 바로 거는 첫마디가 그 아래에 온다.
+          엔터를 누르면 맨 앞의 보내기 단추가 눌린다. */}
+      <div className="flex items-center gap-2">
         <input
           ref={inputRef}
           type="text"
@@ -150,7 +133,7 @@ export default function FirstLine({
             event.preventDefault();
 
             /* 한글을 조합하는 중의 엔터는 보내기가 아니다.
-               그냥 두면 첫 번째 예시 버튼이 눌린다. */
+               그냥 두면 조합하던 글자까지만 보내진다. */
             const written = event.currentTarget.value.trim();
 
             if (!event.nativeEvent.isComposing && written) go(written);
@@ -172,6 +155,25 @@ export default function FirstLine({
         >
           <SendHorizontal size={25} strokeWidth={3} />
         </button>
+      </div>
+
+      <div className="mt-2 space-y-1.5">
+        {starters.map((line) => (
+          <button
+            key={line}
+            type="submit"
+            name="say"
+            value={line}
+            className="
+              game-button block w-full rounded-lg
+              border-[3px] border-game-black bg-white
+              px-3 py-2 text-left text-sm font-black
+              text-game-black
+            "
+          >
+            {line}
+          </button>
+        ))}
       </div>
 
       {/* ====================================

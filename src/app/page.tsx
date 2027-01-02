@@ -54,7 +54,7 @@ import {
    이번 주 GenRank 데이터를 담아 미리 만들어 두고 10분마다 새로 만든다.
 
    위에서부터: 누가 언제 여는지와 바로 해 보는 한 판 → 이번 주 AI 답에서 찾은 것
-   → 여섯 대결 → 이기는 법 → 끝난 뒤 이어지는 것 → 주마다 바뀌는 것 → 묻는 것
+   → 끝난 뒤 이어지는 것 → 주마다 바뀌는 것 → 이기는 법 → 여섯 대결 → 묻는 것
 ======================================== */
 
 export const revalidate = 600;
@@ -276,35 +276,41 @@ export default async function Home() {
       <SiteNav logo={false} />
 
       <section className="comic-rays border-b-4 border-game-black bg-game-yellow text-game-black">
-        <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-center lg:gap-10 lg:px-8 lg:py-10">
-          <div>
-            <h1 className="text-center">
-              {/* 태블릿이나 옆으로 눕힌 휴대폰에서 그림이 화면을 다 차지하면
-                  아래의 대화 칸이 보이지 않는다. 폭과 높이에 맞춰 줄인다. */}
-              <Image
-                src={assetUrl("/images/backgrounds/main-visual.webp")}
-                alt={SITE_NAME}
-                width={1200}
-                height={675}
-                preload
-                fetchPriority="high"
-                className="
-                  mx-auto h-auto w-full max-w-[min(520px,100svh)]
-                  border-b-4 border-game-black min-[521px]:border-x-4
-                  lg:max-w-none lg:rounded-2xl lg:border-4
-                "
-              />
+        {/* 휴대폰에서는 제목 바로 아래에 말을 거는 칸이 오고, 소개는 그 아래로 간다.
+            넓은 화면에서는 왼쪽에 제목과 소개, 오른쪽에 말을 거는 칸이 놓인다. */}
+        <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-x-10 lg:px-8 lg:py-10">
+          <h1 className="text-center lg:col-start-1 lg:row-start-1 lg:self-end">
+            {/* 태블릿이나 옆으로 눕힌 휴대폰에서 그림이 화면을 다 차지하면
+                아래의 대화 칸이 보이지 않는다. 폭과 높이에 맞춰 줄인다. */}
+            <Image
+              src={assetUrl("/images/backgrounds/main-visual.webp")}
+              alt={SITE_NAME}
+              width={1200}
+              height={675}
+              preload
+              fetchPriority="high"
+              className="
+                mx-auto h-auto w-full max-w-[min(520px,100svh)]
+                border-b-4 border-game-black min-[521px]:border-x-4
+                lg:max-w-none lg:rounded-2xl lg:border-4
+              "
+            />
 
-              <span className="mt-2 block px-4 text-[22px] font-black leading-[1.25] lg:mt-5 lg:px-0 lg:text-[34px]">
-                {ranks.length > 0 ? (
-                  <RollingRank ranks={ranks} />
-                ) : (
-                  <span className="block">{HOOK_WITHOUT_RANK}</span>
-                )}{" "}
-                <span className="block">그래도 바꾸게 할 수 있을까요?</span>
-              </span>
-            </h1>
+            <span className="mt-2 block px-4 text-[22px] font-black leading-[1.25] lg:mt-5 lg:px-0 lg:text-[34px]">
+              {ranks.length > 0 ? (
+                <RollingRank ranks={ranks} />
+              ) : (
+                <span className="block">{HOOK_WITHOUT_RANK}</span>
+              )}{" "}
+              <span className="block">그래도 바꾸게 할 수 있을까요?</span>
+            </span>
+          </h1>
 
+          <div className="mx-auto max-w-[520px] px-3 pt-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center lg:p-0">
+            <TryPanel duel={duels[0]!} />
+          </div>
+
+          <div className="pb-6 pt-2.5 lg:col-start-1 lg:row-start-2 lg:self-start lg:p-0">
             <p className="mx-auto mt-1.5 max-w-md text-balance px-4 text-center text-[15px] font-black leading-snug lg:mt-3 lg:text-lg">
               취향 확고한 상대를 말로 설득해 최애를 바꾸는 게임. “추천은 제가
               할 테니, 당신은 설득당해 주세요♡”
@@ -313,10 +319,6 @@ export default async function Home() {
             <p className="mx-auto mt-1.5 max-w-md text-balance px-4 text-center text-sm font-bold leading-snug lg:mt-2 lg:text-base">
               {`친구와 “${withJosa(first.currentBrand, "이/가")} 낫다, ${withJosa(first.targetBrand, "이/가")} 낫다”로 말다툼이 붙었을 때, 답장을 보내기 전에 열어 보세요.`}
             </p>
-          </div>
-
-          <div className="mx-auto max-w-[520px] px-3 pb-6 pt-3 lg:p-0">
-            <TryPanel duel={duels[0]!} />
           </div>
         </div>
       </section>
@@ -328,6 +330,23 @@ export default async function Home() {
       ) : (
         <WeekFindingsFallback titleClass={SECTION_TITLE} />
       )}
+
+      {/* 끝나면 무엇을 들고 가는지, 언제 다시 오면 되는지, 이기는 법을
+          여섯 대결을 고르기 전에 알린다. */}
+
+      {ready[0] && (
+        <AfterResult
+          duel={ready[0]}
+          next={duels[duels.indexOf(ready[0]) + 1] ?? null}
+          endingCount={endingCount}
+          tabooCount={tabooCount}
+          titleClass={`${SECTION_TITLE} text-white`}
+        />
+      )}
+
+      {newest && <WeeklyChange duels={ready} newest={newest} />}
+
+      {example && <HowToWin duel={example} />}
 
       {/* ====================================
           이번 주 대결
@@ -360,20 +379,6 @@ export default async function Home() {
           </ul>
         </div>
       </section>
-
-      {example && <HowToWin duel={example} />}
-
-      {ready[0] && (
-        <AfterResult
-          duel={ready[0]}
-          next={duels[duels.indexOf(ready[0]) + 1] ?? null}
-          endingCount={endingCount}
-          tabooCount={tabooCount}
-          titleClass={`${SECTION_TITLE} text-white`}
-        />
-      )}
-
-      {newest && <WeeklyChange duels={ready} newest={newest} />}
 
       <Faq
         items={faqItems({ endingCount, tabooCount })}

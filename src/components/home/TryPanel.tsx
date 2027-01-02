@@ -5,6 +5,7 @@ import { STAGE_STARTERS } from "@/data/starters";
 import { assetUrl } from "@/lib/assetUrl";
 import { getCharacterImagePath } from "@/lib/game/characterFiles";
 import { CHARACTER_NAMES } from "@/lib/game/labels";
+import { nextRankText } from "@/lib/genrank/format";
 import { withJosa } from "@/lib/korean";
 import { NO_WEEK_NOTICE } from "@/lib/notices";
 
@@ -17,7 +18,7 @@ import type { Duel } from "@/lib/genrank/weekly";
 ======================================== */
 
 export default function TryPanel({
-  duel: { stage, matchup, opening },
+  duel: { stage, matchup, opening, isOld },
 }: {
   duel: Duel;
 }) {
@@ -34,10 +35,15 @@ export default function TryPanel({
     >
       <h2
         id="try-title"
-        className="px-3 pb-1.5 pt-2 text-center text-lg font-black leading-tight lg:pb-2 lg:pt-2.5"
+        className="px-3 pt-2 text-center text-lg font-black leading-tight lg:pt-2.5"
       >
         {name}의 최애를 {withJosa(stage.targetBrand, "으로/로")} 바꿔 보세요
       </h2>
+
+      {/* 이기는 조건. 챗봇이 아니라 승패가 있는 한 판이라는 것을 먼저 알린다. */}
+      <p className="px-3 pb-1.5 pt-0.5 text-center text-[13px] font-bold leading-snug text-white/85 lg:pb-2">
+        대화 {stage.maxTurns}번 안에 설득력 100%를 채우면 이깁니다.
+      </p>
 
       <div className="px-3 pb-3">
         <RankPlates stage={stage} matchup={matchup} compact />
@@ -85,6 +91,14 @@ export default function TryPanel({
         {matchup && (
           <RankSource matchup={matchup} className="mt-3 text-white/80" />
         )}
+
+        {/* 가입이 없다는 것과 다시 올 날을 말 거는 자리 바로 아래에 적는다. */}
+        <p className="mt-1 text-xs font-bold leading-snug text-white/80">
+          가입 없이 바로 시작합니다.
+          {matchup &&
+            !isOld &&
+            ` ${nextRankText(matchup.weekStart, false)} 그날 상대의 첫마디와 부를 수 있는 AI가 바뀝니다.`}
+        </p>
       </div>
     </section>
   );

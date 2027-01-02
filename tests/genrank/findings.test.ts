@@ -112,6 +112,12 @@ describe("이번 주 AI 답을 모두 세어 본 것", () => {
     );
   });
 
+  it("순위표와 가장 어긋난 답 하나를 제목으로 올린다", () => {
+    expect(findings.headline).toBe(
+      "제미나이는 4위 BBQ보다 40위 페리카나를 더 자주 꺼냈습니다"
+    );
+  });
+
   it("순위가 낮은 브랜드를 더 자주 꺼낸 AI 를 적는다", () => {
     expect(textOf("oftener")).toBe(
       "제미나이는 같은 질문을 네 번 받아 40위 페리카나를 세 번 꺼냈고, 4위 BBQ는 한 번 꺼냈습니다."
@@ -189,6 +195,7 @@ describe("이번 주 AI 답을 모두 세어 본 것", () => {
 
     expect(leading.underdogDuels).toBe(0);
     expect(leading.items.map((item) => item.key)).toEqual([]);
+    expect(leading.headline).toBeNull();
   });
 
   it("견줄 대결이 둘보다 적으면 만들지 않는다", () => {

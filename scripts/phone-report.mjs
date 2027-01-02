@@ -63,16 +63,16 @@ const PLAY_SIZES = [
 /* 첫 화면에서 자리를 적을 것. 셋째 칸은 글자 크기를 읽을 곳(없으면 그 요소). */
 const LANDMARKS = [
   ["h1 span", "맨 위의 물음"],
-  ["h1 + p", "무슨 게임인지 한 줄"],
-  ["h1 + p + p", "누가 언제 여는지"],
   ["#try-title", "바로 해 보는 한 판의 제목"],
   ['#try-title ~ div a[href*="genrank.com"]', "두 브랜드의 이번 주 순위 (GenRank.com 링크)"],
-  ['form button[name="say"]', "눌러서 바로 거는 첫마디"],
   ['form input[name="say"]', "직접 쓰는 입력창"],
   ['form button[aria-label="말 걸기"]', "보내기 단추"],
-  ["main > section:nth-of-type(2) h2", "이번 주 AI 답을 세어 본 것"],
+  ['form button[name="say"]', "눌러서 바로 거는 첫마디"],
+  ["h1 ~ div > p", "무슨 게임인지 한 줄"],
+  ["h1 ~ div > p + p", "누가 언제 여는지"],
+  ["main > section:nth-of-type(2) h2", "이번 주 AI 답에서 찾은 것"],
   ["main > section:nth-of-type(2) dl", "답 수 세 칸", "dd"],
-  ["main > section:nth-of-type(3) h2", "이번 주 여섯 대결"],
+  ["main > section:nth-of-type(3) h2", "한 판이 끝난 뒤에 이어지는 것"],
 ];
 
 /* 화면이 쓰는 바탕색과 글자색의 짝 (src/app/designTokens.ts) */

@@ -4,6 +4,8 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import { dayLabel, weekLabel } from "@/lib/genrank/format";
 import { countOf } from "@/lib/korean";
 
+import PageDirectory from "./PageDirectory";
+
 import type { WeekFindings as Findings } from "@/lib/genrank/findings";
 
 /* ========================================
@@ -101,19 +103,20 @@ export default function WeekFindings({
   findings: Findings;
   titleClass: string;
 }) {
+  const counted = `이번 주 AI 답 ${findings.answers.toLocaleString("ko-KR")}건을 세어 봤습니다`;
+
   const shown = findings.items.slice(0, OPEN_COUNT);
   const folded = findings.items.slice(OPEN_COUNT);
 
   return (
     <section className="border-b-4 border-game-black bg-white px-4 py-10 text-game-black">
       <div className="mx-auto max-w-3xl">
-        {/* 글이 조각나지 않게 한 문장을 한 덩어리로 넣는다. */}
-        <h2 className={titleClass}>
-          {`이번 주 AI 답 ${findings.answers.toLocaleString("ko-KR")}건을 세어 봤습니다`}
-        </h2>
+        {/* 순위표와 가장 어긋난 답을 제목으로 올린다. 그런 답이 없는 주에는 센 수가 제목이다.
+            글이 조각나지 않게 한 문장을 한 덩어리로 넣는다. */}
+        <h2 className={titleClass}>{findings.headline ?? counted}</h2>
 
         <p className="mt-2 text-[15px] font-bold leading-relaxed">
-          {`AI ${findings.services}곳이 질문 ${findings.duels}개에 ${dayLabel(findings.fromWeek)} 주부터 ${dayLabel(findings.toWeek)} 주까지 내놓은 답입니다. 순위표 한 줄에는 없고, 답을 하나씩 세어야 보이는 것들입니다.`}
+          {`${findings.headline ? `${counted}. ` : ""}AI ${findings.services}곳이 질문 ${findings.duels}개에 ${dayLabel(findings.fromWeek)} 주부터 ${dayLabel(findings.toWeek)} 주까지 내놓은 답입니다. 순위표 한 줄에는 없고, 답을 하나씩 세어야 보이는 것들입니다.`}
         </p>
 
         <dl className="mt-5 grid grid-cols-3 overflow-hidden rounded-2xl border-4 border-game-black shadow-[0_5px_0_#100b19]">
@@ -159,6 +162,8 @@ export default function WeekFindings({
         <p className="mt-3 text-[13px] font-bold leading-snug">
           {`${weekLabel(findings.weekStart)} · 출처 GenRank.com. 횟수와 순서는 GenRank.com이 집계한 그대로이고, 까닭은 짐작해 적지 않았습니다.`}
         </p>
+
+        <PageDirectory />
       </div>
     </section>
   );
