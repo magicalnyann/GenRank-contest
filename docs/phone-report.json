@@ -26,48 +26,24 @@
       "fontWeight": 900
     },
     {
-      "name": "무슨 게임인지 한 줄",
-      "top": 354,
-      "height": 41,
-      "width": 390,
-      "fontSize": 15,
-      "fontWeight": 900
-    },
-    {
-      "name": "누가 언제 여는지",
-      "top": 402,
-      "height": 39,
-      "width": 390,
-      "fontSize": 14,
-      "fontWeight": 700
-    },
-    {
       "name": "바로 해 보는 한 판의 제목",
-      "top": 456,
-      "height": 37,
+      "top": 364,
+      "height": 31,
       "width": 358,
       "fontSize": 18,
       "fontWeight": 900
     },
     {
       "name": "두 브랜드의 이번 주 순위 (GenRank.com 링크)",
-      "top": 493,
+      "top": 421,
       "height": 40,
       "width": 167,
       "fontSize": 13,
       "fontWeight": 900
     },
     {
-      "name": "눌러서 바로 거는 첫마디",
-      "top": 797,
-      "height": 42,
-      "width": 334,
-      "fontSize": 14,
-      "fontWeight": 900
-    },
-    {
       "name": "직접 쓰는 입력창",
-      "top": 895,
+      "top": 725,
       "height": 56,
       "width": 270,
       "fontSize": 16,
@@ -75,15 +51,39 @@
     },
     {
       "name": "보내기 단추",
-      "top": 895,
+      "top": 725,
       "height": 56,
       "width": 56,
       "fontSize": 20,
       "fontWeight": 900
     },
     {
-      "name": "이번 주 AI 답을 세어 본 것",
-      "top": 1080,
+      "name": "눌러서 바로 거는 첫마디",
+      "top": 789,
+      "height": 42,
+      "width": 334,
+      "fontSize": 14,
+      "fontWeight": 900
+    },
+    {
+      "name": "무슨 게임인지 한 줄",
+      "top": 993,
+      "height": 41,
+      "width": 390,
+      "fontSize": 15,
+      "fontWeight": 900
+    },
+    {
+      "name": "누가 언제 여는지",
+      "top": 1040,
+      "height": 39,
+      "width": 390,
+      "fontSize": 14,
+      "fontWeight": 700
+    },
+    {
+      "name": "이번 주 AI 답에서 찾은 것",
+      "top": 1147,
       "height": 65,
       "width": 358,
       "fontSize": 26,
@@ -91,17 +91,17 @@
     },
     {
       "name": "답 수 세 칸",
-      "top": 1246,
+      "top": 1313,
       "height": 96,
       "width": 358,
       "fontSize": 28,
       "fontWeight": 900
     },
     {
-      "name": "이번 주 여섯 대결",
-      "top": 2139,
+      "name": "한 판이 끝난 뒤에 이어지는 것",
+      "top": 2280,
       "height": 33,
-      "width": 366,
+      "width": 358,
       "fontSize": 26,
       "fontWeight": 900
     }
@@ -143,15 +143,14 @@
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 11966,
+          "height": 12850,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 84,
+          "targets": 108,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
-            "“가장 맛있는 라면과 간편식은?”",
             "출처 GenRank.com의 이 질문 페이지",
             "진라면",
             "페리카나",
@@ -159,6 +158,7 @@
             "롱샴",
             "Xbox Series X",
             "갤럭시 S26 울트라",
+            "“가장 맛있는 라면과 간편식은?”",
             "GenRank.com",
             "Amitaro's Voice Material",
             "YouFulca (https://youful",
@@ -168,15 +168,14 @@
         },
         "360": {
           "overflow": 0,
-          "height": 11051,
+          "height": 11822,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 84,
+          "targets": 108,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
-            "“가장 맛있는 라면과 간편식은?”",
             "출처 GenRank.com의 이 질문 페이지",
             "진라면",
             "페리카나",
@@ -184,6 +183,7 @@
             "롱샴",
             "Xbox Series X",
             "갤럭시 S26 울트라",
+            "“가장 맛있는 라면과 간편식은?”",
             "GenRank.com",
             "Amitaro's Voice Material",
             "YouFulca (https://youful",
@@ -193,15 +193,14 @@
         },
         "390": {
           "overflow": 0,
-          "height": 10620,
+          "height": 11327,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 84,
+          "targets": 108,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
-            "“가장 맛있는 라면과 간편식은?”",
             "출처 GenRank.com의 이 질문 페이지",
             "진라면",
             "페리카나",
@@ -209,6 +208,7 @@
             "롱샴",
             "Xbox Series X",
             "갤럭시 S26 울트라",
+            "“가장 맛있는 라면과 간편식은?”",
             "GenRank.com",
             "Amitaro's Voice Material",
             "YouFulca (https://youful",
@@ -218,15 +218,14 @@
         },
         "412": {
           "overflow": 0,
-          "height": 10299,
+          "height": 11022,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 84,
+          "targets": 108,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
-            "“가장 맛있는 라면과 간편식은?”",
             "출처 GenRank.com의 이 질문 페이지",
             "진라면",
             "페리카나",
@@ -234,6 +233,7 @@
             "롱샴",
             "Xbox Series X",
             "갤럭시 S26 울트라",
+            "“가장 맛있는 라면과 간편식은?”",
             "GenRank.com",
             "Amitaro's Voice Material",
             "YouFulca (https://youful",
@@ -459,7 +459,7 @@
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 11126,
+          "height": 1538,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
@@ -475,7 +475,7 @@
         },
         "360": {
           "overflow": 0,
-          "height": 7666,
+          "height": 1451,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -491,7 +491,7 @@
         },
         "390": {
           "overflow": 0,
-          "height": 7578,
+          "height": 1385,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -507,7 +507,7 @@
         },
         "412": {
           "overflow": 0,
-          "height": 7538,
+          "height": 1321,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
