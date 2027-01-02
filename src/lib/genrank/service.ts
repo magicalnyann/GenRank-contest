@@ -22,7 +22,7 @@ import type { StageId } from "@/types/game";
    최애뺏기! - GenRank 데이터 서비스
 
    화면과 NPC 는 저장소에 보관한 스냅샷을 읽는다. 미리 만들어 두는 공개 페이지는
-   보관한 것만 읽는다(getStoredSnapshot). GenRank 는 다음 두 경우에만 부른다.
+   보관한 것만 읽는다(listStoredSnapshots). GenRank 는 다음 두 경우에만 부른다.
 
    1. 정기 갱신(sync): 하루 한 번 새 주간이 나왔는지 확인하고 전 스테이지를 받아 온다.
    2. 필요할 때(getStageSnapshot): 스냅샷이 없거나 새 주간이 나올 때가 지났으면
@@ -127,8 +127,10 @@ export interface GenRankService {
      오류를 던지지 않는다. */
   getStageSnapshot(stageId: StageId): Promise<GenRankStageSnapshot | null>;
 
-  /* 보관한 스냅샷만 읽는다. GenRank 를 부르지 않는다. */
-  getStoredSnapshot(stageId: StageId): Promise<GenRankStageSnapshot | null>;
+  /* 보관한 스냅샷만 읽는다. GenRank 를 부르지 않는다.
+     기억해 둔 값도 쓰지 않는다. 미리 만드는 화면은 DB 를 직접 읽어야
+     새 데이터가 왔을 때 낡은 것으로 표시된다. (server/refreshPages.ts) */
+  listStoredSnapshots(): Promise<Map<StageId, GenRankStageSnapshot>>;
 
   /* 전 스테이지를 가장 최근 주간으로 맞춘다. force 이면 이미 최신이어도 다시 받는다. */
   sync(options?: { force?: boolean }): Promise<GenRankSyncReport>;
@@ -252,19 +254,24 @@ export function createGenRankService(deps: GenRankServiceDeps): GenRankService {
     if (wait > 0) blockedUntil = Math.max(blockedUntil, now() + wait);
   }
 
+  async function listStoredSnapshots(): Promise<
+    Map<StageId, GenRankStageSnapshot>
+  > {
+    const snapshots = await repo.listGenRankSnapshots();
+
+    return new Map(
+      snapshots.filter(matchesSource).map((item) => [item.stageId, item])
+    );
+  }
+
   async function loadSnapshots(): Promise<Map<StageId, GenRankStageSnapshot>> {
     if (memo && now() - memo.at < MEMO_TTL_MS) return memo.byStage;
 
-    const snapshots = await repo.listGenRankSnapshots();
+    const byStage = await listStoredSnapshots();
 
-    memo = {
-      at: now(),
-      byStage: new Map(
-        snapshots.filter(matchesSource).map((item) => [item.stageId, item])
-      ),
-    };
+    memo = { at: now(), byStage };
 
-    return memo.byStage;
+    return byStage;
   }
 
   async function store(snapshot: GenRankStageSnapshot): Promise<void> {
@@ -493,19 +500,13 @@ export function createGenRankService(deps: GenRankServiceDeps): GenRankService {
     return snapshot;
   }
 
-  async function getStoredSnapshot(
-    stageId: StageId
-  ): Promise<GenRankStageSnapshot | null> {
-    return (await loadSnapshots()).get(stageId) ?? null;
-  }
-
   async function getStageSnapshot(
     stageId: StageId
   ): Promise<GenRankStageSnapshot | null> {
     let stored: GenRankStageSnapshot | null;
 
     try {
-      stored = await getStoredSnapshot(stageId);
+      stored = (await loadSnapshots()).get(stageId) ?? null;
     } catch (error) {
       warn("보관한 데이터를 읽지 못했습니다.", error);
 
@@ -690,7 +691,7 @@ export function createGenRankService(deps: GenRankServiceDeps): GenRankService {
     };
   }
 
-  return { getStageSnapshot, getStoredSnapshot, sync };
+  return { getStageSnapshot, listStoredSnapshots, sync };
 }
 
 /* ========================================

@@ -5,8 +5,10 @@ import { cache } from "react";
 import { normalStages } from "@/data/stages";
 import { openingLineOf } from "@/lib/game/opening";
 import { getStageBundle, NEEDS_PER_GAME } from "@/lib/server/characters";
+import { readForPage } from "@/lib/server/pageData";
 
 import { weekFindings } from "./findings";
+import { isOldWeek } from "./format";
 import { buildMatchup } from "./matchup";
 import { getGenRankService } from "./service";
 import { toStageGenRankResponse } from "./view";
@@ -23,10 +25,10 @@ import type { Stage, StageId } from "@/types/game";
 
    홈, 스테이지 선택, 플레이, 소개 화면은 서버에서 미리 만들어 둔다.
    보관해 둔 GenRank 데이터만 읽으므로 몇 명이 열어도 GenRank 를 부르지 않는다.
-   데이터를 읽지 못해도 화면은 열린다. (예: DB 설정 없이 빌드할 때)
+   GenRank 가 답하지 않는 동안에도 마지막으로 받은 주의 순위가 그대로 나온다.
 
-   화면은 10분마다 새로 만들고, 새 주간을 받아 오면
-   /api/internal/genrank/sync 가 바로 다시 만들게 한다.
+   화면은 10분이 지나면 다음 방문 때 새로 만들고, 새 주간을 받아 오면
+   /api/internal/genrank/sync 가 바로 다시 만들게 한다. (refreshPages.ts)
 ======================================== */
 
 export interface Duel {
@@ -34,6 +36,9 @@ export interface Duel {
 
   /* 받아 둔 데이터가 없으면 null */
   matchup: Matchup | null;
+
+  /* 새 주간이 나올 때가 지났는데 받지 못해, 지난 주의 순위인지 */
+  isOld: boolean;
 
   /* 게임을 시작하면 상대가 하는 첫마디와 시작 설득도 */
   opening: OpeningLine;
@@ -43,19 +48,32 @@ export interface Duel {
   clueCount: number;
 }
 
-const loadSnapshot = cache(
-  async (stageId: StageId): Promise<GenRankStageSnapshot | null> => {
-    try {
-      return await getGenRankService().getStoredSnapshot(stageId);
-    } catch (error) {
-      console.warn(
-        `[weekly] STAGE ${stageId} 의 GenRank 데이터 없이 만듭니다. ${error instanceof Error ? error.message : String(error)}`
-      );
+/* 순위를 받아 둔 대결 */
+export type ReadyDuel = Duel & { matchup: Matchup };
 
-      return null;
-    }
-  }
+/* 여러 대결을 한데 보여 줄 때 기준으로 삼는, 가장 새로운 주의 대결.
+   순위는 대결마다 따로 받으므로 몇 개만 지난 주에 머물 수 있다. */
+export function newestDuel(duels: Duel[]): ReadyDuel | null {
+  return duels
+    .filter((duel): duel is ReadyDuel => duel.matchup !== null)
+    .reduce<ReadyDuel | null>(
+      (newest, duel) =>
+        newest && newest.matchup.weekStart >= duel.matchup.weekStart
+          ? newest
+          : duel,
+      null
+    );
+}
+
+const loadSnapshots = cache(() =>
+  readForPage("GenRank 순위", () => getGenRankService().listStoredSnapshots())
 );
+
+async function loadSnapshot(
+  stageId: StageId
+): Promise<GenRankStageSnapshot | null> {
+  return (await loadSnapshots())?.get(stageId) ?? null;
+}
 
 export const loadDuel = cache(async (stageId: StageId): Promise<Duel> => {
   const { stage, character } = getStageBundle(stageId)!;
@@ -66,6 +84,7 @@ export const loadDuel = cache(async (stageId: StageId): Promise<Duel> => {
   return {
     stage,
     matchup,
+    isOld: matchup !== null && isOldWeek(matchup.weekStart, Date.now()),
     opening: openingLineOf(stageId, snapshot),
     persuasion: Math.min(
       100,

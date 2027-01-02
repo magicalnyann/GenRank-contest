@@ -48,12 +48,15 @@ export const BASE_CSS = [
   /* 입력창 글자가 16px 보다 작으면 아이폰이 화면을 확대한다. */
   "input,textarea{font:inherit;font-size:16px}",
 
-  /* 노치와 홈 바만큼 안쪽으로 들인다. */
-  ".game-safe-area{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}",
+  /* 휴대폰을 눕히면 노치가 옆으로 온다. 바탕은 그 밑까지 깔고 내용은 안쪽으로 들인다.
+     위아래의 노치와 홈 바는 막대와 입력칸이 저마다 비켜 간다. */
+  "body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}",
 
   /* 두 번 눌러 확대되는 것과 누를 때의 회색 번쩍임을 없앤다. */
   "button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}",
 
-  /* 밝은 바탕에서는 --focus 를 검은색으로 바꿔 쓴다. */
-  ":is(a,button,summary):focus-visible{outline:3px solid var(--focus,var(--game-mint));outline-offset:3px}",
+  /* 키보드로 고른 자리. 밝은 바탕에서는 --focus 를 검은색으로 바꿔 쓴다.
+     그림 위에서는 어떤 색도 묻힐 수 있어, --focus-gap 을 0 으로 두고
+     버튼의 검은 테두리에 바로 붙인다. */
+  ":is(a,button,summary):focus-visible{outline:3px solid var(--focus,var(--game-mint));outline-offset:var(--focus-gap,3px)}",
 ].join("\n");

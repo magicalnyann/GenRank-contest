@@ -12,10 +12,11 @@ import {
   missingQuoteText,
   testimonyLine,
 } from "@/lib/game/testimony";
-import { moveText, startBonusReasons } from "@/lib/game/weekStory";
+import { hookText, moveText, startBonusReasons } from "@/lib/game/weekStory";
 import { serviceAnswers } from "@/lib/genrank/answers";
 import {
   dayLabel,
+  nextRankText,
   nextWeekDay,
   orderText,
   rankLabel,
@@ -56,6 +57,15 @@ describe("날짜와 순위", () => {
     expect(nextWeekDay("2027-02-22")).toBe("3월 1일");
   });
 
+  it("다음 순위가 나올 날이 지났으면 지나간 날짜를 적지 않는다", () => {
+    expect(nextRankText("2026-12-27", false)).toBe(
+      "다음 순위는 1월 3일에 나옵니다."
+    );
+    expect(nextRankText("2026-12-27", true)).toBe(
+      "받는 대로 새 순위로 바뀝니다."
+    );
+  });
+
   it("순위가 없으면 순위 밖이라고 적고, 오르내림을 따지지 않는다", () => {
     expect(rankLabel(25)).toBe("25위");
     expect(rankLabel(null)).toBe("순위 밖");
@@ -81,8 +91,25 @@ describe("한 주 사이에 바뀐 것", () => {
     expect(moveText(target)).toBe("지난주 42위에서 50위로 내려감");
     expect(moveText({ ...target, rank: 40 })).toBe("지난주 42위에서 40위로 올라감");
     expect(moveText({ ...target, rank: 42 })).toBe("지난주와 같은 42위");
-    expect(moveText({ ...target, previousRank: null })).toBe("이번 주 50위");
-    expect(moveText({ ...target, rank: null })).toBe("이번 주 순위 밖");
+    expect(moveText({ ...target, previousRank: null })).toBe("50위");
+    expect(moveText({ ...target, rank: null })).toBe("순위 밖");
+  });
+
+  it("상대의 최애가 앞서 있을 때만 첫 화면의 물음에 순위를 댄다", () => {
+    const { current } = matchup;
+    const withRank = `AI는 PS5가 ${current.rank}위라는데`;
+    const plain = "취향이 이렇게 확고한데";
+
+    expect(hookText(matchup)).toBe(withRank);
+    expect(hookText({ ...matchup, target: { ...target, rank: null } })).toBe(
+      withRank
+    );
+
+    expect(hookText({ ...matchup, target: { ...target, rank: 1 } })).toBe(plain);
+    expect(hookText({ ...matchup, current: { ...current, rank: null } })).toBe(
+      plain
+    );
+    expect(hookText(null)).toBe(plain);
   });
 
   it("먼저 얻고 시작하는 점수마다 까닭을 적는다", () => {

@@ -64,7 +64,7 @@ function Outside({ href, children }: { href: string; children: ReactNode }) {
 
 export default function SiteFooter() {
   return (
-    <footer className="border-t-4 border-game-black bg-game-navy px-4 pb-[max(28px,env(safe-area-inset-bottom))] pt-7">
+    <footer className="border-t-4 border-game-black bg-game-navy px-4 pb-[max(28px,env(safe-area-inset-bottom))] pt-7 [--focus:var(--game-mint)]">
       <div className="mx-auto max-w-5xl space-y-5">
         <Group title="브랜드로 보기">
           {BRAND_PAGES.map((page) => {
@@ -97,7 +97,7 @@ export default function SiteFooter() {
         </Group>
 
         <Group title="게임">
-          <Item href="/stages">상대 고르기</Item>
+          <Item href="/stages">스테이지 선택</Item>
           <Item href="/ranking">랭킹</Item>
           <Item href="/collection/endings">엔딩 도감</Item>
           <Item href="/collection/taboos">역린 도감</Item>

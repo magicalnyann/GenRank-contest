@@ -6,6 +6,7 @@ import { assetUrl } from "@/lib/assetUrl";
 import { getCharacterImagePath } from "@/lib/game/characterFiles";
 import { CHARACTER_NAMES } from "@/lib/game/labels";
 import { withJosa } from "@/lib/korean";
+import { NO_WEEK_NOTICE } from "@/lib/notices";
 
 import FirstLine from "./FirstLine";
 
@@ -28,6 +29,7 @@ export default function TryPanel({
       className="
         overflow-hidden rounded-2xl border-4 border-game-black
         bg-game-navy text-white shadow-[0_6px_0_#100b19]
+        [--focus:var(--game-mint)]
       "
     >
       <h2
@@ -37,11 +39,15 @@ export default function TryPanel({
         {name}의 최애를 {withJosa(stage.targetBrand, "으로/로")} 바꿔 보세요
       </h2>
 
-      {matchup && (
-        <div className="px-3 pb-3">
-          <RankPlates matchup={matchup} compact />
-        </div>
-      )}
+      <div className="px-3 pb-3">
+        <RankPlates stage={stage} matchup={matchup} compact />
+
+        {!matchup && (
+          <p className="mt-2 text-center text-[13px] font-bold leading-snug text-white/85">
+            {NO_WEEK_NOTICE}
+          </p>
+        )}
+      </div>
 
       <div
         className="relative h-[120px] overflow-hidden border-t-4 border-game-black bg-cover bg-[center_30%] lg:h-44"

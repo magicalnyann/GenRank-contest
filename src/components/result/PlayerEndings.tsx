@@ -50,8 +50,9 @@ export interface PlayerEndingsState {
 
   noticeOpen: boolean;
 
-  /* 팝업을 닫아 둔 채 아직 보지 않은 엔딩이 남았는지 */
-  postponed: boolean;
+  /* 팝업을 다시 여는 단추를 둘지. 팝업이 열려 있는 동안에도 두어야
+     닫았을 때 키보드 위치가 그 단추로 돌아온다. */
+  hasReminder: boolean;
 
   openNotice: () => void;
   closeNotice: () => void;
@@ -94,7 +95,7 @@ export function usePlayerEndings(
     unviewed,
     watching,
     noticeOpen: notice === "open" && hasUnviewed && !watching,
-    postponed: notice === "closed" && hasUnviewed,
+    hasReminder: notice !== "waiting" && hasUnviewed,
 
     openNotice: () => setNotice("open"),
     closeNotice: () => setNotice("closed"),

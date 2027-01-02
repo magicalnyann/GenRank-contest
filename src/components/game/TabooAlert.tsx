@@ -80,6 +80,7 @@ export default function TabooAlert({
               relative w-[108%] shrink-0
               border-y-[6px] border-game-black
               bg-game-rose py-4 pl-9 pr-10
+              min-[1024px]:pl-[calc(50%-220px)]
             "
             style={{
               boxShadow: "0 -5px 0 #FFFFFF, 0 5px 0 #FFFFFF, 0 13px 0 #100B19",

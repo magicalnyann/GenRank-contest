@@ -67,4 +67,41 @@ describe("조회 API", () => {
         "서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.",
     });
   });
+
+  /* 대답하지 않는 서버. 그만 기다리라고 해야 끝난다. */
+  const silence = () =>
+    vi.stubGlobal(
+      "fetch",
+      (_path: string, { signal }: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          signal!.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError"))
+          );
+        })
+    );
+
+  it("20초가 지나도 대답이 없으면 그만 기다리고 늦어진다고 알린다", async () => {
+    vi.useFakeTimers();
+    silence();
+
+    const asked = expect(fetchApi("/api/ranking")).rejects.toMatchObject({
+      code: "TIMEOUT",
+      message: "서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.",
+    });
+
+    await vi.advanceTimersByTimeAsync(20_000);
+    await asked;
+    vi.useRealTimers();
+  });
+
+  it("화면을 떠나 그만둔 것은 오류로 알리지 않는다", async () => {
+    silence();
+
+    const leaving = new AbortController();
+    const asked = fetchApi("/api/ranking", leaving.signal);
+
+    leaving.abort();
+
+    await expect(asked).rejects.toMatchObject({ name: "AbortError" });
+  });
 });

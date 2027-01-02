@@ -106,7 +106,7 @@ export default function ResultScreen({ sessionId }: { sessionId: string }) {
                 href="/stages"
                 className={buttonStyle(isMissing ? "yellow" : "white")}
               >
-                상대 고르기
+                스테이지 선택
               </Link>
             </div>
           </>
@@ -192,7 +192,7 @@ function Result({
       ==================================== */}
 
       <footer className="sticky bottom-0 z-20 border-t-4 border-game-black bg-game-navy px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 [--focus:var(--game-mint)]">
-        {player.postponed && (
+        {player.hasReminder && (
           <button
             type="button"
             onClick={player.openNotice}

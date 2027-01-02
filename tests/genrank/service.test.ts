@@ -124,7 +124,7 @@ describe("처음 받아 오기", () => {
   });
 
   it("보관한 것만 읽을 때는 GenRank 를 부르지 않는다", async () => {
-    expect(await h.service.getStoredSnapshot(5)).toBeNull();
+    expect((await h.service.listStoredSnapshots()).size).toBe(0);
 
     const snapshot = await h.service.getStageSnapshot(5);
 
@@ -133,7 +133,7 @@ describe("처음 받아 오기", () => {
     /* 새 주간이 나올 때가 지났어도 마찬가지다. */
     h.setTime(NEXT_SUNDAY);
 
-    expect(await h.service.getStoredSnapshot(5)).toEqual(snapshot);
+    expect([...(await h.service.listStoredSnapshots())]).toEqual([[5, snapshot]]);
     expect(h.genrank.calls).toEqual([]);
   });
 
@@ -323,7 +323,8 @@ describe("새 주간", () => {
     expect(between(3, 24)).toBe(21);
     expect(between(24, 48)).toBe(4);
     expect(h.genrank.calls.every((call) => call === "runs")).toBe(true);
-  });
+    /* 화면 요청 2,880번을 흉내 내느라 컴퓨터가 바쁘면 기본 제한 5초를 넘긴다. */
+  }, 20_000);
 
   it("다른 서버가 받아 온 새 주간을 1분 안에 따라간다", async () => {
     h.setTime(NEXT_SUNDAY);
@@ -409,12 +410,15 @@ describe("실패했을 때", () => {
 
     const pending = h.service.getStageSnapshot(5);
 
-    await vi.waitFor(() =>
-      expect(started).toEqual([
-        "runs",
-        "questions:electronics-gaming-best-general-2",
-        `rankings:products-electronics-gaming:${WEEK}`,
-      ])
+    /* 컴퓨터가 바쁘면 기본 제한 1초를 넘길 수 있다. */
+    await vi.waitFor(
+      () =>
+        expect(started).toEqual([
+          "runs",
+          "questions:electronics-gaming-best-general-2",
+          `rankings:products-electronics-gaming:${WEEK}`,
+        ]),
+      { timeout: 4_000 }
     );
 
     release();

@@ -2,8 +2,8 @@
 
 import { LockKeyhole } from "lucide-react";
 
-import { buttonStyle } from "@/components/common/buttonStyle";
 import GameDialog from "@/components/common/GameDialog";
+import RecordError from "@/components/common/RecordError";
 import { getStageById } from "@/data/stages";
 import { assetUrl } from "@/lib/assetUrl";
 import { cardImagePath } from "@/lib/game/collectionArt";
@@ -40,20 +40,7 @@ export function Progress({
   return (
     <div className="rounded-2xl border-4 border-game-black bg-white p-4">
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-base font-black leading-snug">
-            내 기록을 불러오지 못했습니다.{" "}
-            <span className="font-bold">{error.message}</span>
-          </p>
-
-          <button
-            type="button"
-            onClick={onRetry}
-            className={buttonStyle("yellow", "small")}
-          >
-            다시 불러오기
-          </button>
-        </div>
+        <RecordError error={error} onRetry={onRetry} />
       ) : (
         <>
           <p role="status" className="text-lg font-black leading-snug">
@@ -103,7 +90,6 @@ export function FoundCard({
   return (
     <button
       type="button"
-      aria-label={`${title} 자세히 보기`}
       onClick={onOpen}
       className={`game-button ${CARD}`}
     >
@@ -118,6 +104,7 @@ export function FoundCard({
       <span className="absolute left-1 top-1">{tag}</span>
 
       <span className={`${STRIP} bg-white text-game-black`}>{title}</span>
+      <span className="sr-only">자세히 보기</span>
     </button>
   );
 }
@@ -224,14 +211,20 @@ export function groupByStage<Item extends CollectionItem>(
 
 export function GroupTitle({
   group,
+  isKnown,
 }: {
   group: Pick<CollectionGroup<unknown>, "title" | "items" | "foundCount">;
+
+  /* 내 기록을 받았는지. 받기 전에는 모두 몇 가지인지만 적는다. */
+  isKnown: boolean;
 }) {
   return (
     <h2 className="flex items-baseline justify-between gap-3 px-1 text-xl font-black">
       {group.title}
       <span className="shrink-0 text-base tabular-nums">
-        {group.foundCount}/{group.items.length}
+        {isKnown
+          ? `${group.foundCount}/${group.items.length}`
+          : `${group.items.length}가지`}
       </span>
     </h2>
   );

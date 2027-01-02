@@ -19,11 +19,16 @@ import WeekFindings from "@/components/home/WeekFindings";
 import { STAGE_STARTERS } from "@/data/starters";
 import { assetUrl } from "@/lib/assetUrl";
 import { PROOF_LIMIT } from "@/lib/game/allies";
-import { moveText, startBonusReasons } from "@/lib/game/weekStory";
-import { nextWeekDay, weekLabel } from "@/lib/genrank/format";
-import { loadFindings, loadWeek, type Duel } from "@/lib/genrank/weekly";
+import { hookText, moveText, startBonusReasons } from "@/lib/game/weekStory";
+import { nextRankText, weekLabel } from "@/lib/genrank/format";
+import {
+  loadFindings,
+  loadWeek,
+  newestDuel,
+  type ReadyDuel,
+} from "@/lib/genrank/weekly";
 import { withJosa } from "@/lib/korean";
-import { NO_WEEK_NOTICE } from "@/lib/notices";
+import { OLD_WEEK_NOTICE } from "@/lib/notices";
 import { googleCalendarUrl, reminderAfterWeek } from "@/lib/reminder";
 import { endingCollectionOf, tabooCollectionOf } from "@/lib/server/collections";
 import { isQuizEnabled } from "@/lib/server/config";
@@ -33,8 +38,6 @@ import {
   SITE_TITLE,
   SITE_URL,
 } from "@/lib/site";
-
-import type { Matchup } from "@/lib/genrank/matchup";
 
 /* ========================================
    최애뺏기! - 첫 화면
@@ -60,7 +63,7 @@ const SECTION_TITLE = "text-[26px] font-black leading-tight lg:text-4xl";
    이기는 법. 이번 주에 실제로 있었던 답변으로 한 판을 보여 준다.
 ======================================== */
 
-function HowToWin({ duel }: { duel: Duel & { matchup: Matchup } }) {
+function HowToWin({ duel }: { duel: ReadyDuel }) {
   const { stage, matchup } = duel;
   const ally = matchup.allies.find((item) => item.quote)!;
 
@@ -110,11 +113,13 @@ function HowToWin({ duel }: { duel: Duel & { matchup: Matchup } }) {
 
 function WeeklyChange({
   duels,
-  calendarUrl,
+  newest,
 }: {
-  duels: Array<Duel & { matchup: Matchup }>;
-  calendarUrl: string;
+  duels: ReadyDuel[];
+  newest: ReadyDuel;
 }) {
+  const { weekStart } = newest.matchup;
+
   return (
     <section
       className="comic-dots border-b-4 border-game-black bg-game-mint px-4 py-10 text-game-black"
@@ -124,8 +129,7 @@ function WeeklyChange({
 
         <p className="mt-2 text-base font-bold leading-relaxed">
           GenRank.com에 새 순위가 나오면 상대의 첫마디, 시작 설득력, 부를 수
-          있는 AI가 함께 바뀝니다. 다음 순위는{" "}
-          {nextWeekDay(duels[0]!.matchup.weekStart)}에 나옵니다.
+          있는 AI가 함께 바뀝니다. {nextRankText(weekStart, newest.isOld)}
         </p>
 
         <ul className="mt-5 border-t-4 border-game-black">
@@ -148,6 +152,8 @@ function WeeklyChange({
                       {matchup.target.label}
                     </a>{" "}
                     {moveText(matchup.target)}
+                    {matchup.weekStart !== weekStart &&
+                      ` (${weekLabel(matchup.weekStart)})`}
                   </p>
 
                   {reasons.map((item) => (
@@ -169,8 +175,8 @@ function WeeklyChange({
         </ul>
 
         <p className="mt-3 text-[13px] font-bold leading-snug">
-          {weekLabel(duels[0]!.matchup.weekStart)} 순위 · 출처 GenRank.com.
-          시작 설득력은 이 게임의 규칙입니다.
+          {weekLabel(weekStart)} 순위 · 출처 GenRank.com. 시작 설득력은 이
+          게임의 규칙입니다.
         </p>
 
         {/* ================================
@@ -194,7 +200,7 @@ function WeeklyChange({
             </a>
 
             <a
-              href={calendarUrl}
+              href={googleCalendarUrl(reminderAfterWeek(weekStart))}
               target="_blank"
               rel="noopener noreferrer"
               className={buttonStyle("white", "small")}
@@ -209,7 +215,7 @@ function WeeklyChange({
           prefetch={false}
           className={`${buttonStyle("yellow", "large")} mt-6 w-full sm:w-auto`}
         >
-          상대 고르기
+          스테이지 선택
         </Link>
       </div>
     </section>
@@ -220,8 +226,10 @@ export default async function Home() {
   const [duels, findings] = await Promise.all([loadWeek(), loadFindings()]);
 
   const ready = duels.filter(
-    (duel): duel is Duel & { matchup: Matchup } => duel.matchup !== null
+    (duel): duel is ReadyDuel => duel.matchup !== null
   );
+
+  const newest = newestDuel(duels);
 
   const example = ready.find((duel) =>
     duel.matchup.allies.some((ally) => ally.quote)
@@ -264,7 +272,7 @@ export default async function Home() {
             <div
               aria-hidden="true"
               className="
-                h-[122px] border-b-4 border-game-black
+                h-[104px] border-b-4 border-game-black
                 bg-game-yellow bg-cover bg-[center_8%]
                 lg:h-[330px] lg:rounded-2xl lg:border-4
               "
@@ -286,14 +294,21 @@ export default async function Home() {
 
               <span className="mt-1 block text-[22px] font-black leading-[1.25] lg:mt-3 lg:text-[34px]">
                 <span className="inline-block">
-                  취향 확고한 상대를 말로 설득해
+                  {hookText(duels[0]!.matchup)}
                 </span>{" "}
-                <span className="inline-block">최애를 바꾸는 게임</span>
+                <span className="inline-block">
+                  그래도 바꾸게 할 수 있을까요?
+                </span>
               </span>
             </h1>
 
-            <p className="mx-auto mt-2 max-w-md text-balance px-4 text-center text-[15px] font-bold leading-snug lg:mt-3 lg:text-lg">
-              {`친구와 “${withJosa(first.currentBrand, "이/가")} 낫다, ${withJosa(first.targetBrand, "이/가")} 낫다”로 말다툼이 붙었을 때, 답장을 보내기 전에 열어 보세요. 상대를 넘긴 말과 AI가 실제로 한 답을 들고 돌아갑니다.`}
+            <p className="mx-auto mt-2 max-w-md text-balance px-4 text-center text-[15px] font-black leading-snug lg:mt-3 lg:text-lg">
+              취향 확고한 상대를 말로 설득해 최애를 바꾸는 게임. “추천은 제가
+              할 테니, 당신은 설득당해 주세요♡”
+            </p>
+
+            <p className="mx-auto mt-1.5 max-w-md text-balance px-4 text-center text-sm font-bold leading-snug lg:mt-2 lg:text-base">
+              {`친구와 “${withJosa(first.currentBrand, "이/가")} 낫다, ${withJosa(first.targetBrand, "이/가")} 낫다”로 말다툼이 붙었을 때, 답장을 보내기 전에 열어 보세요.`}
             </p>
           </div>
 
@@ -314,13 +329,14 @@ export default async function Home() {
       <section className="border-b-4 border-game-black bg-game-navy px-3 py-10 [--focus:var(--game-mint)]">
         <div className="mx-auto max-w-5xl">
           <h2 className={`${SECTION_TITLE} px-1 text-white`}>
-            이번 주, 여섯 명이 버티고 있습니다
+            데이터 vs 고집, 최후의 승자는?
           </h2>
 
           <p className="mt-2 px-1 text-[15px] font-bold leading-relaxed text-white/85">
-            {ready[0]
-              ? `${weekLabel(ready[0].matchup.weekStart)} GenRank.com의 AI 추천 순위입니다. 순위를 누르면 원래 페이지가 열립니다.`
-              : NO_WEEK_NOTICE}
+            {newest
+              ? `${weekLabel(newest.matchup.weekStart)} GenRank.com의 AI 추천 순위입니다. 순위를 누르면 원래 페이지가 열립니다.`
+              : "순위를 받으면 여기에 함께 나옵니다."}
+            {newest?.isOld && ` ${OLD_WEEK_NOTICE}`}
           </p>
 
           <ul className="mt-5 space-y-5">
@@ -328,6 +344,7 @@ export default async function Home() {
               <DuelStrip
                 key={duel.stage.id}
                 duel={duel}
+                week={newest?.matchup.weekStart}
                 side={index % 2 === 0 ? "right" : "left"}
               />
             ))}
@@ -347,14 +364,7 @@ export default async function Home() {
         />
       )}
 
-      {ready.length > 0 && (
-        <WeeklyChange
-          duels={ready}
-          calendarUrl={googleCalendarUrl(
-            reminderAfterWeek(ready[0]!.matchup.weekStart)
-          )}
-        />
-      )}
+      {newest && <WeeklyChange duels={ready} newest={newest} />}
 
       <Faq
         items={faqItems({ endingCount, tabooCount })}

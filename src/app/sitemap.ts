@@ -5,7 +5,7 @@ import {
   CATEGORY_PAGES,
   QUESTION_PAGES,
 } from "@/lib/genrank/pages";
-import { loadWeek } from "@/lib/genrank/weekly";
+import { loadWeek, newestDuel } from "@/lib/genrank/weekly";
 import { SITE_URL } from "@/lib/site";
 
 import type { StageId } from "@/types/game";
@@ -21,6 +21,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const duels = await loadWeek();
+  const newest = newestDuel(duels)?.matchup.weekStart;
 
   const weekOf = (stageId: StageId) =>
     duels.find((duel) => duel.stage.id === stageId)?.matchup?.weekStart;
@@ -44,8 +45,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
 
   return [
-    page("", { priority: 1, week: weekOf(1), image: "default" }),
-    page("/stages", { priority: 0.9, week: weekOf(1), image: "stages" }),
+    page("", { priority: 1, week: newest, image: "default" }),
+    page("/stages", { priority: 0.9, week: newest, image: "stages" }),
 
     ...duels.flatMap(({ stage }) => {
       const options = { week: weekOf(stage.id), image: `stage0${stage.id}` };

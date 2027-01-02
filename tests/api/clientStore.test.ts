@@ -530,10 +530,11 @@ describe("기기 시계가 서버와 어긋나 있어도", () => {
 
     await store().startGame(5);
 
-    /* 세션은 60분 뒤에 끝난다. */
+    /* 세션은 60분 뒤에 끝난다. 시계가 10분 넘게 틀어진 것을 가려내면 되므로,
+       컴퓨터가 바빠 몇 초 늦어지는 것은 봐준다. */
     expect(
       Math.abs(store().expiresAt! - Date.now() - 60 * MINUTE)
-    ).toBeLessThan(2000);
+    ).toBeLessThan(MINUTE / 2);
 
     store().checkSession();
     expect(store()).toMatchObject({
@@ -549,7 +550,7 @@ describe("기기 시계가 서버와 어긋나 있어도", () => {
 
     expect(
       Math.abs(expiresAt! - Date.now() - timeLimit * 1000)
-    ).toBeLessThan(2000);
+    ).toBeLessThan(MINUTE / 2);
 
     /* 제때 고른 답을 시간 초과로 보내지 않는다. */
     const answer = await correctAnswer();

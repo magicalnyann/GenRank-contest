@@ -24,11 +24,14 @@ const BADGES: Array<{ icon: LucideIcon; color: string }> = [
 export default function SocialReport({
   counts,
 }: {
-  /* 발견한 역린의 수와 역린을 밟은 횟수 */
-  counts: Record<SocialAchievement["counts"], number>;
+  /* 발견한 역린의 수와 역린을 밟은 횟수. 내 기록을 받기 전에는 null 이다. */
+  counts: Record<SocialAchievement["counts"], number> | null;
 }) {
   const rows = SOCIAL_ACHIEVEMENTS.map((achievement, index) => {
-    const count = Math.min(counts[achievement.counts], achievement.target);
+    const count = Math.min(
+      counts?.[achievement.counts] ?? 0,
+      achievement.target
+    );
 
     return {
       ...achievement,
@@ -43,7 +46,7 @@ export default function SocialReport({
       <h2 className="flex items-baseline justify-between gap-3 px-1 text-xl font-black">
         사회생활 성적표
         <span className="shrink-0 text-base tabular-nums">
-          {rows.filter((row) => row.isDone).length}/{rows.length}
+          {counts ? rows.filter((row) => row.isDone).length : "?"}/{rows.length}
         </span>
       </h2>
 
@@ -83,7 +86,7 @@ export default function SocialReport({
                 </div>
 
                 <span className="w-16 shrink-0 text-right text-sm font-black tabular-nums">
-                  {row.count}/{row.target}
+                  {counts ? row.count : "?"}/{row.target}
                 </span>
               </div>
             </div>

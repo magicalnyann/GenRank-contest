@@ -113,6 +113,7 @@ export function UnlockedDialog({ onClose }: { onClose: () => void }) {
         <p className="text-2xl font-black leading-tight">부산 사나이의 순정</p>
 
         <p
+          role="img"
           aria-label="난이도 5단계 가운데 5"
           className="mt-2 flex justify-center gap-1"
         >

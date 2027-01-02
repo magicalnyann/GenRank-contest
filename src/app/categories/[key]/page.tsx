@@ -12,10 +12,10 @@ import {
 import { RankSource } from "@/components/duel/SourceLine";
 import DuelStrip from "@/components/home/DuelStrip";
 import { moveText } from "@/lib/game/weekStory";
-import { nextWeekDay, rankLabel, weekLabel } from "@/lib/genrank/format";
+import { nextRankText, rankLabel, weekLabel } from "@/lib/genrank/format";
 import { CATEGORY_PAGES } from "@/lib/genrank/pages";
 import { genRankCategoryUrl } from "@/lib/genrank/view";
-import { loadDuel } from "@/lib/genrank/weekly";
+import { loadDuel, newestDuel } from "@/lib/genrank/weekly";
 import { countOf } from "@/lib/korean";
 import { ogImage } from "@/lib/ogImage";
 import { pageData } from "@/lib/structuredData";
@@ -39,14 +39,30 @@ async function load(params: PageProps<"/categories/[key]">["params"]) {
     page.stages.map((stage) => loadDuel(stage.id))
   );
 
-  const matchup = duels.find((duel) => duel.matchup)?.matchup ?? null;
+  const newest = newestDuel(duels);
+  const matchup = newest?.matchup ?? null;
 
-  return { page, duels, matchup, name: matchup?.category.name ?? page.name };
+  /* 크게 적은 주의 순위만 모은다. 다른 주에 머문 대결은 아래의 대결 칸이
+     어느 주인지와 함께 적는다. */
+  const brands = duels.flatMap((duel) =>
+    duel.matchup && duel.matchup.weekStart === matchup?.weekStart
+      ? [duel.matchup.current, duel.matchup.target]
+      : []
+  );
+
+  return {
+    page,
+    duels,
+    matchup,
+    brands,
+    isOld: newest?.isOld ?? false,
+    name: matchup?.category.name ?? page.name,
+  };
 }
 
 type Loaded = Awaited<ReturnType<typeof load>>;
 
-function summary({ duels, matchup, name }: Loaded): string {
+function summary({ duels, matchup, brands, name }: Loaded): string {
   const versus = duels
     .map(({ stage }) => `${stage.currentBrand} vs ${stage.targetBrand}`)
     .join(", ");
@@ -55,10 +71,7 @@ function summary({ duels, matchup, name }: Loaded): string {
     return `${name} AI 추천 순위로 벌이는 말싸움 대결: ${versus}.`;
   }
 
-  const ranks = duels
-    .flatMap((duel) =>
-      duel.matchup ? [duel.matchup.current, duel.matchup.target] : []
-    )
+  const ranks = brands
     .map((item) => `${item.label} ${rankLabel(item.rank)}`)
     .join(", ");
 
@@ -85,7 +98,7 @@ export default async function CategoryRoute({
   params,
 }: PageProps<"/categories/[key]">) {
   const loaded = await load(params);
-  const { page, duels, matchup, name } = loaded;
+  const { page, duels, matchup, brands, isOld, name } = loaded;
 
   const path = `/categories/${page.key}`;
   const first = duels[0]!.stage;
@@ -99,7 +112,7 @@ export default async function CategoryRoute({
           description: summary(loaded),
           image: `categories/${page.key}`,
           citation: matchup?.category.url ?? null,
-          trail: [{ name: "상대 고르기", path: "/stages" }],
+          trail: [{ name: "스테이지 선택", path: "/stages" }],
         })}
       />
 
@@ -113,23 +126,19 @@ export default async function CategoryRoute({
         {matchup ? (
           <>
             <ul className="space-y-1.5 text-base font-bold leading-snug">
-              {duels.flatMap((duel) =>
-                duel.matchup
-                  ? [duel.matchup.current, duel.matchup.target].map((item) => (
-                      <li key={item.url}>
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-black underline underline-offset-4"
-                        >
-                          {item.label}
-                        </a>{" "}
-                        {moveText(item)}
-                      </li>
-                    ))
-                  : []
-              )}
+              {brands.map((item) => (
+                <li key={item.url}>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-black underline underline-offset-4"
+                  >
+                    {item.label}
+                  </a>{" "}
+                  {moveText(item)}
+                </li>
+              ))}
             </ul>
 
             <RankSource matchup={matchup} className="mt-3 text-white/85" />
@@ -145,6 +154,7 @@ export default async function CategoryRoute({
             <DuelStrip
               key={duel.stage.id}
               duel={duel}
+              week={matchup?.weekStart}
               side={index % 2 === 0 ? "right" : "left"}
               eager={index === 0}
             />
@@ -153,8 +163,8 @@ export default async function CategoryRoute({
 
         {matchup && (
           <p className="mt-4 text-base font-bold leading-relaxed">
-            순위는 {nextWeekDay(matchup.weekStart)}에 새로 나옵니다. 그때
-            상대의 첫마디와 부를 수 있는 AI도 바뀝니다.
+            {nextRankText(matchup.weekStart, isOld)} 그때 상대의 첫마디와 부를
+            수 있는 AI도 바뀝니다.
           </p>
         )}
       </Section>

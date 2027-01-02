@@ -47,7 +47,7 @@ export default function AllyBar({
     <div
       role="group"
       aria-label={`AI 지원군. ${calls}곳 가운데 ${used.length}곳을 불렀습니다.`}
-      className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none]"
+      className="-mx-3 -mt-1 flex items-center gap-1.5 overflow-x-auto px-3 py-1 [scrollbar-width:none]"
     >
       <p
         aria-hidden="true"

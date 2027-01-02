@@ -20,6 +20,9 @@ export const TIMEOUT_AFTER_MS = 60_000;
 export const TIMEOUT_MESSAGE =
   "서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.";
 
+/* 랭킹, 도감, 결과, 내 기록은 이만큼만 기다리고 같은 글을 내놓는다. (api.ts) */
+export const READ_TIMEOUT_AFTER_MS = 20_000;
+
 /* 첫 화면에서 말을 걸고 게임 화면이 열리기를 기다릴 때 (FirstLine)
    쓴 말은 주소(?say=)에도 실려 가므로, 화면을 통째로 다시 받아도 입력창에 남는다. */
 export const OPENING_NOTICE = "게임 화면을 여는 중입니다";
@@ -44,12 +47,23 @@ export const CROWDED_MESSAGE =
 export const OFFLINE_START_NOTICE =
   "인터넷에 연결되어 있지 않습니다. 연결한 뒤 다시 눌러 주세요. 쓴 말은 지워지지 않습니다.";
 
+/* 0 으로 보이면 기록이 지워진 줄 안다. (스테이지 선택, 도감) */
+export const NO_RECORD_NOTICE = "내 기록을 불러오지 못했습니다.";
+
 /* ---------- 비었을 때 ---------- */
 
 /* GenRank.com 에서 이번 주 데이터를 받지 못한 대결 (PlayScreen) */
 export const NO_RANK_NOTICE =
   "이번 주 GenRank 순위를 받지 못했습니다. AI 지원군 없이 말로만 설득합니다.";
 
-/* 여섯 대결 모두 받지 못했을 때 첫 화면에 (app/page.tsx) */
+/* 그렇게 시작해서 끝난 판의 결과 화면 (ResultHero) */
+export const NO_RANK_GAME_NOTICE =
+  "GenRank 순위를 받지 못해 말로만 겨룬 판입니다.";
+
+/* 순위판에 "?위"를 놓은 자리 옆에 (첫 화면, 스테이지 선택) */
 export const NO_WEEK_NOTICE =
   "이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다.";
+
+/* 새 순위가 나올 때가 지났는데 받지 못해 지난 순위를 보여 줄 때 (같은 두 화면) */
+export const OLD_WEEK_NOTICE =
+  "이번 주 순위를 아직 받지 못해 지난번에 받은 순위를 보여 드립니다. 받는 대로 새 순위로 바뀝니다.";

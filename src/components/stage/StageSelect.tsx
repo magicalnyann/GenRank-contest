@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ChevronLeft,
-  ChevronRight,
   Lock,
   MessageCircle,
   Star,
 } from "lucide-react";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
+import RecordError from "@/components/common/RecordError";
 import RankPlates from "@/components/duel/RankPlates";
 import { RankSource } from "@/components/duel/SourceLine";
 import SpeechBubble from "@/components/duel/SpeechBubble";
@@ -23,6 +28,7 @@ import {
   formatRate,
   MIN_PLAYS_FOR_RATE,
 } from "@/lib/game/labels";
+import { NO_WEEK_NOTICE } from "@/lib/notices";
 
 import { SecretCodeDialog, UnlockedDialog } from "./SecretDialogs";
 import StageCard from "./StageCard";
@@ -32,7 +38,7 @@ import type { ProgressResponse, StatsResponse } from "@/lib/server/contracts";
 import type { StageId } from "@/types/game";
 
 /* ========================================
-   최애뺏기! - 상대 고르기
+   최애뺏기! - 스테이지 선택
 
    카드를 넘기면 그 상대의 이번 주 순위와 조건이 바로 아래에 나온다.
 ======================================== */
@@ -66,7 +72,12 @@ export default function StageSelect({
      내 진행 기록과 전체 이용자의 성공률
   ======================================== */
 
-  const { data: progress } = useApi<ProgressResponse>("/api/progress");
+  const {
+    data: progress,
+    error: progressError,
+    reload: reloadProgress,
+  } = useApi<ProgressResponse>("/api/progress");
+
   const { data: stats } = useApi<StatsResponse>("/api/stats");
 
   /* ========================================
@@ -178,12 +189,17 @@ export default function StageSelect({
 
   const mine = progress?.stages.find((item) => item.stageId === stage.id);
   const everyone = stats?.stages.find((item) => item.stageId === stage.id);
-  const clearedCount = progress?.clearedStageIds.length ?? 0;
+
+  /* 내 기록을 받기 전이거나 받지 못했으면 null. 0 이라고 적으면 지워진 줄 안다. */
+  const clearedCount = progress?.clearedStageIds.length ?? null;
+
+  const recordError = progressError && (
+    <RecordError error={progressError} onRetry={reloadProgress} />
+  );
 
   const arrow = (direction: "prev" | "next") => {
     const isPrev = direction === "prev";
     const isEnd = isPrev ? index === 0 : index === stages.length - 1;
-    const Icon = isPrev ? ChevronLeft : ChevronRight;
 
     return (
       <button
@@ -194,14 +210,36 @@ export default function StageSelect({
         data-sound="off"
         onClick={() => move(index + (isPrev ? -1 : 1))}
         className={`
+          pixel-stage-arrow
           flex h-16 w-11 shrink-0 select-none
           items-center justify-center
-          rounded-xl border-4 border-game-black
-          shadow-[0_4px_0_#100b19]
-          ${isEnd ? "cursor-default bg-[#D9D2A6] text-game-black/40" : "game-button bg-game-mint text-game-black"}
+          ${isEnd ? "is-end" : ""}
         `}
       >
-        <Icon aria-hidden="true" size={34} strokeWidth={4} />
+        <svg
+          aria-hidden="true"
+          width="40"
+          height="48"
+          viewBox="0 0 12 14"
+          shapeRendering="crispEdges"
+          className={isPrev ? "-scale-x-100" : ""}
+        >
+          <path
+            fill="#100B19"
+            d="M1 0 H4 V1 H5 V2 H6 V3 H7 V4 H8 V5 H9 V6 H10 V8 H9 V9 H8 V10 H7 V11 H6 V12 H5 V13 H4 V14 H1 Z"
+          />
+
+          <path
+            className="pixel-arrow-face"
+            d="M2 1 H3 V2 H4 V3 H5 V4 H6 V5 H7 V6 H8 V7 H9 V7 H8 V8 H7 V9 H6 V10 H5 V11 H4 V12 H3 V13 H2 Z"
+          />
+
+          <path
+            fill="#FFFFFF"
+            opacity="0.75"
+            d="M2 1 H3 V2 H4 V3 H3 V4 H2 Z"
+          />
+        </svg>
       </button>
     );
   };
@@ -210,31 +248,36 @@ export default function StageSelect({
     <section
       aria-labelledby="select-title"
       onClickCapture={handleSecretClick}
-      className="mx-auto max-w-5xl px-3 pb-7 pt-4 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:py-10"
+      className="mx-auto max-w-5xl px-3 pb-7 pt-4 short:pt-2.5 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:py-10"
     >
       <div>
-        <div className="flex items-end justify-between gap-3 px-1">
-          <h1
-            id="select-title"
-            className="text-[26px] font-black leading-none lg:text-4xl"
-          >
-            상대 고르기
+        <div className="flex items-center justify-between gap-2 px-1 font-arcade text-[12px] leading-tight tracking-[-1px] text-[#2D1B4E] sm:text-[18px]">
+          <h1 id="select-title">
+            <span aria-hidden="true">CHOOSE YOUR TARGET</span>
+            <span className="sr-only">스테이지 선택</span>
           </h1>
 
-          <p className="text-[15px] font-black leading-none tabular-nums">
-            이긴 상대 {clearedCount}/{totalStages}
+          <p className="shrink-0 rounded-full bg-white px-2 py-1.5 leading-none sm:text-[12px]">
+            <span className="max-[350px]:sr-only">CLEAR </span>
+            {clearedCount ?? "?"}/{totalStages}
           </p>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-2 flex items-center justify-between gap-2 short:mt-1.5">
           {arrow("prev")}
 
           <div
-            className="min-w-0 flex-1 touch-pan-y"
+            /* 카드와 시작 버튼이 한 화면에 들어오게 높이에 맞춰 줄인다.
+               --rest 는 카드 말고 위쪽 막대부터 시작 버튼까지가 쓰는 높이다.
+               350px 보다 좁으면 상대의 말이 두 줄이 된다. */
+            className="
+              min-w-0 flex-1 touch-pan-y
+              [--rest:385px] max-[350px]:[--rest:431px]
+              short:[--rest:337px] short:max-[350px]:[--rest:383px]
+            "
             style={{
-              /* 카드와 시작 버튼이 한 화면에 들어오게 높이에 맞춰 줄인다.
-                 카드 말고 위쪽 막대, 제목, 점, 말풍선(두 줄), 시작 버튼이 356px 쯤을 쓴다. */
-              maxWidth: "clamp(150px, calc((100dvh - 370px) * 0.75), 320px)",
+              maxWidth:
+                "clamp(120px, calc((100dvh - var(--rest)) * 0.75), 320px)",
             }}
             onTouchStart={(event) => {
               const touch = event.touches[0]!;
@@ -273,7 +316,7 @@ export default function StageSelect({
           {arrow("next")}
         </div>
 
-        <div className="mt-3 flex justify-center">
+        <div className="mt-1 flex justify-center short:mt-0">
           {stages.map((item, position) => (
             <button
               key={item.id}
@@ -309,7 +352,7 @@ export default function StageSelect({
 
       {/* 고른 상대의 조건 */}
 
-      <div className="mt-2 lg:mt-0">
+      <div className="mt-2 short:mt-1 lg:mt-0">
         {isLocked ? (
           <div className="rounded-2xl border-4 border-game-black bg-white px-4 py-5 text-game-black">
             <p className="flex items-center gap-2 text-xl font-black">
@@ -318,30 +361,54 @@ export default function StageSelect({
             </p>
 
             <p className="mt-2 text-[15px] font-bold leading-relaxed">
-              앞의 여섯 명을 모두 이기면 열립니다. 지금까지 {clearedCount}명을
-              이겼습니다.
+              앞의 여섯 명을 모두 이기면 열립니다.
+              {clearedCount !== null &&
+                ` 지금까지 ${clearedCount}명을 이겼습니다.`}
             </p>
+
+            {recordError && (
+              <div className="mt-4 border-t-[3px] border-game-black pt-4">
+                {recordError}
+              </div>
+            )}
           </div>
         ) : (
           <>
-            <SpeechBubble speaker="opponent" name={name} tail="up" tailAt="left-1/2">
-              <p className="text-base font-bold leading-relaxed">
-                {stage.quote}
-              </p>
-            </SpeechBubble>
+            <div
+              style={
+                { "--dialogue-color": stage.themeColor } as CSSProperties
+              }
+            >
+              <SpeechBubble
+                speaker="opponent"
+                name={name}
+                className="stage-rpg-dialogue"
+              >
+                <p className="text-base font-bold leading-relaxed">
+                  {stage.quote}
+                </p>
+              </SpeechBubble>
+            </div>
 
             {/* 시작 버튼은 상대의 말 바로 아래에 둔다. 순위 칸 아래에 두면
                 작은 휴대폰에서 첫 화면 밖으로 밀려난다. */}
             <Link
               href={`/play/${stage.id}`}
-              className={`${buttonStyle("pink", "large")} mt-3 w-full`}
+              className={`${buttonStyle("pink", "large")} stage-talk-button mt-3 w-full short:min-h-12`}
             >
               {name}에게 말 걸기
             </Link>
 
-            {preview && (
+            {recordError && (
+              <div className="mt-4 rounded-2xl border-4 border-game-black bg-white px-4 py-3">
+                {recordError}
+              </div>
+            )}
+
+            {/* 히든 스테이지의 순위는 대결을 시작해야 알 수 있다. */}
+            {!stage.isHidden && (
               <div className="mt-4">
-                <RankPlates matchup={preview} />
+                <RankPlates stage={stage} matchup={preview ?? null} />
               </div>
             )}
 
@@ -352,6 +419,7 @@ export default function StageSelect({
               </span>
 
               <span
+                role="img"
                 aria-label={`난이도 5단계 가운데 ${stage.difficulty}`}
                 className="flex"
               >
@@ -371,12 +439,17 @@ export default function StageSelect({
               </span>
 
               <span>
-                역린 {mine?.discoveredTaboos ?? 0}/
-                {mine?.totalTaboos ?? stage.tabooCount}
+                역린{" "}
+                {progress
+                  ? `${mine?.discoveredTaboos ?? 0}/${mine?.totalTaboos ?? stage.tabooCount}`
+                  : `${stage.tabooCount}가지`}
               </span>
 
               <span>
-                엔딩 {mine?.unlockedEndings ?? 0}/{stage.endingCount}
+                엔딩{" "}
+                {progress
+                  ? `${mine?.unlockedEndings ?? 0}/${stage.endingCount}`
+                  : `${stage.endingCount}가지`}
               </span>
             </p>
 
@@ -402,7 +475,15 @@ export default function StageSelect({
                 )}
             </div>
 
-            {preview && <RankSource matchup={preview} className="mt-2 px-1" />}
+            {preview ? (
+              <RankSource matchup={preview} className="mt-2 px-1" />
+            ) : (
+              !stage.isHidden && (
+                <p className="mt-2 px-1 text-[13px] font-bold leading-snug">
+                  {NO_WEEK_NOTICE}
+                </p>
+              )
+            )}
           </>
         )}
       </div>

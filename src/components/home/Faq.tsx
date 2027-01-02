@@ -3,8 +3,9 @@ import { ChevronDown } from "lucide-react";
 import JsonLd from "@/components/common/JsonLd";
 import {
   CROWDED_MESSAGE,
-  NO_RANK_NOTICE,
+  NO_WEEK_NOTICE,
   OFFLINE_MESSAGE,
+  OLD_WEEK_NOTICE,
   SLOW_AFTER_MS,
   SLOW_NOTICE,
   TIMEOUT_AFTER_MS,
@@ -54,8 +55,8 @@ export function faqItems({
       answer: `“${OFFLINE_MESSAGE}”, “${CROWDED_MESSAGE}”처럼 까닭과 할 일을 화면 위에 알립니다. 하던 판은 60분 동안 남아 있어 다시 열면 이어지고, 5분이 남으면 미리 알려 줍니다.`,
     },
     {
-      question: "이번 주 순위를 받지 못한 날에는요?",
-      answer: `“${NO_RANK_NOTICE}”라고 알리고 대결은 그대로 할 수 있습니다. 권할 브랜드를 꺼낸 AI가 한 곳도 없는 주에도 그렇게 알립니다.`,
+      question: "GenRank.com에서 순위를 받지 못하면요?",
+      answer: `새 순위를 받지 못하면 “${OLD_WEEK_NOTICE}”라고 알리고, 어느 주의 값인지 함께 적습니다. 받아 둔 순위가 하나도 없으면 순위 자리에 “?위”를 놓고 “${NO_WEEK_NOTICE}”라고 알립니다. 그때는 AI 지원군 없이 말로만 겨룹니다.`,
     },
   ];
 }

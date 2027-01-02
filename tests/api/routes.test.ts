@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as chatRoute } from "@/app/api/chat/route";
@@ -21,6 +21,7 @@ import { GET as statsRoute } from "@/app/api/stats/route";
 import { GENRANK_STAGE_IDS, GENRANK_STAGE_SOURCES } from "@/lib/genrank/stages";
 import { ALL_TABOOS, isQuizTaboo } from "@/lib/server/characters";
 import { getGameRepository } from "@/lib/server/repository";
+import { SITE_URL } from "@/lib/site";
 
 import {
   historyBody,
@@ -32,8 +33,16 @@ import {
 } from "../helpers/genrank";
 import { pointsOf } from "../helpers/stage";
 
-/* 페이지를 다시 만드는 함수는 Next.js 서버 안에서만 동작한다. */
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+/* 화면을 다시 만드는 함수는 Next.js 서버 안에서만 동작한다.
+   응답을 보낸 뒤로 미룬 일은 모아 두고 테스트가 끝나기를 기다린다. */
+const { afterTasks } = vi.hoisted(() => ({
+  afterTasks: [] as Array<Promise<unknown>>,
+}));
+
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<unknown>) => void afterTasks.push(task()),
+}));
 
 /* ========================================
    API 라우트
@@ -1240,6 +1249,10 @@ describe("GenRank 데이터", () => {
   const genrank = {
     latestWeek: WEEK,
     requests: [] as string[],
+
+    /* 정기 갱신이 열어 본 우리 사이트의 화면 */
+    opened: [] as string[],
+
     authorizations: new Set<string | null>(),
     status: 200,
   };
@@ -1320,6 +1333,13 @@ describe("GenRank 데이터", () => {
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
 
+      /* 정기 갱신이 우리 사이트의 화면을 미리 열어 본다. */
+      if (url.origin === SITE_URL) {
+        genrank.opened.push(url.pathname);
+
+        return new Response("");
+      }
+
       if (url.origin !== "https://www.genrank.com") {
         throw new Error(`테스트에서 외부로 나가는 요청: ${url.origin}`);
       }
@@ -1357,7 +1377,9 @@ describe("GenRank 데이터", () => {
 
   beforeEach(() => {
     genrank.requests.length = 0;
+    genrank.opened.length = 0;
     genrank.status = 200;
+    vi.mocked(revalidateTag).mockClear();
 
     vi.stubEnv("GENRANK_API_KEY", "");
     vi.stubEnv("CRON_SECRET", "test-cron-secret");
@@ -1435,7 +1457,6 @@ describe("GenRank 데이터", () => {
 
   it("GenRank 가 응답하지 않으면 정기 갱신은 오류를 보고하고 보관한 것을 지우지 않는다", async () => {
     vi.stubEnv("GENRANK_API_KEY", API_KEY);
-    vi.mocked(revalidatePath).mockClear();
 
     genrank.status = 503;
 
@@ -1451,7 +1472,7 @@ describe("GenRank 데이터", () => {
       error: expect.stringContaining("503 UNAVAILABLE"),
     });
     expect(JSON.stringify(result)).not.toContain(API_KEY);
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 
   it("정기 갱신이 전 스테이지를 받아 오고, 그 뒤로는 보관한 값을 준다", async () => {
@@ -1474,8 +1495,26 @@ describe("GenRank 데이터", () => {
       quota: { minuteRemaining: 25, dayRemaining: 900, monthRemaining: 9000 },
     });
 
-    /* 순위가 들어가는 모든 페이지를 새 데이터로 다시 만들게 한다. */
-    expect(vi.mocked(revalidatePath).mock.calls).toEqual([["/", "layout"]]);
+    /* 미리 만든 화면은 지우지 않고 낡은 것으로만 표시한 뒤,
+       사이트맵의 화면을 한 번씩 열어 새 데이터로 다시 만들게 한다. */
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["db", "max"]]);
+
+    await Promise.all(afterTasks);
+
+    expect(genrank.opened).toEqual(
+      expect.arrayContaining([
+        "/",
+        "/stages",
+        "/stages/1",
+        "/play/6",
+        "/brands/shin-ramyun",
+        "/ranking",
+
+        /* 사이트맵에 없는 히든 스테이지 */
+        "/play/7",
+      ])
+    );
+    expect(new Set(genrank.opened).size).toBe(genrank.opened.length);
 
     /* 요청 8번: 새 주간 확인, 질문 묶음, 카테고리 순위표 여섯 장 */
     expect(genrank.requests).toHaveLength(8);
@@ -1490,6 +1529,7 @@ describe("GenRank 데이터", () => {
     expect(genrank.requests.join(" ")).not.toContain(API_KEY);
 
     genrank.requests.length = 0;
+    genrank.opened.length = 0;
 
     const stage = await stageGenRank(5);
 
@@ -1542,8 +1582,9 @@ describe("GenRank 데이터", () => {
     ).toEqual(Array(7).fill("current"));
     expect(genrank.requests).toEqual(["/runs?language=ko&scope=national&weeks=4"]);
 
-    /* 바뀐 것이 없으면 페이지를 다시 만들지 않는다. */
-    expect(revalidatePath).toHaveBeenCalledTimes(1);
+    /* 바뀐 것이 없으면 화면을 그대로 둔다. */
+    expect(revalidateTag).toHaveBeenCalledTimes(1);
+    expect(genrank.opened).toEqual([]);
   });
 
   it("키를 지워도 보관한 데이터는 계속 보여 준다", async () => {

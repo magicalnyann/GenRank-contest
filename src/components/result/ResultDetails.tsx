@@ -452,7 +452,7 @@ export function MoreLinks({ result, stage }: Props) {
           [string, string]
         >)
       : []),
-    ["/stages", "다른 상대 고르기"],
+    ["/stages", "다른 스테이지 선택"],
   ];
 
   return (

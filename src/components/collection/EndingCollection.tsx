@@ -133,7 +133,7 @@ export default function EndingCollection({
       <div className="mt-8 grid gap-8">
         {groupByStage(items, (item) => item.unlocked).map((group) => (
           <section key={group.stageId}>
-            <GroupTitle group={group} />
+            <GroupTitle group={group} isKnown={data !== null} />
 
             <ul className="mt-2 grid grid-cols-2 gap-2 min-[440px]:grid-cols-4">
               {group.items.map((item) => (
@@ -167,6 +167,7 @@ export default function EndingCollection({
               items: playerItems,
               foundCount: playerItems.filter((item) => item.unlocked).length,
             }}
+            isKnown={data !== null}
           />
 
           <ul className="mt-2 grid grid-cols-3 gap-2 md:grid-cols-6">

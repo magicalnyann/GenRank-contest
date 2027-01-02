@@ -13,7 +13,9 @@
    3. 게임 화면이 작은 휴대폰에서도 스크롤 없이 한 화면에 들어오는지 본다.
    4. 바탕색과 글자색 다섯 짝의 대비를 색 값으로 계산한다. (WCAG 2.x 의 식)
       화면에서 읽은 값이 아니라 아래 PAIRS 에 적은 색으로 셈한 값이다.
-   5. 390×844 로 화면을 찍는다.
+   5. 폭 390px 에서 접근성 검사 도구 axe-core 를 돌려 위반을 센다.
+      (글자와 바탕의 대비, 버튼과 그림의 이름, 제목의 차례 등)
+   6. 390×844 로 화면을 찍는다.
 
    결과는 docs/phone-report.md, docs/phone-report.json 에 쓰고,
    assets/readme/phone-*.jpg 네 장을 다시 찍어 덮어쓴다.
@@ -23,6 +25,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import axe from "axe-core";
 import { chromium } from "playwright-core";
 
 const BASE = (process.argv[2] ?? "http://localhost:3000").replace(/\/$/, "");
@@ -38,7 +41,7 @@ const PHONE = { width: 390, height: 844 };
 
 const PAGES = [
   ["/", "첫 화면"],
-  ["/stages", "상대 고르기"],
+  ["/stages", "스테이지 선택"],
   ["/stages/1", "대결 소개"],
   ["/play/1", "게임 화면"],
   ["/ranking", "랭킹"],
@@ -59,8 +62,9 @@ const PLAY_SIZES = [
 
 /* 첫 화면에서 자리를 적을 것. 셋째 칸은 글자 크기를 읽을 곳(없으면 그 요소). */
 const LANDMARKS = [
-  ["h1 span", "무슨 게임인지 한 줄"],
-  ["h1 + p", "누가 언제 여는지"],
+  ["h1 span", "맨 위의 물음"],
+  ["h1 + p", "무슨 게임인지 한 줄"],
+  ["h1 + p + p", "누가 언제 여는지"],
   ["#try-title", "바로 해 보는 한 판의 제목"],
   ['#try-title ~ div a[href*="genrank.com"]', "두 브랜드의 이번 주 순위 (GenRank.com 링크)"],
   ['form button[name="say"]', "눌러서 바로 거는 첫마디"],
@@ -144,7 +148,7 @@ function measure() {
   }
 
   const nameOf = (element) =>
-    (element.getAttribute("aria-label") ?? element.textContent ?? "")
+    (element.getAttribute("aria-label") ?? element.innerText ?? "")
       .trim()
       .replace(/\s+/g, " ")
       .slice(0, 24);
@@ -233,12 +237,33 @@ function landmark([selector, textSelector]) {
   };
 }
 
-/* 게임 화면: 세로로 넘치는 만큼과 입력창의 아래 끝 */
+/* 접근성 검사. 어긴 규칙과 그런 곳의 수를 돌려준다. */
+async function findViolations(page) {
+  await page.evaluate(axe.source);
+
+  return page.evaluate(async () => {
+    const { violations } = await window.axe.run(document, {
+      resultTypes: ["violations"],
+    });
+
+    return violations.map((item) => ({
+      rule: item.id,
+      places: item.nodes.length,
+    }));
+  });
+}
+
+/* 게임 화면: 세로로 넘치는 만큼과 입력창의 아래 끝.
+   낮은 화면에서는 문서가 아니라 main 의 안쪽이 위아래로 움직이므로 함께 본다. */
 function playFit() {
   const input = document.querySelector("form input");
+  const areas = document.querySelectorAll("main, main > div");
 
   return {
-    overflow: document.documentElement.scrollHeight - window.innerHeight,
+    overflow: Math.max(
+      document.documentElement.scrollHeight - window.innerHeight,
+      ...Array.from(areas, (area) => area.scrollHeight - area.clientHeight)
+    ),
     inputBottom: input ? Math.round(input.getBoundingClientRect().bottom) : null,
     inputHeight: input ? Math.round(input.getBoundingClientRect().height) : null,
   };
@@ -287,17 +312,24 @@ const rows = [];
 for (const [path, name] of PAGES) {
   const row = { path, name, widths: {} };
 
-  for (const width of WIDTHS) {
-    const { context, page } = await open(width, PHONE.height, path);
+  await Promise.all(
+    WIDTHS.map(async (width) => {
+      const { context, page } = await open(width, PHONE.height, path);
 
-    row.widths[width] = await page.evaluate(measure);
-    await context.close();
-  }
+      row.widths[width] = await page.evaluate(measure);
+
+      if (width === PHONE.width) row.violations = await findViolations(page);
+
+      await context.close();
+    })
+  );
 
   rows.push(row);
   console.log(
     name.padEnd(8),
-    WIDTHS.map((width) => `${width}px 넘침 ${row.widths[width].overflow}`).join(" · ")
+    WIDTHS.map((width) => `${width}px 넘침 ${row.widths[width].overflow}`).join(" · "),
+    `· 접근성 위반 ${row.violations.length}`,
+    row.violations.map((item) => `${item.rule} ${item.places}곳`).join(", ")
   );
 }
 
@@ -363,14 +395,16 @@ await play.page.screenshot({
 await play.context.close();
 
 /* 게임 화면이 한 화면에 들어오는지 */
-const fits = [];
+const fits = await Promise.all(
+  PLAY_SIZES.map(async ([width, height]) => {
+    const opened = await open(width, height, "/play/1");
+    const fit = await opened.page.evaluate(playFit);
 
-for (const [width, height] of PLAY_SIZES) {
-  const opened = await open(width, height, "/play/1");
+    await opened.context.close();
 
-  fits.push({ width, height, ...(await opened.page.evaluate(playFit)) });
-  await opened.context.close();
-}
+    return { width, height, ...fit };
+  })
+);
 
 await browser.close();
 
@@ -388,6 +422,7 @@ const summary = {
   smallestText: Math.min(...all.map((item) => item.smallestText)),
   smallestTarget: Math.min(...all.map((item) => item.smallestTarget)),
   lowestContrast: Math.min(...PAIRS.map(([, text, bg]) => contrast(text, bg))),
+  violations: rows.reduce((sum, row) => sum + row.violations.length, 0),
   playFits: fits.every(
     (item) =>
       item.overflow <= 0 &&
@@ -411,6 +446,7 @@ const lines = [
   `- 가장 작은 글자: ${summary.smallestText}px`,
   `- 가장 작은 누르는 칸의 높이: ${summary.smallestTarget}px (접힌 곳을 모두 펼친 상태. 줄글 안에 섞인 글자 링크는 빼고)`,
   `- 바탕색과 글자색 ${PAIRS.length}짝의 대비 가운데 가장 낮은 값: ${summary.lowestContrast.toFixed(1)}:1 (화면에서 읽지 않고 색 값으로 계산)`,
+  `- 접근성 검사 도구 [axe-core](https://github.com/dequelabs/axe-core) ${axe.version}로 찾은 위반: ${summary.violations}건 (화면 ${summary.pages}개, 폭 ${PHONE.width}px)`,
   "",
   `## 첫 화면, ${PHONE.width}×${PHONE.height}`,
   "",
@@ -436,15 +472,15 @@ const lines = [
   "",
   "## 화면마다",
   "",
-  `| 화면 | 주소 | ${WIDTHS.map((width) => `${width}px 넘침`).join(" | ")} | 가장 작은 글자 | 가장 작은 누르는 칸 |`,
-  `|---|---|${WIDTHS.map(() => "---").join("|")}|---|---|`,
+  `| 화면 | 주소 | ${WIDTHS.map((width) => `${width}px 넘침`).join(" | ")} | 가장 작은 글자 | 가장 작은 누르는 칸 | 접근성 위반 |`,
+  `|---|---|${WIDTHS.map(() => "---").join("|")}|---|---|---|`,
   ...rows.map((row) => {
     const items = Object.values(row.widths);
     const target = items.reduce((a, b) =>
       b.smallestTarget < a.smallestTarget ? b : a
     );
 
-    return `| ${row.name} | \`${row.path}\` | ${WIDTHS.map((width) => `${row.widths[width].overflow}px`).join(" | ")} | ${Math.min(...items.map((item) => item.smallestText))}px | ${target.smallestTarget}px (${target.smallestTargetText}) |`;
+    return `| ${row.name} | \`${row.path}\` | ${WIDTHS.map((width) => `${row.widths[width].overflow}px`).join(" | ")} | ${Math.min(...items.map((item) => item.smallestText))}px | ${target.smallestTarget}px (${target.smallestTargetText}) | ${row.violations.map((item) => `${item.rule} ${item.places}곳`).join(", ") || "0건"} |`;
   }),
   "",
   "## 바탕색과 글자색의 대비",

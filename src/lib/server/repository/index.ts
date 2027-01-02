@@ -4,6 +4,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 import { getSupabaseConfig, isMemoryStoreAllowed } from "../config";
 import { GameError } from "../errors";
+import { PAGE_DATA_TAG } from "../pageData";
 import { MemoryGameRepository } from "./memory";
 import { SupabaseGameRepository } from "./supabase";
 
@@ -35,12 +36,16 @@ function configError(reason: string): GameError {
   });
 }
 
+/* 이 응답으로 만든 화면을 나중에 한꺼번에 낡은 것으로 표시할 수 있게 한다. */
+const taggedFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, next: { tags: [PAGE_DATA_TAG] } });
+
 function createRepository(): GameRepository {
   const config = getSupabaseConfig();
 
   if (config.status === "ready") {
     return new SupabaseGameRepository(
-      createServerSupabase(config.url, config.secretKey)
+      createServerSupabase(config.url, config.secretKey, { fetch: taggedFetch })
     );
   }
 

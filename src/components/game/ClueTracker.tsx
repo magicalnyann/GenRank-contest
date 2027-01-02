@@ -151,10 +151,11 @@ export function ClueToast({
           exit={{ opacity: 0, y: -12 }}
           transition={{ type: "spring", stiffness: 380, damping: 24 }}
           className="
-            absolute inset-x-5 top-[38%] z-50
+            absolute inset-x-5 top-[38%] z-50 mx-auto max-w-[500px]
+            min-[1024px]:top-[52%]
             rounded-2xl border-4 border-game-black
             bg-game-mint px-4 py-3 text-left
-            text-game-black
+            text-game-black [--focus-gap:0px]
             shadow-[0_6px_0_#100b19]
           "
         >

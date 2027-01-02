@@ -25,6 +25,26 @@ const pretendard = localFont({
   adjustFontFallback: false,
 });
 
+/* 메뉴와 제목에 쓰는 도트 글꼴. 쓰는 화면에서만 받는다.
+   한글은 본문 글꼴과 같은 글자만 담았다. (SIL Open Font License, fonts/LICENSE-*.txt) */
+const galmuri = localFont({
+  src: "./fonts/Galmuri11-Bold.subset.woff2",
+  weight: "700",
+  variable: "--font-galmuri",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+});
+
+const pressStart = localFont({
+  src: "./fonts/PressStart2P-Regular.woff2",
+  weight: "400",
+  variable: "--font-press-start",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
 
@@ -57,7 +77,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#100d1a",
 
-  /* 노치 옆까지 배경을 채운다. 여백은 .game-safe-area 가 맡는다. */
+  /* 노치 옆까지 배경을 채운다. 옆 여백은 designTokens.ts 의 body 가 맡는다. */
   viewportFit: "cover",
 
   /* 키보드가 올라오면 화면 높이(dvh)를 줄여 입력창이 가려지지 않게 한다. */
@@ -66,7 +86,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
+    <html
+      lang="ko"
+      className={`${pretendard.variable} ${galmuri.variable} ${pressStart.variable} h-full antialiased`}
+    >
       <head>
         <DesignTokens />
       </head>

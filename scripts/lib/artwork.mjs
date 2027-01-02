@@ -11,7 +11,10 @@ import { ROOT } from "./env.mjs";
 ======================================== */
 
 const INK = "#100B19";
-const FONT = "NanumSquare, NanumGothic, sans-serif";
+
+/* 굵은 나눔스퀘어. 배포본마다 이름이 달라 둘 다 적고, 없으면 보통 굵기를 쓴다. */
+const FONT =
+  "NanumSquareOTFEB00, 'NanumSquare ExtraBold', NanumSquare, NanumGothic, sans-serif";
 
 const svg = (width, height, body, defs = "") =>
   Buffer.from(

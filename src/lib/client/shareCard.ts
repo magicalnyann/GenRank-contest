@@ -29,7 +29,7 @@ const YELLOW = "#FFDF00";
 const TAG_COLORS: Record<EndingType, { fill: string; text: string }> = {
   success: { fill: YELLOW, text: INK },
   failure: { fill: "#FFFFFF", text: INK },
-  special: { fill: "#E5146A", text: "#FFFFFF" },
+  special: { fill: "#D6115F", text: "#FFFFFF" },
   hidden: { fill: "#6422B8", text: "#FFFFFF" },
 };
 

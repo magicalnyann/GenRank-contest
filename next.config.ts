@@ -40,7 +40,7 @@ const SECURITY_HEADERS = [
 function readAssetVersion(): string {
   const hash = createHash("sha256");
 
-  for (const folder of ["public/audio", "public/images"]) {
+  for (const folder of ["public/audio", "public/images", "public/pc-scenes"]) {
     const files = readdirSync(folder, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => join(entry.parentPath, entry.name))
@@ -68,12 +68,20 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
 
+  /* 화면을 미리 만들다 DB 를 한 번 읽지 못했다고 배포가 멈추지 않게 다시 해 본다.
+     끝내 읽지 못하면 빈 화면을 올리는 대신 빌드를 실패로 끝낸다. (pageData.ts) */
+  experimental: {
+    staticGenerationRetryCount: 3,
+  },
+
   async headers() {
     /* public 폴더의 파일은 기본값이 "매번 다시 확인"이다.
        그림과 소리는 하루 동안 그대로 쓰고, 그 뒤 일주일은 쓰면서 새로 받는다.
        개발할 때는 파일을 바꾸면 바로 보이도록 기본값을 그대로 둔다. */
     const cacheControl = "public, max-age=86400, stale-while-revalidate=604800";
-    const cachedFolders = isDev ? [] : ["/images/:path*", "/audio/:path*"];
+    const cachedFolders = isDev
+      ? []
+      : ["/images/:path*", "/audio/:path*", "/pc-scenes/:path*"];
 
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

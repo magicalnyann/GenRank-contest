@@ -6,6 +6,8 @@ import {
   BROKEN_MESSAGE,
   CROWDED_MESSAGE,
   OFFLINE_MESSAGE,
+  READ_TIMEOUT_AFTER_MS,
+  TIMEOUT_MESSAGE,
 } from "@/lib/notices";
 
 /* ========================================
@@ -39,8 +41,20 @@ export async function fetchApi<T>(
     error?: { code?: string; message?: string };
   };
 
+  /* 화면이 닫히거나(signal) 너무 오래 걸리면 그만 기다린다. */
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, READ_TIMEOUT_AFTER_MS);
+
+  if (signal?.aborted) stop();
+
+  signal?.addEventListener("abort", stop);
+
   try {
-    const response = await fetch(path, { signal, cache: "no-store" });
+    const response = await fetch(path, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
 
     if (!response.headers.get("content-type")?.includes("application/json")) {
       throw new ApiError(
@@ -53,7 +67,12 @@ export async function fetchApi<T>(
   } catch (error) {
     if (signal?.aborted || error instanceof ApiError) throw error;
 
-    throw new ApiError("NETWORK", OFFLINE_MESSAGE);
+    throw controller.signal.aborted
+      ? new ApiError("TIMEOUT", TIMEOUT_MESSAGE)
+      : new ApiError("NETWORK", OFFLINE_MESSAGE);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
   }
 
   if (!body.success || body.data === undefined) {

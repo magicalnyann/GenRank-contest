@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, SendHorizontal, WifiOff } from "lucide-react";
 
@@ -22,6 +28,8 @@ import type { StageId } from "@/types/game";
    고르거나 적은 말을 들고 게임 화면으로 넘어가 곧바로 상대의 대답을 받는다.
    자바스크립트가 준비되기 전에 누르면 주소에 실어 보내고,
    게임 화면이 입력창에 채워 준다.
+   준비되기 전에 적기 시작한 말도 그대로 보낼 수 있도록, 적은 말은
+   상태로 옮겨 담지 않고 보낼 때 입력창에서 읽는다.
 
    게임 화면이 열리기를 기다리는 동안, 오래 걸릴 때, 인터넷이 끊겼을 때
    입력창 아래에 알린다. 알림 글은 처음부터 HTML 에 들어 있고 그때만 보인다.
@@ -37,7 +45,7 @@ export default function FirstLine({
   starters: readonly string[];
 }) {
   const router = useRouter();
-  const [text, setText] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   /* 게임 화면으로 넘어가는 중인지, 그게 오래 걸리는지, 인터넷이 끊겼는지 */
   const [isOpening, startOpening] = useTransition();
@@ -100,7 +108,7 @@ export default function FirstLine({
     go(
       submitter instanceof HTMLButtonElement && submitter.value
         ? submitter.value
-        : text.trim()
+        : (inputRef.current?.value.trim() ?? "")
     );
   };
 
@@ -127,16 +135,15 @@ export default function FirstLine({
 
       <div className="mt-2 flex items-center gap-2">
         <input
+          ref={inputRef}
           type="text"
           name="say"
-          value={text}
           maxLength={500}
           autoComplete="off"
           enterKeyHint="send"
           aria-label={`${npcName}에게 할 말`}
           placeholder={`${npcName}에게 할 말을 적어 보세요`}
           onFocus={() => void useGameStore.getState().ensureSession(stageId)}
-          onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;
 
@@ -144,7 +151,9 @@ export default function FirstLine({
 
             /* 한글을 조합하는 중의 엔터는 보내기가 아니다.
                그냥 두면 첫 번째 예시 버튼이 눌린다. */
-            if (!event.nativeEvent.isComposing && text.trim()) go(text.trim());
+            const written = event.currentTarget.value.trim();
+
+            if (!event.nativeEvent.isComposing && written) go(written);
           }}
           className="
             h-14 min-w-0 flex-1 rounded-xl

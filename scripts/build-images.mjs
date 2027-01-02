@@ -308,7 +308,7 @@ tasks.push(() =>
 );
 
 /* 링크 미리보기 그림. WebP 를 읽지 못하는 메신저가 있어 JPEG 로 만든다.
-   글자는 나눔스퀘어 글꼴이 설치된 컴퓨터에서 만들어야 같은 모양이 나온다. */
+   글자는 나눔스퀘어 ExtraBold 글꼴이 설치된 컴퓨터에서 만들어야 같은 모양이 나온다. */
 for (const card of [OG_DEFAULT, ...OG_CARDS]) {
   tasks.push(() =>
     build(

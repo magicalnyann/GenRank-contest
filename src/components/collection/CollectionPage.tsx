@@ -41,7 +41,10 @@ export default function CollectionPage({
         style={{ backgroundColor: color }}
       >
         <div className="mx-auto max-w-3xl px-4">
-          <h1 className="text-[32px] font-black leading-tight lg:text-5xl">
+          <h1
+            className="font-pixel text-[32px] font-bold leading-tight lg:text-5xl"
+            style={{ textShadow: "2px 2px 0 #FFFFFF" }}
+          >
             {title}
           </h1>
 
@@ -77,7 +80,7 @@ export default function CollectionPage({
           prefetch={false}
           className={`${buttonStyle("yellow", "large")} w-full`}
         >
-          상대 고르기
+          스테이지 선택
         </Link>
       </div>
 

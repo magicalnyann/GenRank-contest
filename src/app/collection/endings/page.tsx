@@ -37,9 +37,8 @@ export default function EndingCollectionPage() {
       color="#FF8AC4"
       intro={
         <p>
-          상대마다 성공, 실패, 특수, 히든 엔딩이 하나씩 있고, 기록을 모으면
-          주인공 엔딩도 열립니다. 모두 {initial.total}개이고, 진 판에서도 하나를
-          얻습니다.
+          실패해도 괜찮아요. 상대별 성공·실패·특수·히든 엔딩에 주인공
+          엔딩까지, 모두 {initial.total}개가 기다립니다!
         </p>
       }
     >

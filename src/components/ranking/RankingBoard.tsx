@@ -138,7 +138,7 @@ export default function RankingBoard({
       <div
         role="group"
         aria-label="랭킹 종류"
-        className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-3 [scrollbar-width:none]"
+        className="-mx-3 -mt-1.5 flex gap-2 overflow-x-auto px-3 pb-3 pt-1.5 [scrollbar-width:none]"
       >
         {TABS.map((id) => (
           <button
@@ -216,7 +216,7 @@ export default function RankingBoard({
         prefetch={false}
         className={`${buttonStyle("yellow", "large")} mt-6 w-full`}
       >
-        {challenge === "/stages" ? "상대 고르기" : `${opponent}에게 도전`}
+        {challenge === "/stages" ? "스테이지 선택" : `${opponent}에게 도전`}
       </Link>
     </div>
   );

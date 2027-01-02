@@ -14,6 +14,7 @@ import {
   stageLabel,
 } from "@/lib/game/labels";
 import { isWin, outcomeText, upsetText } from "@/lib/game/resultStory";
+import { NO_RANK_GAME_NOTICE } from "@/lib/notices";
 
 import type { GameResultResponse } from "@/lib/server/contracts";
 import type { Stage } from "@/types/game";
@@ -34,7 +35,7 @@ const HEADLINES: Record<EndingType, string> = {
 
 const DARK_BACKGROUNDS: Record<Exclude<EndingType, "success">, string> = {
   failure: "#232A47",
-  special: "#E5146A",
+  special: "#D6115F",
   hidden: "#6422B8",
 };
 
@@ -97,18 +98,22 @@ export default function ResultHero({
             {outcomeText(result, stage)}
           </p>
 
-          {matchup && (
+          {matchup ? (
             <>
               <p className="mt-2 text-base font-bold leading-relaxed">
                 {upsetText(isWin(endingType), matchup)}
               </p>
 
               <div className="mt-3">
-                <RankPlates matchup={matchup} />
+                <RankPlates stage={stage} matchup={matchup} />
               </div>
 
               <RankSource matchup={matchup} className="mt-2.5" />
             </>
+          ) : (
+            <p className="mt-2 text-base font-bold leading-relaxed">
+              {NO_RANK_GAME_NOTICE}
+            </p>
           )}
 
           {/* 엔딩 카드 */}

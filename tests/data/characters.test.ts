@@ -34,6 +34,23 @@ describe.each(bundles)("STAGE $stageId 캐릭터 데이터", (bundle) => {
     expect(stage.endingCount).toBe(Object.keys(strategy.endings).length);
   });
 
+  it("통하는 말과 통하지 않는 말이 섞이지 않았다", () => {
+    const { effectiveArguments, ineffectiveArguments } = strategy;
+
+    /* 통하는 말은 "…한다.", 통하지 않는 말은 이름꼴로 적는다.
+       말투가 다르면 반대쪽 목록에 잘못 붙여 넣은 것이다. */
+    expect(effectiveArguments.filter((text) => !text.endsWith("다."))).toEqual(
+      []
+    );
+    expect(ineffectiveArguments.filter((text) => text.endsWith("다."))).toEqual(
+      []
+    );
+
+    const all = [...effectiveArguments, ...ineffectiveArguments];
+
+    expect(new Set(all).size).toBe(all.length);
+  });
+
   it("게임을 시작할 수 있다", () => {
     const state = createGame(character);
 

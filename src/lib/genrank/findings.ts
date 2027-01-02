@@ -331,7 +331,7 @@ export function weekFindings(inputs: WeekFindingsInput[]): WeekFindings | null {
   const often = oftener(underdogs);
 
   return {
-    weekStart: first.matchup.weekStart,
+    weekStart: rows.map(({ matchup }) => matchup.weekStart).sort().at(-1)!,
 
     fromWeek: weeks.map((item) => item.fromWeek).sort()[0] ?? first.matchup.weekStart,
     toWeek:

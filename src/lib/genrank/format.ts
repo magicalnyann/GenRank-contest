@@ -31,6 +31,22 @@ export function nextWeekDay(weekStart: string): string {
   return `${next.getUTCMonth() + 1}월 ${next.getUTCDate()}일`;
 }
 
+/* 새 주간은 일요일 새벽에 나온다. 그날 낮이 되도록 받지 못했으면
+   지난 주의 순위를 보여 주고 있는 것이다. */
+const LATE_AFTER_MS = 7 * DAY_MS + DAY_MS / 2;
+
+export function isOldWeek(weekStart: string, now: number): boolean {
+  return now >= Date.parse(`${weekStart}T00:00:00+09:00`) + LATE_AFTER_MS;
+}
+
+/* 다음 순위가 언제 나오는지 알리는 한 문장.
+   나올 날이 지났는데 받지 못했으면 지나간 날짜를 적지 않는다. */
+export function nextRankText(weekStart: string, isOld: boolean): string {
+  return isOld
+    ? "받는 대로 새 순위로 바뀝니다."
+    : `다음 순위는 ${nextWeekDay(weekStart)}에 나옵니다.`;
+}
+
 export function rankLabel(rank: number | null): string {
   return rank === null ? "순위 밖" : `${rank}위`;
 }

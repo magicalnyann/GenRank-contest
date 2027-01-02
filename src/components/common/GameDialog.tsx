@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 /* ========================================
@@ -20,7 +20,9 @@ export default function GameDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  /* 화면에서 빠지기 전에 닫아야 브라우저가 키보드 위치를 팝업을 연 버튼으로 돌려준다.
+     useEffect 의 정리는 빠진 뒤에 돌아서 맨 처음으로 되돌아간다. */
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
 
     dialog?.showModal();
@@ -46,7 +48,7 @@ export default function GameDialog({
         w-[90%] max-w-[400px]
         overflow-y-auto overscroll-contain
         rounded-3xl border-4 border-white
-        bg-game-navy p-4 text-white
+        bg-game-navy p-4 text-white [--focus:var(--game-mint)]
         outline-4 outline-game-black
         backdrop:bg-black/75
       "

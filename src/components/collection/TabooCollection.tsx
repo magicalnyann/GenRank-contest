@@ -97,7 +97,7 @@ export default function TabooCollection({
 
       {groupByStage(items, (item) => item.discovered).map((group) => (
         <section key={group.stageId} className="mt-8">
-          <GroupTitle group={group} />
+          <GroupTitle group={group} isKnown={data !== null} />
 
           <ul className="mt-2 grid grid-cols-3 gap-2 md:grid-cols-6">
             {group.items.map((item) => (
@@ -121,10 +121,12 @@ export default function TabooCollection({
       ))}
 
       <SocialReport
-        counts={{
-          discovered: discoveredCount,
-          triggered: items.reduce((sum, item) => sum + item.triggerCount, 0),
-        }}
+        counts={
+          data && {
+            discovered: discoveredCount,
+            triggered: items.reduce((sum, item) => sum + item.triggerCount, 0),
+          }
+        }
       />
 
       {opened && <TabooDialog item={opened} onClose={() => setOpened(null)} />}

@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import CollectionPage from "@/components/collection/CollectionPage";
 import TabooCollection from "@/components/collection/TabooCollection";
 import { TabooLevelTag } from "@/components/common/Tags";
-import { countOf } from "@/lib/korean";
 import { ogImage } from "@/lib/ogImage";
 import { ALL_TABOOS } from "@/lib/server/characters";
 import { tabooCollectionOf } from "@/lib/server/collections";
@@ -45,15 +44,15 @@ function penaltyText({ eventType, penalty }: Taboo): string {
   switch (eventType) {
     case "specialEnding":
     case "gameOver":
-      return "그 자리에서 대화가 끝남";
+      return "즉시 대화 종료";
     case "quiz":
-      return "퀴즈로 맞서야 함";
+      return "돌발 퀴즈 디펜스";
     case "penalty": {
       const loss = `설득력 ${penalty.persuasionChange}`;
 
       return penalty.turnChange === 0
         ? loss
-        : `${loss}, 대화 ${countOf(-penalty.turnChange, "번")}을 잃음`;
+        : `${loss}, 대화 기회 ${penalty.turnChange}`;
     }
   }
 }
@@ -79,8 +78,9 @@ export default function TabooCollectionPage() {
       intro={
         <>
           <p>
-            상대마다 건드리면 안 되는 말이 있습니다. 대화하다 밟으면 벌을 받고
-            여기에 남습니다.
+            역린(逆鱗)은 용의 목에 거꾸로 난 비늘입니다. 누구에게나 건드리면
+            안 되는 말이 하나쯤 있습니다. 대화하다 밟으면 바로 벌을 받고
+            이곳에 기록됩니다.
           </p>
 
           <ul className="mt-3 space-y-1.5">

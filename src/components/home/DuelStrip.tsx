@@ -4,6 +4,7 @@ import { buttonStyle } from "@/components/common/buttonStyle";
 import CharacterHead from "@/components/duel/CharacterHead";
 import RankPlates from "@/components/duel/RankPlates";
 import { CHARACTER_NAMES, stageLabel } from "@/lib/game/labels";
+import { weekLabel } from "@/lib/genrank/format";
 import { withJosa } from "@/lib/korean";
 
 import type { Duel } from "@/lib/genrank/weekly";
@@ -16,10 +17,14 @@ import type { Duel } from "@/lib/genrank/weekly";
 
 export default function DuelStrip({
   duel: { stage, matchup },
+  week = null,
   side,
   eager = false,
 }: {
   duel: Duel;
+
+  /* 화면에 크게 적은 주간. 이 대결만 다른 주의 순위면 그 주를 적는다. */
+  week?: string | null;
 
   /* 얼굴이 있는 쪽 */
   side: "left" | "right";
@@ -34,7 +39,7 @@ export default function DuelStrip({
     <li
       className="
         overflow-hidden rounded-2xl border-4 border-game-black
-        bg-white text-game-black
+        bg-white text-game-black [--focus:var(--game-black)]
         lg:grid lg:grid-cols-2
       "
     >
@@ -65,19 +70,17 @@ export default function DuelStrip({
       </div>
 
       <div className="space-y-3 p-3 lg:self-center lg:p-5">
-        {matchup ? (
-          <>
-            <RankPlates matchup={matchup} />
+        <RankPlates stage={stage} matchup={matchup} />
 
-            <p className="text-[15px] font-bold leading-relaxed">
-              {matchup.fact.headline}
-            </p>
-          </>
-        ) : (
-          <p className="text-[15px] font-bold leading-relaxed">
-            “{stage.quote}”
+        {matchup && week && matchup.weekStart !== week && (
+          <p className="text-[13px] font-bold leading-snug">
+            이 대결은 {weekLabel(matchup.weekStart)}의 순위입니다.
           </p>
         )}
+
+        <p className="text-[15px] font-bold leading-relaxed">
+          {matchup ? matchup.fact.headline : `“${stage.quote}”`}
+        </p>
 
         <div className="flex items-center gap-4">
           <Link

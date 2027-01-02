@@ -225,7 +225,7 @@ export default function QuizModal({
           relative max-h-[88dvh] w-full max-w-[480px]
           overflow-y-auto overscroll-contain
           rounded-2xl border-4 border-game-black
-          bg-white p-4 text-game-black
+          bg-white p-4 text-game-black [--focus:var(--game-black)]
           shadow-[0_6px_0_#100b19]
         "
       >

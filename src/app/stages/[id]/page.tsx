@@ -147,7 +147,7 @@ export default async function StagePage({ params }: PageProps<"/stages/[id]">) {
           description: summary(duel),
           image: `stage0${stage.id}`,
           citation: matchup?.question?.url ?? matchup?.category.url ?? null,
-          trail: [{ name: "상대 고르기", path: "/stages" }],
+          trail: [{ name: "스테이지 선택", path: "/stages" }],
         })}
       />
 
@@ -163,14 +163,12 @@ export default async function StagePage({ params }: PageProps<"/stages/[id]">) {
           </>
         }
       >
-        {matchup ? (
-          <>
-            <div className="text-game-black">
-              <RankPlates matchup={matchup} />
-            </div>
+        <div className="mb-2.5 text-game-black">
+          <RankPlates stage={stage} matchup={matchup} />
+        </div>
 
-            <RankSource matchup={matchup} className="mt-2.5 text-white/85" />
-          </>
+        {matchup ? (
+          <RankSource matchup={matchup} className="text-white/85" />
         ) : (
           <NoData
             url={genRankCategoryUrl(GENRANK_STAGE_SOURCES[stage.id].categoryKey)}

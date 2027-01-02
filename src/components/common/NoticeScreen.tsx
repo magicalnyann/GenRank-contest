@@ -65,7 +65,7 @@ export default function NoticeScreen({
           </Link>
 
           <Link href="/stages" className={buttonStyle("white")}>
-            상대 고르기
+            스테이지 선택
           </Link>
         </div>
       </div>
