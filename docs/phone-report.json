@@ -1,5 +1,5 @@
 {
-  "measuredOn": "2027-01-01",
+  "measuredOn": "2027-01-02",
   "base": "http://localhost:3200",
   "summary": {
     "pages": 10,
@@ -13,28 +13,37 @@
     "smallestText": 12,
     "smallestTarget": 40,
     "lowestContrast": 5.063304181703112,
+    "violations": 0,
     "playFits": true
   },
   "landmarks": [
     {
-      "name": "무슨 게임인지 한 줄",
-      "top": 233,
+      "name": "맨 위의 물음",
+      "top": 215,
       "height": 55,
       "width": 358,
       "fontSize": 22,
       "fontWeight": 900
     },
     {
-      "name": "누가 언제 여는지",
-      "top": 296,
-      "height": 62,
+      "name": "무슨 게임인지 한 줄",
+      "top": 278,
+      "height": 41,
       "width": 390,
       "fontSize": 15,
+      "fontWeight": 900
+    },
+    {
+      "name": "누가 언제 여는지",
+      "top": 326,
+      "height": 39,
+      "width": 390,
+      "fontSize": 14,
       "fontWeight": 700
     },
     {
       "name": "바로 해 보는 한 판의 제목",
-      "top": 378,
+      "top": 384,
       "height": 41,
       "width": 358,
       "fontSize": 18,
@@ -42,7 +51,7 @@
     },
     {
       "name": "두 브랜드의 이번 주 순위 (GenRank.com 링크)",
-      "top": 419,
+      "top": 425,
       "height": 40,
       "width": 167,
       "fontSize": 13,
@@ -50,7 +59,7 @@
     },
     {
       "name": "눌러서 바로 거는 첫마디",
-      "top": 747,
+      "top": 753,
       "height": 42,
       "width": 334,
       "fontSize": 14,
@@ -58,7 +67,7 @@
     },
     {
       "name": "직접 쓰는 입력창",
-      "top": 845,
+      "top": 851,
       "height": 56,
       "width": 270,
       "fontSize": 16,
@@ -66,7 +75,7 @@
     },
     {
       "name": "보내기 단추",
-      "top": 845,
+      "top": 851,
       "height": 56,
       "width": 56,
       "fontSize": 20,
@@ -74,7 +83,7 @@
     },
     {
       "name": "이번 주 AI 답을 세어 본 것",
-      "top": 1030,
+      "top": 1036,
       "height": 65,
       "width": 358,
       "fontSize": 26,
@@ -82,7 +91,7 @@
     },
     {
       "name": "답 수 세 칸",
-      "top": 1196,
+      "top": 1202,
       "height": 96,
       "width": 358,
       "fontSize": 28,
@@ -90,7 +99,7 @@
     },
     {
       "name": "이번 주 여섯 대결",
-      "top": 2089,
+      "top": 2095,
       "height": 33,
       "width": 366,
       "fontSize": 26,
@@ -134,10 +143,10 @@
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 11307,
+          "height": 11415,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 83,
           "textLinks": 14,
           "textLinkSamples": [
@@ -159,10 +168,10 @@
         },
         "360": {
           "overflow": 0,
-          "height": 10516,
+          "height": 10563,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 83,
           "textLinks": 14,
           "textLinkSamples": [
@@ -184,10 +193,10 @@
         },
         "390": {
           "overflow": 0,
-          "height": 10036,
+          "height": 10115,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 83,
           "textLinks": 14,
           "textLinkSamples": [
@@ -209,10 +218,10 @@
         },
         "412": {
           "overflow": 0,
-          "height": 9702,
+          "height": 9781,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 83,
           "textLinks": 14,
           "textLinkSamples": [
@@ -232,18 +241,19 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/stages",
-      "name": "상대 고르기",
+      "name": "스테이지 선택",
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 2676,
+          "height": 2722,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 51,
           "textLinks": 6,
           "textLinkSamples": [
@@ -257,7 +267,7 @@
         },
         "360": {
           "overflow": 0,
-          "height": 2540,
+          "height": 2613,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -274,7 +284,7 @@
         },
         "390": {
           "overflow": 0,
-          "height": 2522,
+          "height": 2568,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -291,7 +301,7 @@
         },
         "412": {
           "overflow": 0,
-          "height": 2511,
+          "height": 2558,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -306,7 +316,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/stages/1",
@@ -317,7 +328,7 @@
           "height": 3795,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 39,
           "textLinks": 7,
           "textLinkSamples": [
@@ -384,7 +395,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/play/1",
@@ -395,7 +407,7 @@
           "height": 844,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "smallestTargetText": "내가 권할 것 진라면 25위 지난주 23위.",
           "targets": 13,
           "textLinks": 1,
           "textLinkSamples": [
@@ -407,7 +419,7 @@
           "height": 844,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "smallestTargetText": "내가 권할 것 진라면 25위 지난주 23위.",
           "targets": 13,
           "textLinks": 1,
           "textLinkSamples": [
@@ -419,7 +431,7 @@
           "height": 844,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "smallestTargetText": "내가 권할 것 진라면 25위 지난주 23위.",
           "targets": 13,
           "textLinks": 1,
           "textLinkSamples": [
@@ -431,14 +443,15 @@
           "height": 844,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "진라면 25위, 지난주 23위. GenRan",
+          "smallestTargetText": "내가 권할 것 진라면 25위 지난주 23위.",
           "targets": 13,
           "textLinks": 1,
           "textLinkSamples": [
             "GenRank.com"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/ranking",
@@ -446,10 +459,10 @@
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 11151,
+          "height": 11152,
           "smallestText": 13,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 40,
           "textLinks": 5,
           "textLinkSamples": [
@@ -462,7 +475,7 @@
         },
         "360": {
           "overflow": 0,
-          "height": 7779,
+          "height": 7648,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -478,7 +491,7 @@
         },
         "390": {
           "overflow": 0,
-          "height": 7541,
+          "height": 7494,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -494,7 +507,7 @@
         },
         "412": {
           "overflow": 0,
-          "height": 7501,
+          "height": 7454,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -508,7 +521,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/collection/endings",
@@ -519,7 +533,7 @@
           "height": 5493,
           "smallestText": 13,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 34,
           "textLinks": 5,
           "textLinkSamples": [
@@ -532,7 +546,7 @@
         },
         "360": {
           "overflow": 0,
-          "height": 5867,
+          "height": 5841,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -548,7 +562,7 @@
         },
         "390": {
           "overflow": 0,
-          "height": 6172,
+          "height": 6146,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -564,7 +578,7 @@
         },
         "412": {
           "overflow": 0,
-          "height": 6385,
+          "height": 6359,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -578,7 +592,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/collection/taboos",
@@ -586,10 +601,10 @@
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 4957,
+          "height": 5009,
           "smallestText": 13,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 34,
           "textLinks": 5,
           "textLinkSamples": [
@@ -602,7 +617,7 @@
         },
         "360": {
           "overflow": 0,
-          "height": 5127,
+          "height": 5153,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -618,7 +633,7 @@
         },
         "390": {
           "overflow": 0,
-          "height": 5312,
+          "height": 5338,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -634,7 +649,7 @@
         },
         "412": {
           "overflow": 0,
-          "height": 5437,
+          "height": 5463,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -648,7 +663,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/brands/jin-ramen",
@@ -659,7 +675,7 @@
           "height": 3945,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 53,
           "textLinks": 7,
           "textLinkSamples": [
@@ -726,7 +742,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/questions/instant-noodles-ready-meals-ko",
@@ -737,7 +754,7 @@
           "height": 5351,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 59,
           "textLinks": 6,
           "textLinkSamples": [
@@ -800,7 +817,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     },
     {
       "path": "/categories/products-food-instant",
@@ -811,7 +829,7 @@
           "height": 2375,
           "smallestText": 12,
           "smallestTarget": 40,
-          "smallestTargetText": "상대 고르기",
+          "smallestTargetText": "스테이지 선택",
           "targets": 39,
           "textLinks": 8,
           "textLinkSamples": [
@@ -882,7 +900,8 @@
             "Mixkit"
           ]
         }
-      }
+      },
+      "violations": []
     }
   ]
 }

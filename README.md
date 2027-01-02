@@ -1,10 +1,10 @@
 <a href="https://choeae-ppaetgi.vercel.app/"><img src="https://raw.githubusercontent.com/magicalnyann/GenRank-contest/Jiawoo/public/images/backgrounds/main-visual.png" alt="최애뺏기! 메인 키비주얼 - 클릭하면 게임 시작" width="100%"></a>
 
 # 최애뺏기!
-AI가 1위라는데, 그래도 안 바꾸실 건가요? 
+AI 추천 순위를 들고 버티는 상대, 그래도 바꾸게 할 수 있을까요?
 Powered by [GenRank.com](https://www.genrank.com/) API
 
-## 추천은 제가 할 테니, 당신은 설득당해 주세요.
+## “추천은 제가 할 테니, 당신은 설득당해 주세요.”
 
 보통 AI한테는 뭘 사면 좋을지 물어보잖아요.
 
@@ -51,9 +51,9 @@ GenRank.com 개발·영상 공모전 2027 출품작입니다.
 | 끝나고 들고 가는 것 | 이기면 통한 말 한 줄에 AI의 실제 답과 순위, GenRank.com 링크를 붙인 [친구에게 보낼 글](#친구에게-보낼-글)이 나옵니다. 이어서 다음 상대와 일요일 알림으로 넘어갑니다. |
 | 쓰는 GenRank.com API | `GET /questions/results`, `GET /categories/{key}/rankings`, `GET /categories/{key}/history`, `GET /runs`. 지원군, 설득력 90% 제한, 시작 설득력, 상대의 첫 대사를 이 응답으로 정합니다. ([규칙과 코드](#이번-주-순위가-대결을-어떻게-바꾸나요)) |
 | 이번 주에 찾은 것 | 여섯 대결의 AI 답 144건 가운데 상대가 지키려는 브랜드가 나온 답은 102건, 내가 권할 브랜드가 나온 답은 48건입니다. 95위 감탄떡볶이도 Claude가 네 번 중 두 번 꺼냈습니다. ([센 결과](#이번-주-여섯-대결의-ai-답-144건을-세어-보면)) |
-| 휴대폰 | 화면 10개를 폭 320~412px로 열어 가로 넘침 0px, 가장 작은 글자 12px, 가장 작은 누르는 칸 40px(줄글 안의 글자 링크 제외)를 쟀습니다. ([화면과 잰 값](#휴대폰에서-대화할-때)) |
+| 휴대폰 | 화면 10개를 폭 320~412px로 열어 가로 넘침 0px, 가장 작은 글자 12px, 가장 작은 누르는 칸 40px(줄글 안의 글자 링크 제외)를 쟀습니다. 접근성 검사 도구 axe-core로 같은 화면에서 찾은 위반은 0건입니다. ([화면과 잰 값](#휴대폰에서-대화할-때)) |
 | 페이지 | 대결 6개, 브랜드 12개, 질문 6개, 카테고리 5개가 저마다 주소와 제목, 설명, 공유 이미지를 가집니다. ([주소와 코드](#페이지별-주소와-공유-미리보기)) |
-| 느리거나 비었거나 실패했을 때 | “평소보다 오래 걸리고 있습니다. 대답이 오지 않으면 다시 보낼 수 있게 알려 드립니다.”처럼 까닭과 할 일을 화면에 적습니다. ([화면 문구 18가지](#예외-처리-및-장애-대응)) |
+| 느리거나 비었거나 실패했을 때 | “평소보다 오래 걸리고 있습니다. 대답이 오지 않으면 다시 보낼 수 있게 알려 드립니다.”처럼 까닭과 할 일을 화면에 적습니다. ([화면 문구 21가지](#예외-처리-및-장애-대응)) |
 | 실행 | `npm install` → `cp .env.example .env.local` → `npm run dev` ([실행 방법](#실행-방법)) |
 
 ## 같은 순위 얘기를 해도, 일곱 명의 대답은 다릅니다
@@ -149,7 +149,7 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
 | 지원군과 시작 설득력 보너스를 정하는 규칙 | [allies.ts#L116](src/lib/game/allies.ts#L116), [allies.ts#L162](src/lib/game/allies.ts#L162) |
 | 지원군을 한 번도 쓰지 않으면 90%에서 멈추는 규칙 | [gameEngine.ts#L100](src/lib/game/gameEngine.ts#L100) |
 | 이번 주 순위로 첫 대사를 만드는 곳 | [opening.ts#L21](src/lib/game/opening.ts#L21) |
-| 주마다 저장하고 새 주가 나오면 다시 받는 곳 | [service.ts#L541](src/lib/genrank/service.ts#L541), [vercel.json](vercel.json) |
+| 주마다 저장하고 새 주가 나오면 다시 받는 곳 | [service.ts#L542](src/lib/genrank/service.ts#L542), [vercel.json](vercel.json) |
 
 ### 이번 주 여섯 대결의 AI 답 144건을 세어 보면
 
@@ -219,56 +219,36 @@ GenRank.com은 여러 AI 서비스에 같은 질문을 매주 던지고, 답변�
 - **캐릭터별 고유 색상** — 캐릭터마다 서로 다른 색상과 카드 프레임을 적용했습니다.
 - **캐릭터 선택 카드** — 만화풍 집중선과 망점, 은은한 광택, 픽셀 반짝임 효과를 조합했습니다.
 - **대화 인터페이스** — RPG 스타일의 이름표와 말풍선, 캐릭터의 표정 변화로 감정과 반응을 전달합니다.
-- **픽셀 버튼** — 주요 내비게이션과 대결 버튼, 랭킹 및 도감 탭에 계단식 모서리와 눌림 효과를 적용했습니다.
-
-### 첫 화면에서 움직이는 GenRank 순위
-
-"AI가 1위라는데 그래도 안 바꾸실 건가요?"
-
-첫 화면의 숫자는 이번 주 대결에 참여하는 브랜드의 실제
-GenRank 추천 순위를 활용해 엘리베이터처럼 움직입니다.
-
-이미 받아 둔 순위 데이터를 재사용하므로 애니메이션을 위한
-추가 API 요청은 발생하지 않습니다.
-
-순위 데이터를 받지 못한 경우에는 1~10위의 예시 숫자로
-연출하며, 실제 순위가 아님을 화면에 명시합니다.
+- **픽셀 버튼** — 위쪽 메뉴의 버튼에 계단식 모서리와 눌림 효과를 적용했습니다.
 
 ### 관련 구현
 
 | 기능 | 소스 코드 |
 | --- | --- |
-| 메인 키비주얼 | [page.tsx](src/app/page.tsx) |
-| GenRank 순위 애니메이션 | [RollingRank.tsx](src/components/home/RollingRank.tsx) |
 | 캐릭터 카드 | [StageCard.tsx](src/components/stage/StageCard.tsx) |
 | 스테이지 선택 | [StageSelect.tsx](src/components/stage/StageSelect.tsx) |
 | 픽셀 버튼 및 애니메이션 | [globals.css](src/app/globals.css) |
-| 히든 보스 해금 안내 | [HiddenBossButton.tsx](src/components/home/HiddenBossButton.tsx) |
-
-| 메인 타이틀의 순위 데이터 미수신 | “GenRank 데이터를 불러오지 못해 예시 순위를 표시하고 있습니다.” | [page.tsx](src/app/page.tsx) |
-| 메인 대결 목록의 순위 데이터 미수신 | “GenRank 데이터를 가져오지 못했다냥....” 스테이지마다 서로 다른 픽셀 고양이와 캐릭터 기본 대사를 표시합니다. | [DuelStrip.tsx](src/components/home/DuelStrip.tsx) |
-| 스테이지 선택 화면의 순위 데이터 미수신 | “GenRank 순위를 가져오지 못했다냥!” 기존 순위판 위치에 안내 이미지와 대결 가능 여부를 표시합니다. | [StageSelect.tsx](src/components/stage/StageSelect.tsx) |
 
 ## 휴대폰에서 대화할 때
 
 [첫 화면](assets/readme/home.webp)에서 상대의 말과 입력창을 먼저 보여 줍니다. [지원군의 답변](assets/readme/answer.webp)은 근거를 고를 때, [내 말과 AI의 추천 이유](assets/readme/reason.webp)는 승부가 끝난 뒤에 읽을 수 있습니다. 위의 플레이 화면을 누르면 원본 크기로 열립니다.
 
-- **화면 높이와 여백** — 브라우저 주소창에 따라 달라지는 화면 높이에 맞춰 본문 최소 높이에 `100dvh`를 씁니다. 노치와 홈 바 주변 여백은 화면 위아래의 막대와 입력 영역마다 `env(safe-area-inset-*)`로 처리합니다. 키보드가 올라올 때처럼 화면 높이가 640px 이하인 경우를 위해 `short` 규칙도 따로 뒀습니다.
-- **대사와 글꼴** — Pretendard 두 굵기를 불러옵니다. 한글은 어절 단위로 줄을 바꾸고, 글자에 테두리를 넣을 때는 획이 가늘어지지 않도록 테두리부터 그립니다.
-- **색과 버튼** — 짙은 배경(`#100d1a`)에 노랑(`#ffdf00`), 분홍(`#dc004c`), 민트(`#00e5e5`)를 씁니다. 분홍은 흰 글자를 얹어도 읽히도록 짙게 잡았습니다. 게임 버튼을 누르면 크기가 95%로 줄어들고, 키보드로 선택하면 3px 테두리가 나타납니다.
-- **테두리와 그림자** — 카드와 버튼은 3~4px 검은 테두리에 번지지 않는 그림자(예: `0 5px 0 #100b19`)를 씁니다. 배경 무늬는 만화의 집중선과 망점 두 가지입니다. 흐림 효과, 반투명 카드, 그라데이션 글자는 쓰지 않았습니다.
-- **입력창** — 글자 크기를 16px로 두어 아이폰에서 입력창을 눌러도 화면이 확대되지 않습니다. 높이는 56px입니다.
+- **화면 높이와 여백** — 브라우저 주소창에 따라 달라지는 화면 높이에 맞춰 본문 최소 높이에 `100dvh`를 씁니다. 노치와 홈 바 주변 여백은 화면 위아래의 막대와 입력 영역마다 `env(safe-area-inset-*)`로 처리하고, 휴대폰을 눕혀 노치가 옆으로 오면 본문을 그만큼 안으로 들입니다. 키보드가 올라올 때처럼 화면 높이가 640px 이하인 경우를 위해 `short` 규칙도 따로 뒀습니다. 휴대폰을 눕혀 더 낮아지면 대화 화면을 위로 밀어 입력창까지 내려갈 수 있고, 오류 알림과 ‘다시 보내기’는 밀려나지 않고 위에 남습니다.
+- **대사와 글꼴** — 본문과 대사는 Pretendard 두 굵기로 씁니다. 위쪽 메뉴와 랭킹·도감의 제목, 스테이지 카드의 제목은 한글 도트 글꼴 Galmuri11 Bold이고, 스테이지 선택의 영문은 Press Start 2P입니다. 글꼴 파일은 모두 이 사이트에서 직접 내보냅니다. 한글은 어절 단위로 줄을 바꾸고, 글자에 테두리를 넣을 때는 획이 가늘어지지 않도록 테두리부터 그립니다.
+- **색과 버튼** — 짙은 배경(`#100d1a`)에 노랑(`#ffdf00`), 분홍(`#dc004c`), 민트(`#00e5e5`)를 씁니다. 분홍은 흰 글자를 얹어도 읽히도록 짙게 잡았습니다. 게임 버튼을 누르면 크기가 95%로 줄어들고(위쪽 메뉴와 스테이지 선택의 말 걸기 버튼은 2px 내려갑니다), 키보드로 선택하면 3px 테두리가 나타납니다. 테두리는 밝은 바탕에서 검정, 어두운 바탕에서 민트입니다. 대화 화면처럼 그림 위에 놓인 버튼에서는 버튼의 검은 테두리에 바로 붙여 그림에 묻히지 않게 했습니다.
+- **테두리와 그림자** — 카드와 버튼은 3~4px 검은 테두리에 번지지 않는 그림자(예: `0 5px 0 #100b19`)를 씁니다. 스테이지 선택의 카드와 말 걸기 버튼은 검은 테두리 대신 상대의 색과 짙은 분홍을 두르고, 위쪽 메뉴는 모서리를 계단처럼 깎은 도트 버튼입니다. 배경 무늬는 만화의 집중선과 망점 두 가지입니다. 흐림 효과, 반투명 카드, 그라데이션 글자는 쓰지 않았습니다.
+- **입력창** — 글자 크기를 16px로 두어 아이폰에서 입력창을 눌러도 화면이 확대되지 않습니다. 높이는 56px입니다. 연결이 느려 화면이 덜 준비됐을 때 적기 시작한 말도 지워지지 않고 그대로 보낼 수 있습니다. 마우스를 쓰는 기기에서는 상대의 답이 오면 커서가 입력창으로 돌아와 바로 이어 쓸 수 있습니다.
 
-색과 글꼴, 입력 규칙은 [designTokens.ts](src/app/designTokens.ts)에 모아 모든 페이지의 `<head>`에 바로 넣었습니다. 스타일 파일을 받지 못해도 바탕색과 글자색, 입력창 글자 크기는 그대로 적용됩니다. 아래가 첫 화면 HTML에 들어 있는 그대로입니다.
+기본 색과 본문 글꼴, 입력 규칙은 [designTokens.ts](src/app/designTokens.ts)에 모아 모든 페이지의 `<head>`에 바로 넣었습니다. 도트 글꼴과 스테이지 선택 화면의 모양은 [globals.css](src/app/globals.css)에 있습니다. 스타일 파일을 받지 못해도 바탕색과 글자색, 입력창 글자 크기는 그대로 적용됩니다. 아래가 첫 화면 HTML에 들어 있는 그대로입니다.
 
 ```css
 :root{--game-yellow:#ffdf00;--game-mint:#00e5e5;--game-pink:#ff005d;--game-rose:#dc004c;--game-black:#100b19;--game-white:#ffffff;--game-navy:#17132e;--game-background:#100d1a;--game-success:#36e589;--game-danger:#ff304f;--game-warning:#ffad00}
 html{min-height:100%;-webkit-text-size-adjust:100%}
 body{min-height:100vh;min-height:100dvh;margin:0;background:var(--game-background);color:var(--game-white);font-family:var(--font-pretendard),"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;paint-order:stroke fill;-webkit-font-smoothing:antialiased}
 input,textarea{font:inherit;font-size:16px}
-.game-safe-area{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-:is(a,button,summary):focus-visible{outline:3px solid var(--focus,var(--game-mint));outline-offset:3px}
+:is(a,button,summary):focus-visible{outline:3px solid var(--focus,var(--game-mint));outline-offset:var(--focus-gap,3px)}
 ```
 
 [색·글꼴·입력 규칙](src/app/designTokens.ts) · [무늬와 움직임](src/app/globals.css) · [글꼴 설정](src/app/layout.tsx) · [버튼 모양](src/components/common/buttonStyle.ts) · [대화 화면](src/components/play/PlayScreen.tsx) · [결과 화면](src/components/result/ResultScreen.tsx)
@@ -277,8 +257,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 
 | 첫 화면 | 이번 주 AI 답 | 대화 화면 |
 | --- | --- | --- |
-| [![첫 화면. 취향 확고한 상대를 말로 설득해 최애를 바꾸는 게임이라는 한 줄과, 진라면 25위와 신라면 1위를 들고 말을 거는 이 과장, 눌러서 바로 거는 첫마디](assets/readme/phone-home.jpg)](assets/readme/phone-home.jpg) | [![첫 화면의 이번 주 AI 답 144건을 세어 봤습니다. AI가 한 답 144건, 상대의 최애가 나온 답 102건, 내가 권할 브랜드가 나온 답 48건과 찾은 사실, GenRank.com 링크](assets/readme/phone-findings.jpg)](assets/readme/phone-findings.jpg) | [![대화 화면. 위에 두 브랜드의 순위와 설득력, 가운데 이 과장의 말, 아래에 AI 지원군과 입력창이 한 화면에 들어온다](assets/readme/phone-play.jpg)](assets/readme/phone-play.jpg) |
-| 무슨 게임인지 한 줄, 누가 언제 여는지, 바로 해 보는 한 판이 차례로 놓입니다. | 대결 하나에서 나온 사실마다 GenRank.com 링크가 붙어 있습니다. | 스크롤 없이 상대의 말과 입력창이 한 화면에 들어옵니다. |
+| [![첫 화면. AI는 신라면이 1위라는데 그래도 바꾸게 할 수 있을지 묻는 제목과, 진라면 25위와 신라면 1위를 들고 말을 거는 이 과장, 눌러서 바로 거는 첫마디](assets/readme/phone-home.jpg)](assets/readme/phone-home.jpg) | [![첫 화면의 이번 주 AI 답 144건을 세어 봤습니다. AI가 한 답 144건, 상대의 최애가 나온 답 102건, 내가 권할 브랜드가 나온 답 48건과 찾은 사실, GenRank.com 링크](assets/readme/phone-findings.jpg)](assets/readme/phone-findings.jpg) | [![대화 화면. 위에 두 브랜드의 순위와 설득력, 가운데 이 과장의 말, 아래에 AI 지원군과 입력창이 한 화면에 들어온다](assets/readme/phone-play.jpg)](assets/readme/phone-play.jpg) |
+| 이번 주 순위로 던지는 물음, 무슨 게임인지 한 줄, 누가 언제 여는지, 바로 해 보는 한 판이 차례로 놓입니다. | 대결 하나에서 나온 사실마다 GenRank.com 링크가 붙어 있습니다. | 스크롤 없이 상대의 말과 입력창이 한 화면에 들어옵니다. |
 
 ### 휴대폰 화면을 잰 값
 
@@ -289,11 +269,12 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 | 가장 작은 글자 | 12px |
 | 가장 작은 누르는 칸 | 높이 40px (접힌 곳을 모두 펼친 상태. 줄글 안에 섞인 글자 링크는 제외) |
 | 대화 화면 | 320×568, 360×640, 390×844, 412×915에서 세로로 넘치는 곳 0px, 입력창이 화면 안에 있음 |
+| 접근성 검사 (axe-core 4.14.1) | 화면 10개에서 위반 0건 (폭 390px. 글자와 바탕의 대비, 버튼과 그림의 이름 등) |
 | 바탕색과 글자색 다섯 짝의 대비 | 가장 낮은 값 5.1:1 (짙은 분홍 `#dc004c` 위의 흰 글자). 화면에서 읽지 않고 색 값으로 계산 |
 
-첫 화면을 390×844로 열면 위에서 233px에 무슨 게임인지 한 줄(22px), 296px에 누가 언제 여는지, 419px에 두 브랜드의 이번 주 순위와 GenRank.com 링크, 747px에 눌러서 바로 거는 첫마디가 놓입니다.
+첫 화면을 390×844로 열면 위에서 215px에 이번 주 순위로 던지는 물음(22px), 278px에 무슨 게임인지 한 줄(15px), 326px에 누가 언제 여는지(14px), 425px에 두 브랜드의 이번 주 순위와 GenRank.com 링크, 753px에 눌러서 바로 거는 첫마디가 놓입니다.
 
-위 숫자는 [phone-report.mjs](scripts/phone-report.mjs)가 Chrome으로 화면을 열어 잰 값이고(대비만 색 값으로 계산했습니다), 전체 기록은 [phone-report.md](docs/phone-report.md)에 있습니다. 프로덕션 빌드를 로컬에서 띄워 2027년 1월 1일에 쟀습니다. `node scripts/phone-report.mjs https://choeae-ppaetgi.vercel.app`으로 공개 사이트를 다시 잴 수 있고, 이때 기록 파일과 위 그림 가운데 `phone-result.jpg`를 뺀 네 장을 새로 찍어 덮어씁니다.
+위 숫자는 [phone-report.mjs](scripts/phone-report.mjs)가 Chrome으로 화면을 열어 잰 값이고(대비만 색 값으로 계산했습니다), 전체 기록은 [phone-report.md](docs/phone-report.md)에 있습니다. 프로덕션 빌드를 로컬에서 띄워 2027년 1월 2일에 쟀습니다. `node scripts/phone-report.mjs https://choeae-ppaetgi.vercel.app`으로 공개 사이트를 다시 잴 수 있고, 이때 기록 파일과 위 그림 가운데 `phone-result.jpg`를 뺀 네 장을 새로 찍어 덮어씁니다.
 
 ## 페이지별 주소와 공유 미리보기
 
@@ -335,7 +316,7 @@ export async function generateMetadata({
 | `/stages/2` | 6 | BBQ vs 페리카나, AI들은 누구 편인가 | `stage02.jpg` | [page.tsx#L88](src/app/stages/[id]/page.tsx#L88) | [page.tsx#L56](src/app/stages/[id]/page.tsx#L56) |
 | `/brands/pelicana` | 12 | 페리카나 AI 추천 순위와 추천 이유 | `brands/pelicana.jpg` | [page.tsx#L90](src/app/brands/[slug]/page.tsx#L90) | [pages.ts#L31](src/lib/genrank/pages.ts#L31) |
 | `/questions/restaurant-brands-best-general` | 6 | “치킨 프랜차이즈 순위 알려줘” AI들의 답변 견줘 보기 | `questions/restaurant-brands-best-general.jpg` | [page.tsx#L73](src/app/questions/[slug]/page.tsx#L73) | [pages.ts#L65](src/lib/genrank/pages.ts#L65) |
-| `/categories/products-fashion-bags` | 5 | 핸드백 및 지갑 AI 추천 순위 대결 | `categories/products-fashion-bags.jpg` | [page.tsx#L68](src/app/categories/[key]/page.tsx#L68) | [pages.ts#L95](src/lib/genrank/pages.ts#L95) |
+| `/categories/products-fashion-bags` | 5 | 핸드백 및 지갑 AI 추천 순위 대결 | `categories/products-fashion-bags.jpg` | [page.tsx#L81](src/app/categories/[key]/page.tsx#L81) | [pages.ts#L95](src/lib/genrank/pages.ts#L95) |
 | `/play/5` | 7 | 콘솔 게이머를 Xbox Series X로 설득하기 | `stage05.jpg` | [page.tsx#L28](src/app/play/[id]/page.tsx#L28) | [page.tsx#L24](src/app/play/[id]/page.tsx#L24) |
 
 제목 뒤에는 ‘| 최애뺏기!’가 붙습니다. 설명에도 그 주의 값이 들어갑니다. `/stages/2`의 설명은 “2026년 12월 27일 주 AI 추천 순위는 BBQ 4위, 페리카나 40위. 제미나이는 네 번 물어 페리카나를 세 번, BBQ는 한 번 꺼냈습니다. 대화 15번 안에 정 사원의 최애를 페리카나로 바꾸는 대결입니다.”입니다. 사이트맵에는 숨은 상대의 플레이 페이지를 뺀 40개 주소가 실려 있습니다.
@@ -540,41 +521,45 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 
 ## 예외 처리 및 장애 대응
 
-느릴 때, 비었을 때, 실패했을 때 화면에 나오는 문구입니다. 영어로 된 브라우저 오류나 숫자 코드 대신 무슨 일이 있었고 무엇을 하면 되는지를 적었습니다. 문구 열 가지는 [notices.ts](src/lib/notices.ts)에 모아 두었고, 그 가운데 다섯 가지는 첫 화면의 ‘하기 전에 묻는 것’이 게임 화면과 같은 값으로 씁니다. 나머지 문구는 표의 관련 코드에 있습니다.
+느릴 때, 비었을 때, 실패했을 때 화면에 나오는 문구입니다. 영어로 된 브라우저 오류나 숫자 코드 대신 무슨 일이 있었고 무엇을 하면 되는지를 적었습니다. 문구 열세 가지는 [notices.ts](src/lib/notices.ts)에 모아 두었고, 그 가운데 여섯 가지는 첫 화면의 ‘하기 전에 묻는 것’이 실제 화면과 같은 값으로 씁니다. 나머지 문구는 표의 관련 코드에 있습니다.
 
 | 상황 | 화면에 표시하는 문구 | 관련 코드 |
 | --- | --- | --- |
 | 상대의 대답이 8초 넘게 오지 않을 때 | “평소보다 오래 걸리고 있습니다. 대답이 오지 않으면 다시 보낼 수 있게 알려 드립니다.” | [WaitingLine.tsx#L30](src/components/play/WaitingLine.tsx#L30) |
-| 60초가 지나도 오지 않을 때 (응답 시간 초과) | “서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.” | [gameStore.ts#L687](src/store/gameStore.ts#L687) |
-| 인터넷이 끊겼을 때 | “서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.” | [api.ts#L56](src/lib/client/api.ts#L56) |
-| 서버의 대답을 읽을 수 없을 때 | “서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.” | [api.ts#L48](src/lib/client/api.ts#L48) |
-| 요청이 몰려 방화벽에 막혔을 때 | “요청이 몰려 잠시 막혔습니다. 1분 뒤에 다시 시도해 주세요.” | [api.ts#L48](src/lib/client/api.ts#L48) |
-| 대화 전송 실패 | 위 문구와 함께, 입력한 말이 남아 있으면 “다시 보내기”, 없으면 “다시 시도” | [PlayScreen.tsx#L513](src/components/play/PlayScreen.tsx#L513) |
-| 첫 화면에서 말을 걸고 게임 화면을 기다릴 때 | “게임 화면을 여는 중입니다”, 8초가 지나면 “평소보다 오래 걸리고 있습니다. 쓴 말은 그대로 들고 갑니다.” | [FirstLine.tsx#L173](src/components/home/FirstLine.tsx#L173) |
-| 첫 화면에서 인터넷이 끊긴 채 말을 걸었을 때 | “인터넷에 연결되어 있지 않습니다. 연결한 뒤 다시 눌러 주세요. 쓴 말은 지워지지 않습니다.” | [FirstLine.tsx#L188](src/components/home/FirstLine.tsx#L188) |
-| 이번 주 순위가 없을 때 (첫 화면) | “이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다.” | [page.tsx#L323](src/app/page.tsx#L323) |
-| 이번 주 순위가 없을 때 (대결, 브랜드, 질문, 카테고리 페이지) | “이번 주 순위를 아직 받지 못했습니다. GenRank.com에서 먼저 보기” | [PageParts.tsx#L77](src/components/duel/PageParts.tsx#L77) |
-| 순위를 받지 못한 채 시작한 판 | “이번 주 GenRank 순위를 받지 못했습니다. AI 지원군 없이 말로만 설득합니다.” | [PlayScreen.tsx#L726](src/components/play/PlayScreen.tsx#L726) |
+| 대화는 60초, 랭킹·도감·결과·내 기록은 20초가 지나도 오지 않을 때 (응답 시간 초과) | “서버의 대답이 너무 늦어지고 있습니다. 다시 시도해 주세요.” | [gameStore.ts#L687](src/store/gameStore.ts#L687), [api.ts#L71](src/lib/client/api.ts#L71) |
+| 인터넷이 끊겼을 때 | “서버에 닿지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.” | [api.ts#L72](src/lib/client/api.ts#L72) |
+| 서버의 대답을 읽을 수 없을 때 | “서버의 대답을 읽지 못했습니다. 다시 시도해 주세요.” | [api.ts#L62](src/lib/client/api.ts#L62) |
+| 요청이 몰려 방화벽에 막혔을 때 | “요청이 몰려 잠시 막혔습니다. 1분 뒤에 다시 시도해 주세요.” | [api.ts#L62](src/lib/client/api.ts#L62) |
+| 대화 전송 실패 | 위 문구와 함께, 입력한 말이 남아 있으면 “다시 보내기”, 없으면 “다시 시도” | [PlayScreen.tsx#L556](src/components/play/PlayScreen.tsx#L556) |
+| 첫 화면에서 말을 걸고 게임 화면을 기다릴 때 | “게임 화면을 여는 중입니다”, 8초가 지나면 “평소보다 오래 걸리고 있습니다. 쓴 말은 그대로 들고 갑니다.” | [FirstLine.tsx#L182](src/components/home/FirstLine.tsx#L182) |
+| 첫 화면에서 인터넷이 끊긴 채 말을 걸었을 때 | “인터넷에 연결되어 있지 않습니다. 연결한 뒤 다시 눌러 주세요. 쓴 말은 지워지지 않습니다.” | [FirstLine.tsx#L197](src/components/home/FirstLine.tsx#L197) |
+| 받아 둔 순위가 없을 때 (첫 화면, 스테이지 선택) | 순위 자리에 “?위”를 놓고 “이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다.” | [TryPanel.tsx#L47](src/components/home/TryPanel.tsx#L47), [StageSelect.tsx#L483](src/components/stage/StageSelect.tsx#L483) |
+| 새 순위를 받지 못해 지난 순위를 보여 줄 때 (첫 화면, 스테이지 선택) | “이번 주 순위를 아직 받지 못해 지난번에 받은 순위를 보여 드립니다. 받는 대로 새 순위로 바뀝니다.” | [page.tsx#L339](src/app/page.tsx#L339), [stages/page.tsx#L76](src/app/stages/page.tsx#L76) |
+| 받아 둔 순위가 없을 때 (대결, 브랜드, 질문, 카테고리 페이지) | “이번 주 순위를 아직 받지 못했습니다. GenRank.com에서 먼저 보기” | [PageParts.tsx#L77](src/components/duel/PageParts.tsx#L77) |
+| 순위를 받지 못한 채 시작한 판 | “이번 주 GenRank 순위를 받지 못했습니다. AI 지원군 없이 말로만 설득합니다.” | [PlayScreen.tsx#L791](src/components/play/PlayScreen.tsx#L791) |
+| 순위를 받지 못한 채 끝난 판의 결과 화면 | “GenRank 순위를 받지 못해 말로만 겨룬 판입니다.” | [ResultHero.tsx#L115](src/components/result/ResultHero.tsx#L115) |
 | 권할 브랜드를 꺼낸 AI가 한 곳도 없는 주 | “이번 주에는 (브랜드)를 꺼낸 AI가 한 곳도 없습니다. 말로만 이겨야 합니다.” | [AllyBar.tsx#L38](src/components/play/AllyBar.tsx#L38) |
 | 랭킹에 내 기록이 없을 때 | “아직 이긴 기록이 없습니다. 한 명만 이겨도 여기에 오릅니다.” | [RankingBoard.tsx#L165](src/components/ranking/RankingBoard.tsx#L165) |
 | 랭킹을 불러오지 못했을 때 | “순위를 불러오지 못했습니다” | [RankingBoard.tsx#L186](src/components/ranking/RankingBoard.tsx#L186) |
+| 내 기록을 불러오지 못했을 때 (스테이지 선택, 도감) | “내 기록을 불러오지 못했습니다.” · “다시 불러오기”. 기록이 지워진 것처럼 0으로 적지 않고 “CLEAR ?/7”, “역린 5가지”처럼 보여 줍니다. | [RecordError.tsx#L23](src/components/common/RecordError.tsx#L23), [StageSelect.tsx](src/components/stage/StageSelect.tsx) |
 | 결과를 불러오지 못했을 때 | “결과를 불러오지 못했습니다” · “다시 불러오기” | [ResultScreen.tsx#L82](src/components/result/ResultScreen.tsx#L82) |
-| 하던 판이 끝나기 5분 전 | “5분 안에 말을 걸지 않으면 이 판이 끝납니다.” | [PlayScreen.tsx#L612](src/components/play/PlayScreen.tsx#L612) |
+| 하던 판이 끝나기 5분 전 | “5분 안에 말을 걸지 않으면 이 판이 끝납니다.” | [PlayScreen.tsx#L677](src/components/play/PlayScreen.tsx#L677) |
 | 화면을 열지 못했을 때 | “화면을 불러오지 못했습니다” · “잠시 뒤에 다시 시도해 주세요. 하던 판은 60분 동안 남아 있습니다.” · “다시 시도” | [error.tsx#L26](src/app/error.tsx#L26) |
-| 자바스크립트가 꺼져 있을 때 | “자바스크립트가 꺼져 있어 대화를 시작할 수 없습니다. 브라우저 설정에서 켠 뒤 다시 열어 주세요. 순위와 AI 답변은 지금도 읽을 수 있습니다.” | [layout.tsx#L76](src/app/layout.tsx#L76) |
+| 자바스크립트가 꺼져 있을 때 | “자바스크립트가 꺼져 있어 대화를 시작할 수 없습니다. 브라우저 설정에서 켠 뒤 다시 열어 주세요. 순위와 AI 답변은 지금도 읽을 수 있습니다.” | [layout.tsx#L99](src/app/layout.tsx#L99) |
 
 ### 요청 실패와 기록 복구
 
 | 발생 상황 | 처리 방식 | 관련 코드 |
 | --- | --- | --- |
 | AI 응답 지연 및 실패 | 응답 지연 안내와 함께 서버에서 1회 재시도합니다. 재시도에도 실패하면 "다시 보내기" 버튼을 제공합니다. 실패한 요청은 대화 횟수에서 차감하지 않으며, 중복 요청은 한 번만 처리합니다. | [dialogue.ts](src/lib/ai/dialogue.ts), [gameStore.ts](src/store/gameStore.ts), [errors.ts](src/lib/server/errors.ts) |
-| GenRank.com API 응답 실패 | DB에 저장된 가장 최근 측정 데이터를 사용하고, 해당 측정 주차를 화면에 표시합니다. | [service.ts](src/lib/genrank/service.ts) |
-| 저장된 GenRank 데이터 없음 | 순위 영역에 데이터 미수신 안내를 표시합니다. AI 지원군과 설득력 90% 제한을 해제하여 대화만으로 게임을 진행할 수 있습니다. | [gameService.ts](src/lib/server/gameService.ts) |
+| GenRank.com API 응답 실패 | DB에 저장된 가장 최근 측정 데이터를 사용하고, 해당 측정 주차를 화면에 표시합니다. 새 순위가 나올 때가 지났으면 지난번에 받은 순위라고 함께 알립니다. | [service.ts](src/lib/genrank/service.ts) |
+| 저장된 GenRank 데이터 없음 | 순위 자리를 비워 두지 않고 두 브랜드의 이름과 “?위”, GenRank.com 링크를 표시하고 아직 받지 못했다고 안내합니다. AI 지원군과 설득력 90% 제한을 해제하여 대화만으로 게임을 진행할 수 있습니다. | [RankPlates.tsx](src/components/duel/RankPlates.tsx), [gameService.ts](src/lib/server/gameService.ts) |
+| 페이지를 새로 만드는 중 DB 읽기 실패 | 빈 화면으로 바꾸지 않고 마지막으로 만든 페이지를 계속 보여 줍니다. DB가 다시 응답하면 새로 만듭니다. | [pageData.ts](src/lib/server/pageData.ts), [refreshPages.ts](src/lib/server/refreshPages.ts) |
 | 브랜드 순위 미등록 | 임의의 순위를 부여하지 않고 "순위 없음"으로 표시합니다. | [snapshot.ts](src/lib/genrank/snapshot.ts) |
 | 새로고침 및 브라우저 종료 | 60분 이내에 재접속하면 진행 중이던 게임을 이어서 플레이할 수 있습니다. | [gameStore.ts](src/store/gameStore.ts) |
 | 일일 사용량 초과 | 일일 이용 한도 초과 안내를 표시합니다. 랭킹과 도감은 계속 이용할 수 있습니다. | [gameService.ts](src/lib/server/gameService.ts) |
 | 단시간 내 요청 집중 | 방화벽에 의해 요청이 차단되면 1분 후 재시도하도록 안내합니다. 대결, 브랜드, 질문 페이지는 정상적으로 이용할 수 있습니다. | [api.ts](src/lib/client/api.ts), [gameStore.ts](src/store/gameStore.ts) |
-| 잘못된 주소 및 화면 오류 | 오류 안내 화면에서 재시도하거나 상대 선택 화면으로 이동할 수 있습니다. | [error.tsx](src/app/error.tsx), [not-found.tsx](src/app/not-found.tsx) |
+| 잘못된 주소 및 화면 오류 | 오류 안내 화면에서 재시도하거나 스테이지 선택 화면으로 이동할 수 있습니다. | [error.tsx](src/app/error.tsx), [not-found.tsx](src/app/not-found.tsx) |
 
 ## AI 도구 활용 내역
 
@@ -634,21 +619,21 @@ AI는 플레이어의 발언을 분석하고 캐릭터의 대사를 생성하며
 | `supabase/migrations` | 데이터베이스 테이블 및 함수 정의 |
 | `assets` | 원본 이미지(PNG) 및 README용 스크린샷. 배포 대상에서 제외 |
 | `docs` | 휴대폰 화면을 잰 기록 |
-| `public` | 게임용 이미지(WebP) 및 배경음악 |
+| `public` | 게임용 이미지(WebP), PC용 넓은 배경(`pc-scenes`) 및 배경음악 |
 | `scripts`, `tests` | 로컬 DB 관리, 마이그레이션, 이미지·오디오 변환, 실제 AI 모델 검증 스크립트 및 테스트 |
 
 ### 페이지 경로
 
 | 페이지 | URL |
 | --- | --- |
-| 메인 화면, 상대 선택 | `/`, `/stages` |
+| 메인 화면, 스테이지 선택 | `/`, `/stages` |
 | 브랜드 대결 | `/stages/1` ~ `/stages/6` |
 | 브랜드, 질문, 카테고리 | `/brands/:slug`, `/questions/:slug`, `/categories/:key` |
 | 게임 플레이, 결과 화면 | `/play/1` ~ `/play/7`, `/result/:id` |
 | 엔딩 도감, 역린 도감, 랭킹 | `/collection/endings`, `/collection/taboos`, `/ranking` |
 | 일요일 알림 일정 파일 | `/reminder.ics` |
 
-메인 화면, 상대 선택, 브랜드 대결, 브랜드, 질문 및 카테고리 페이지는 최신 주간 데이터를 기반으로 사전 생성되며, 10분마다 갱신됩니다.
+메인 화면, 스테이지 선택, 브랜드 대결, 브랜드, 질문, 카테고리 및 게임 플레이 페이지는 DB에 저장된 최신 주간 데이터를 기반으로 사전 생성됩니다. 생성 후 10분이 지난 페이지는 다음 방문 시 백그라운드에서 다시 생성하며(랭킹은 5분), 새로운 주간 데이터를 수신하면 `/sitemap.xml`의 모든 페이지를 한 번씩 열어 바로 다시 생성합니다. ([refreshPages.ts](src/lib/server/refreshPages.ts))
 
 전체 공개 페이지 목록은 `/sitemap.xml`에서 확인할 수 있습니다.
 
@@ -789,6 +774,7 @@ GenRank는 스마트폰 순위를 기종별로 집계하므로, 스테이지 6�
 ### 이미지 리소스
 
 - 이미지 교체 시 `assets/images`의 원본 PNG 파일을 수정한 후 `npm run images`를 실행합니다. `public/images`의 파일은 해당 명령어를 통해 자동 생성되므로 직접 수정하지 않습니다.
+- 가로 1024px 이상의 플레이 화면에 사용하는 배경 `public/pc-scenes/stage1.webp` ~ `stage7.webp`는 원본 PNG가 없으며 `npm run images`로 생성되지 않습니다. 스테이지 배경 교체 시 해당 WebP 파일도 함께 교체합니다.
 - 도감 이미지는 `assets/images/endings/stage01_success.png`(`failure`, `special`, `hidden`도 동일), `assets/images/endings/player_normal.png`(주인공 엔딩), `assets/images/taboos/stage01_taboo01.png`와 같은 형식으로 파일명을 지정합니다. 도감 목록에 사용되는 카드 썸네일과 미해금 상태의 모자이크 이미지도 함께 생성됩니다. 히든 엔딩과 주인공 엔딩에는 모자이크 대신 별도의 패턴을 적용합니다.
 - 원본 이미지가 준비되지 않은 도감 항목은 [scripts/lib/artwork-plan.mjs](scripts/lib/artwork-plan.mjs)의 `STAND_INS`에 등록하면 캐릭터 이미지로 대체됩니다. 원본 이미지 추가 후에는 해당 항목을 목록에서 제거합니다.
 
@@ -799,7 +785,7 @@ GenRank는 스마트폰 순위를 기종별로 집계하므로, 스테이지 6�
 
 ### 링크 미리보기 이미지
 
-- 링크 미리보기 이미지의 글꼴을 기존과 동일하게 유지하려면 나눔스퀘어 글꼴이 설치된 환경에서 이미지를 생성해야 합니다.
+- 링크 미리보기 이미지의 글꼴을 기존과 동일하게 유지하려면 나눔스퀘어 ExtraBold 글꼴이 설치된 환경에서 이미지를 생성해야 합니다.
 
 </details>
 
@@ -811,6 +797,6 @@ GenRank는 스마트폰 순위를 기종별로 집계하므로, 스테이지 6�
 - 효과음: [Pixabay](https://pixabay.com/sound-effects/), [Mixkit](https://mixkit.co/free-sound-effects/)
 - 목소리와 효과음 파일은 다시 나눠 줄 수 없어 이 저장소에 넣지 않았습니다. 필요하면 위의 원래 사이트에서 받아 주세요.
 - 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), [SIL Open Font License 1.1](src/app/fonts/LICENSE)
-- 한글 픽셀 글꼴: [Galmuri](https://github.com/quiple/galmuri)
-- 영문 픽셀 글꼴: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P)
+- 한글 픽셀 글꼴: [Galmuri](https://github.com/quiple/galmuri) 11 Bold, [SIL Open Font License 1.1](src/app/fonts/LICENSE-Galmuri.txt)
+- 영문 픽셀 글꼴: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), [SIL Open Font License 1.1](src/app/fonts/LICENSE-PressStart2P.txt)
 - 게임에 나오는 상표와 제품 이름의 권리는 각 회사에 있습니다. 등장인물과 대화는 지어낸 것이고, 이 게임은 특정 브랜드를 추천하지 않으며 등장하는 회사와 관계가 없습니다.
