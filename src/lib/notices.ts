@@ -60,10 +60,17 @@ export const NO_RANK_NOTICE =
 export const NO_RANK_GAME_NOTICE =
   "GenRank 순위를 받지 못해 말로만 겨룬 판입니다.";
 
-/* 순위판에 "?위"를 놓은 자리 옆에 (첫 화면, 스테이지 선택) */
+/* 순위판에 "?위"를 놓은 자리 옆에 (첫 화면의 첫 대결) */
 export const NO_WEEK_NOTICE =
   "이번 주 순위를 아직 받지 못했습니다. 대결은 지금도 할 수 있습니다.";
 
-/* 새 순위가 나올 때가 지났는데 받지 못해 지난 순위를 보여 줄 때 (같은 두 화면) */
+/* 그 아래에서 픽셀 고양이가 하는 말 (첫 화면의 대결 목록, 스테이지 선택) */
+export const NO_RANK_CATS = "GenRank 순위를 가져오지 못했다냥…";
+export const NO_RANK_CATS_PLAY = "그래도 설득은 지금 할 수 있다냥!";
+
+/* 이번 주 AI 답을 센 것이 들어갈 자리 (첫 화면) */
+export const NO_ANSWERS_NOTICE = "AI의 대답을 가져오지 못했다냥…";
+
+/* 새 순위가 나올 때가 지났는데 받지 못해 지난 순위를 보여 줄 때 (첫 화면, 스테이지 선택) */
 export const OLD_WEEK_NOTICE =
   "이번 주 순위를 아직 받지 못해 지난번에 받은 순위를 보여 드립니다. 받는 대로 새 순위로 바뀝니다.";

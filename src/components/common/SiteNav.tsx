@@ -69,7 +69,8 @@ export default function SiteNav({
                 aria-current={isActive ? "page" : undefined}
                 className={`
                   ${buttonStyle("white", "small")}
-                  pixel-nav-button whitespace-nowrap font-pixel
+                  pixel-nav-button whitespace-nowrap
+                  max-[420px]:text-[13px] max-[420px]:tracking-[-0.5px]
                   ${isActive ? "is-active" : ""}
                 `}
               >

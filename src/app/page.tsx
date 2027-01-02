@@ -14,12 +14,20 @@ import SpeechBubble from "@/components/duel/SpeechBubble";
 import AfterResult from "@/components/home/AfterResult";
 import DuelStrip from "@/components/home/DuelStrip";
 import Faq, { faqItems } from "@/components/home/Faq";
+import HiddenBossStrip from "@/components/home/HiddenBossStrip";
+import RollingRank from "@/components/home/RollingRank";
 import TryPanel from "@/components/home/TryPanel";
 import WeekFindings from "@/components/home/WeekFindings";
+import WeekFindingsFallback from "@/components/home/WeekFindingsFallback";
 import { STAGE_STARTERS } from "@/data/starters";
 import { assetUrl } from "@/lib/assetUrl";
 import { PROOF_LIMIT } from "@/lib/game/allies";
-import { hookText, moveText, startBonusReasons } from "@/lib/game/weekStory";
+import {
+  HOOK_WITHOUT_RANK,
+  hookRanks,
+  moveText,
+  startBonusReasons,
+} from "@/lib/game/weekStory";
 import { nextRankText, weekLabel } from "@/lib/genrank/format";
 import {
   loadFindings,
@@ -236,6 +244,7 @@ export default async function Home() {
   );
 
   const first = duels[0]!.stage;
+  const ranks = hookRanks(duels.map((duel) => duel.matchup));
 
   const endingCount = endingCollectionOf([]).total;
   const tabooCount = tabooCollectionOf([], isQuizEnabled()).total;
@@ -269,40 +278,34 @@ export default async function Home() {
       <section className="comic-rays border-b-4 border-game-black bg-game-yellow text-game-black">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-center lg:gap-10 lg:px-8 lg:py-10">
           <div>
-            <div
-              aria-hidden="true"
-              className="
-                h-[104px] border-b-4 border-game-black
-                bg-game-yellow bg-cover bg-[center_8%]
-                lg:h-[330px] lg:rounded-2xl lg:border-4
-              "
-              style={{
-                backgroundImage: `url("${assetUrl("/images/backgrounds/crowd.webp")}")`,
-              }}
-            />
-
-            <h1 className="px-4 text-center lg:px-0">
+            <h1 className="text-center">
+              {/* 태블릿이나 옆으로 눕힌 휴대폰에서 그림이 화면을 다 차지하면
+                  아래의 대화 칸이 보이지 않는다. 폭과 높이에 맞춰 줄인다. */}
               <Image
-                src={assetUrl("/images/ui/main_title.webp")}
+                src={assetUrl("/images/backgrounds/main-visual.webp")}
                 alt={SITE_NAME}
-                width={1100}
-                height={367}
+                width={1200}
+                height={675}
                 preload
                 fetchPriority="high"
-                className="relative mx-auto -mt-[58px] w-[310px] lg:-mt-24 lg:w-[540px]"
+                className="
+                  mx-auto h-auto w-full max-w-[min(520px,100svh)]
+                  border-b-4 border-game-black min-[521px]:border-x-4
+                  lg:max-w-none lg:rounded-2xl lg:border-4
+                "
               />
 
-              <span className="mt-1 block text-[22px] font-black leading-[1.25] lg:mt-3 lg:text-[34px]">
-                <span className="inline-block">
-                  {hookText(duels[0]!.matchup)}
-                </span>{" "}
-                <span className="inline-block">
-                  그래도 바꾸게 할 수 있을까요?
-                </span>
+              <span className="mt-2 block px-4 text-[22px] font-black leading-[1.25] lg:mt-5 lg:px-0 lg:text-[34px]">
+                {ranks.length > 0 ? (
+                  <RollingRank ranks={ranks} />
+                ) : (
+                  <span className="block">{HOOK_WITHOUT_RANK}</span>
+                )}{" "}
+                <span className="block">그래도 바꾸게 할 수 있을까요?</span>
               </span>
             </h1>
 
-            <p className="mx-auto mt-2 max-w-md text-balance px-4 text-center text-[15px] font-black leading-snug lg:mt-3 lg:text-lg">
+            <p className="mx-auto mt-1.5 max-w-md text-balance px-4 text-center text-[15px] font-black leading-snug lg:mt-3 lg:text-lg">
               취향 확고한 상대를 말로 설득해 최애를 바꾸는 게임. “추천은 제가
               할 테니, 당신은 설득당해 주세요♡”
             </p>
@@ -312,14 +315,18 @@ export default async function Home() {
             </p>
           </div>
 
-          <div className="mx-auto max-w-[520px] px-3 pb-6 pt-4 lg:p-0">
+          <div className="mx-auto max-w-[520px] px-3 pb-6 pt-3 lg:p-0">
             <TryPanel duel={duels[0]!} />
           </div>
         </div>
       </section>
 
-      {findings && findings.items.length > 0 && (
-        <WeekFindings findings={findings} titleClass={SECTION_TITLE} />
+      {findings ? (
+        findings.items.length > 0 && (
+          <WeekFindings findings={findings} titleClass={SECTION_TITLE} />
+        )
+      ) : (
+        <WeekFindingsFallback titleClass={SECTION_TITLE} />
       )}
 
       {/* ====================================
@@ -348,6 +355,8 @@ export default async function Home() {
                 side={index % 2 === 0 ? "right" : "left"}
               />
             ))}
+
+            <HiddenBossStrip />
           </ul>
         </div>
       </section>

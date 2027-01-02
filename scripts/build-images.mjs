@@ -50,6 +50,8 @@ const sharp = createRequire(require.resolve("next/package.json"))("sharp");
 /* 화면에 나오는 크기에 맞춰 줄인다. 없으면 원본 크기를 쓴다. */
 function maxWidthOf(name) {
   if (/^ui\/stage_sd_char/.test(name)) return 420;
+  if (/^ui\/genrank-/.test(name)) return 360;
+  if (/^backgrounds\/main-visual/.test(name)) return 1200;
   if (/^ui\//.test(name)) return 1100;
   if (/_sd\.png$/.test(name)) return 384;
   if (/^characters\/stage\dcard/.test(name)) return 1024;
@@ -291,21 +293,6 @@ for (const stage of STAGES) {
     )
   );
 }
-
-/* 첫 화면 위쪽에 쓰는 포스터. 상대들이 모인 자리만 잘라 낸다. */
-const POSTER = "backgrounds/main.png";
-
-tasks.push(() =>
-  build(
-    join(OUTPUT, "backgrounds/crowd.webp"),
-    [load(POSTER), PLAN_FILES[0]],
-    (output) =>
-      webp(
-        sharp(load(POSTER)).extract({ left: 0, top: 36, width: 941, height: 540 }),
-        84
-      ).toFile(output)
-  )
-);
 
 /* 링크 미리보기 그림. WebP 를 읽지 못하는 메신저가 있어 JPEG 로 만든다.
    글자는 나눔스퀘어 ExtraBold 글꼴이 설치된 컴퓨터에서 만들어야 같은 모양이 나온다. */

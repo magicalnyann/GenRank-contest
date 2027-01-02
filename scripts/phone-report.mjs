@@ -290,6 +290,9 @@ async function open(width, height, path) {
     isMobile: true,
     hasTouch: true,
     locale: "ko-KR",
+
+    /* 첫 화면 제목의 순위가 움직이는 도중에 재거나 찍지 않는다. (RollingRank.tsx) */
+    reducedMotion: "reduce",
   });
 
   const page = await context.newPage();

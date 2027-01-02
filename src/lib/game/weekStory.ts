@@ -8,16 +8,41 @@ import type { Matchup, MatchupBrand } from "@/lib/genrank/matchup";
    최애뺏기! - 이번 주 순위와 한 주 사이에 바뀐 것을 글로 적기
 ======================================== */
 
-/* 첫 화면 맨 위에서 "그래도 바꾸게 할 수 있을까요?" 앞에 놓는 말.
-   상대의 최애가 정말 앞서 있을 때만 순위를 댄다. */
-export function hookText(matchup: Matchup | null): string {
-  const mine = matchup?.target.rank ?? Infinity;
-  const theirs = matchup?.current.rank ?? Infinity;
-
-  return matchup && theirs < mine
-    ? `AI는 ${withJosa(matchup.current.label, "이/가")} ${rankLabel(theirs)}라는데`
-    : "취향이 이렇게 확고한데";
+/* 첫 화면 제목의 "AI는 [신라면이] [1위]라는데" 에 들어가는 두 조각 */
+export interface HookRank {
+  brand: string;
+  rank: string;
 }
+
+/* 이보다 긴 이름은 폭 320px 휴대폰에서 제목 한 줄을 넘는다. */
+const HOOK_LABEL_LENGTH = 6;
+
+/* 첫 화면 제목에서 "그래도 바꾸게 할 수 있을까요?" 앞에 차례로 놓는 순위.
+   상대의 최애가 정말 앞서 있는 대결만 넣는다. 뒤처져 있으면 "그래도"가 뜻에 맞지 않는다. */
+export function hookRanks(matchups: Array<Matchup | null>): HookRank[] {
+  return matchups.flatMap((matchup) => {
+    const mine = matchup?.target.rank ?? Infinity;
+    const theirs = matchup?.current.rank ?? Infinity;
+
+    if (
+      !matchup ||
+      theirs >= mine ||
+      matchup.current.label.length > HOOK_LABEL_LENGTH
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        brand: withJosa(matchup.current.label, "이/가"),
+        rank: rankLabel(theirs),
+      },
+    ];
+  });
+}
+
+/* 댈 순위가 하나도 없을 때 (순위를 받지 못한 주) */
+export const HOOK_WITHOUT_RANK = "취향이 이렇게 확고한데";
 
 /* "지난주 23위에서 25위로 내려감". 견줄 수 없으면 순위만 적는다.
    지난 주간의 순위를 보여 줄 때도 쓰므로 "이번 주"라고 하지 않는다. */

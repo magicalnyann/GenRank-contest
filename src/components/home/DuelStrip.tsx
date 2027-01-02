@@ -2,10 +2,12 @@ import Link from "next/link";
 
 import { buttonStyle } from "@/components/common/buttonStyle";
 import CharacterHead from "@/components/duel/CharacterHead";
+import { RankCat } from "@/components/duel/NoRankCats";
 import RankPlates from "@/components/duel/RankPlates";
 import { CHARACTER_NAMES, stageLabel } from "@/lib/game/labels";
 import { weekLabel } from "@/lib/genrank/format";
 import { withJosa } from "@/lib/korean";
+import { NO_RANK_CATS } from "@/lib/notices";
 
 import type { Duel } from "@/lib/genrank/weekly";
 
@@ -55,7 +57,10 @@ export default function DuelStrip({
           stageId={stage.id}
           side={side}
           eager={eager}
-          className="h-[138px] lg:h-[190px]"
+          /* 5번 그림은 얼굴이 작게 들어 있어 조금 크게 놓는다. */
+          className={
+            stage.id === 5 ? "h-[150px] lg:h-[205px]" : "h-[138px] lg:h-[190px]"
+          }
         />
 
         <div className="min-w-0 flex-1 self-center px-3 py-4 lg:px-5">
@@ -78,6 +83,8 @@ export default function DuelStrip({
           </p>
         )}
 
+        {!matchup && <RankCat stageId={stage.id}>{NO_RANK_CATS}</RankCat>}
+
         <p className="text-[15px] font-bold leading-relaxed">
           {matchup ? matchup.fact.headline : `“${stage.quote}”`}
         </p>
@@ -86,7 +93,7 @@ export default function DuelStrip({
           <Link
             href={`/play/${stage.id}`}
             prefetch={false}
-            className={`${buttonStyle("ink")} shrink-0`}
+            className={`${buttonStyle("pink")} pixel-nav-button pixel-rose shrink-0 whitespace-nowrap`}
           >
             말 걸기
           </Link>

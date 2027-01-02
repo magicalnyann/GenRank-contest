@@ -59,10 +59,11 @@ export default function CollectionPage({
                   href={href}
                   prefetch={false}
                   aria-current={href === path ? "page" : undefined}
-                  className={buttonStyle(
-                    href === path ? "ink" : "white",
-                    "small"
-                  )}
+                  className={`
+                    ${buttonStyle("white", "small")}
+                    pixel-nav-button whitespace-nowrap
+                    ${href === path ? "is-active" : ""}
+                  `}
                 >
                   {label}
                 </Link>
@@ -78,7 +79,7 @@ export default function CollectionPage({
         <Link
           href="/stages"
           prefetch={false}
-          className={`${buttonStyle("yellow", "large")} w-full`}
+          className={`${buttonStyle("yellow", "large")} pixel-nav-button is-active w-full`}
         >
           스테이지 선택
         </Link>

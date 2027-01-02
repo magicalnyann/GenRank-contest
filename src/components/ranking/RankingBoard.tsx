@@ -147,7 +147,11 @@ export default function RankingBoard({
             type="button"
             aria-pressed={id === tab}
             onClick={() => handleSelect(id)}
-            className={`${buttonStyle(id === tab ? "ink" : "white", "small")} shrink-0 whitespace-nowrap`}
+            className={`
+              ${buttonStyle("white", "small")}
+              pixel-nav-button shrink-0 whitespace-nowrap
+              ${id === tab ? "is-active" : ""}
+            `}
           >
             {tabLabel(id)}
           </button>
@@ -214,7 +218,7 @@ export default function RankingBoard({
       <Link
         href={challenge}
         prefetch={false}
-        className={`${buttonStyle("yellow", "large")} mt-6 w-full`}
+        className={`${buttonStyle("yellow", "large")} pixel-nav-button is-active mt-6 w-full`}
       >
         {challenge === "/stages" ? "스테이지 선택" : `${opponent}에게 도전`}
       </Link>

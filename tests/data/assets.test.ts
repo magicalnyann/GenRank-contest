@@ -79,6 +79,16 @@ describe("그림과 소리 파일", () => {
     ).toEqual([]);
   });
 
+  it("첫 화면의 큰 그림과 순위를 받지 못했을 때의 고양이가 모두 있다", () => {
+    expect(
+      missing([
+        "/images/backgrounds/main-visual.webp",
+        "/images/ui/genrank-error.webp",
+        ...stages.map((stage) => `/images/ui/genrank-cat-${stage.id}.webp`),
+      ])
+    ).toEqual([]);
+  });
+
   it("도감의 모자이크와 퀴즈 음악이 있다", () => {
     expect(
       missing([

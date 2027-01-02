@@ -34,7 +34,7 @@ export default function TryPanel({
     >
       <h2
         id="try-title"
-        className="px-3 pb-2 pt-2.5 text-center text-lg font-black leading-tight"
+        className="px-3 pb-1.5 pt-2 text-center text-lg font-black leading-tight lg:pb-2 lg:pt-2.5"
       >
         {name}의 최애를 {withJosa(stage.targetBrand, "으로/로")} 바꿔 보세요
       </h2>
@@ -50,7 +50,7 @@ export default function TryPanel({
       </div>
 
       <div
-        className="relative h-[120px] overflow-hidden border-t-4 border-game-black bg-cover bg-[center_30%] lg:h-44"
+        className="relative h-[104px] overflow-hidden border-t-4 border-game-black bg-cover bg-[center_30%] lg:h-44"
         style={{ backgroundImage: `url("${assetUrl(stage.backgroundImage)}")` }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -58,7 +58,7 @@ export default function TryPanel({
           src={assetUrl(getCharacterImagePath(stage.id, opening.emotion))}
           alt={name}
           fetchPriority="high"
-          className="absolute left-1/2 top-2 w-[300px] max-w-none -translate-x-1/2"
+          className="absolute left-1/2 top-1 w-[258px] max-w-none -translate-x-1/2 lg:top-2 lg:w-[300px]"
         />
       </div>
 
@@ -69,7 +69,7 @@ export default function TryPanel({
           tail="up"
           tailAt="left-1/2"
         >
-          <p className="text-base font-bold leading-relaxed">
+          <p className="text-base font-bold leading-normal lg:leading-relaxed">
             {opening.message}
           </p>
         </SpeechBubble>

@@ -15,7 +15,6 @@ const COLORS = {
   pink: "bg-game-rose text-white",
 
   white: "bg-white text-game-black",
-  ink: "bg-game-navy text-white",
 } as const;
 
 const SIZES = {

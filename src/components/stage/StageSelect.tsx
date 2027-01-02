@@ -17,18 +17,19 @@ import {
 
 import { buttonStyle } from "@/components/common/buttonStyle";
 import RecordError from "@/components/common/RecordError";
+import { NoRankBanner } from "@/components/duel/NoRankCats";
 import RankPlates from "@/components/duel/RankPlates";
 import { RankSource } from "@/components/duel/SourceLine";
 import SpeechBubble from "@/components/duel/SpeechBubble";
 import { stages, totalStages } from "@/data/stages";
 import { useApi } from "@/lib/client/api";
+import { isUnlockedHere, rememberUnlock } from "@/lib/client/hiddenStage";
 import { playSound } from "@/lib/client/sound";
 import {
   CHARACTER_NAMES,
   formatRate,
   MIN_PLAYS_FOR_RATE,
 } from "@/lib/game/labels";
-import { NO_WEEK_NOTICE } from "@/lib/notices";
 
 import { SecretCodeDialog, UnlockedDialog } from "./SecretDialogs";
 import StageCard from "./StageCard";
@@ -51,7 +52,6 @@ export type StagePreview = Pick<
 /* 히든 스테이지를 여는 숨은 길. 오른쪽 화살표를 777번 누르면 암호를 묻는다. */
 const SECRET_CLICK_COUNT = 777;
 
-const HIDDEN_UNLOCK_KEY = "ntr_hidden_stage_07";
 const SECRET_COUNT_KEY = "ntr_secret_click_count";
 
 const HIDDEN_INDEX = stages.findIndex((stage) => stage.isHidden);
@@ -94,11 +94,9 @@ export default function StageSelect({
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      try {
-        if (localStorage.getItem(HIDDEN_UNLOCK_KEY) === "true") {
-          setSecretUnlocked(true);
-        }
+      if (isUnlockedHere()) setSecretUnlocked(true);
 
+      try {
         const saved = Number(localStorage.getItem(SECRET_COUNT_KEY) ?? "0");
 
         if (Number.isInteger(saved) && saved >= 0) {
@@ -117,14 +115,10 @@ export default function StageSelect({
     if (!allCleared) return;
 
     const frame = window.requestAnimationFrame(() => {
-      try {
-        if (localStorage.getItem(HIDDEN_UNLOCK_KEY) === "true") return;
+      if (isUnlockedHere()) return;
 
-        localStorage.setItem(HIDDEN_UNLOCK_KEY, "true");
-      } catch {
-        /* 저장할 수 없으면 올 때마다 알린다. */
-      }
-
+      /* 저장할 수 없으면 올 때마다 알린다. */
+      rememberUnlock();
       setDialog("unlocked");
     });
 
@@ -150,8 +144,9 @@ export default function StageSelect({
   };
 
   const handleUnlock = () => {
+    rememberUnlock();
+
     try {
-      localStorage.setItem(HIDDEN_UNLOCK_KEY, "true");
       localStorage.removeItem(SECRET_COUNT_KEY);
     } catch {
       /* 위와 같다. */
@@ -362,8 +357,8 @@ export default function StageSelect({
 
             <p className="mt-2 text-[15px] font-bold leading-relaxed">
               앞의 여섯 명을 모두 이기면 열립니다.
-              {clearedCount !== null &&
-                ` 지금까지 ${clearedCount}명을 이겼습니다.`}
+              {progress &&
+                ` 지금까지 ${progress.normalClearedCount}명을 이겼습니다.`}
             </p>
 
             {recordError && (
@@ -409,6 +404,7 @@ export default function StageSelect({
             {!stage.isHidden && (
               <div className="mt-4">
                 <RankPlates stage={stage} matchup={preview ?? null} />
+                {!preview && <NoRankBanner className="mt-3" />}
               </div>
             )}
 
@@ -475,14 +471,8 @@ export default function StageSelect({
                 )}
             </div>
 
-            {preview ? (
+            {preview && (
               <RankSource matchup={preview} className="mt-2 px-1" />
-            ) : (
-              !stage.isHidden && (
-                <p className="mt-2 px-1 text-[13px] font-bold leading-snug">
-                  {NO_WEEK_NOTICE}
-                </p>
-              )
             )}
           </>
         )}

@@ -12,7 +12,11 @@ import {
   missingQuoteText,
   testimonyLine,
 } from "@/lib/game/testimony";
-import { hookText, moveText, startBonusReasons } from "@/lib/game/weekStory";
+import {
+  hookRanks,
+  moveText,
+  startBonusReasons,
+} from "@/lib/game/weekStory";
 import { serviceAnswers } from "@/lib/genrank/answers";
 import {
   dayLabel,
@@ -95,21 +99,38 @@ describe("한 주 사이에 바뀐 것", () => {
     expect(moveText({ ...target, rank: null })).toBe("순위 밖");
   });
 
-  it("상대의 최애가 앞서 있을 때만 첫 화면의 물음에 순위를 댄다", () => {
+  it("상대의 최애가 앞서 있는 대결만 첫 화면의 물음에 순위를 댄다", () => {
     const { current } = matchup;
-    const withRank = `AI는 PS5가 ${current.rank}위라는데`;
-    const plain = "취향이 이렇게 확고한데";
+    const line = { brand: "PS5가", rank: `${current.rank}위` };
 
-    expect(hookText(matchup)).toBe(withRank);
-    expect(hookText({ ...matchup, target: { ...target, rank: null } })).toBe(
-      withRank
-    );
+    expect(hookRanks([matchup])).toEqual([line]);
+    expect(
+      hookRanks([{ ...matchup, target: { ...target, rank: null } }])
+    ).toEqual([line]);
 
-    expect(hookText({ ...matchup, target: { ...target, rank: 1 } })).toBe(plain);
-    expect(hookText({ ...matchup, current: { ...current, rank: null } })).toBe(
-      plain
+    expect(hookRanks([{ ...matchup, target: { ...target, rank: 1 } }])).toEqual(
+      []
     );
-    expect(hookText(null)).toBe(plain);
+    expect(
+      hookRanks([{ ...matchup, current: { ...current, rank: null } }])
+    ).toEqual([]);
+
+    /* 받지 못한 대결은 건너뛰고, 받은 대결은 차례를 지킨다. */
+    const other = { ...matchup, current: { ...current, label: "샤넬", rank: 5 } };
+
+    expect(hookRanks([null, matchup, null, other])).toEqual([
+      line,
+      { brand: "샤넬이", rank: "5위" },
+    ]);
+  });
+
+  it("좁은 휴대폰에서 한 줄을 넘는 이름은 첫 화면의 물음에 쓰지 않는다", () => {
+    const { current } = matchup;
+    const withLabel = (label: string) =>
+      hookRanks([{ ...matchup, current: { ...current, label } }]);
+
+    expect(withLabel("엽기떡볶이")).toHaveLength(1);
+    expect(withLabel("아이폰 18 프로 맥스")).toEqual([]);
   });
 
   it("먼저 얻고 시작하는 점수마다 까닭을 적는다", () => {
