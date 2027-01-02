@@ -19,15 +19,15 @@
   "landmarks": [
     {
       "name": "맨 위의 물음",
-      "top": 215,
+      "top": 293,
       "height": 55,
-      "width": 358,
+      "width": 390,
       "fontSize": 22,
       "fontWeight": 900
     },
     {
       "name": "무슨 게임인지 한 줄",
-      "top": 278,
+      "top": 354,
       "height": 41,
       "width": 390,
       "fontSize": 15,
@@ -35,7 +35,7 @@
     },
     {
       "name": "누가 언제 여는지",
-      "top": 326,
+      "top": 402,
       "height": 39,
       "width": 390,
       "fontSize": 14,
@@ -43,15 +43,15 @@
     },
     {
       "name": "바로 해 보는 한 판의 제목",
-      "top": 384,
-      "height": 41,
+      "top": 456,
+      "height": 37,
       "width": 358,
       "fontSize": 18,
       "fontWeight": 900
     },
     {
       "name": "두 브랜드의 이번 주 순위 (GenRank.com 링크)",
-      "top": 425,
+      "top": 493,
       "height": 40,
       "width": 167,
       "fontSize": 13,
@@ -59,7 +59,7 @@
     },
     {
       "name": "눌러서 바로 거는 첫마디",
-      "top": 753,
+      "top": 797,
       "height": 42,
       "width": 334,
       "fontSize": 14,
@@ -67,7 +67,7 @@
     },
     {
       "name": "직접 쓰는 입력창",
-      "top": 851,
+      "top": 895,
       "height": 56,
       "width": 270,
       "fontSize": 16,
@@ -75,7 +75,7 @@
     },
     {
       "name": "보내기 단추",
-      "top": 851,
+      "top": 895,
       "height": 56,
       "width": 56,
       "fontSize": 20,
@@ -83,7 +83,7 @@
     },
     {
       "name": "이번 주 AI 답을 세어 본 것",
-      "top": 1036,
+      "top": 1080,
       "height": 65,
       "width": 358,
       "fontSize": 26,
@@ -91,7 +91,7 @@
     },
     {
       "name": "답 수 세 칸",
-      "top": 1202,
+      "top": 1246,
       "height": 96,
       "width": 358,
       "fontSize": 28,
@@ -99,7 +99,7 @@
     },
     {
       "name": "이번 주 여섯 대결",
-      "top": 2095,
+      "top": 2139,
       "height": 33,
       "width": 366,
       "fontSize": 26,
@@ -143,11 +143,11 @@
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 11415,
+          "height": 11966,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 83,
+          "targets": 84,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
@@ -168,11 +168,11 @@
         },
         "360": {
           "overflow": 0,
-          "height": 10563,
+          "height": 11051,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 83,
+          "targets": 84,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
@@ -193,11 +193,11 @@
         },
         "390": {
           "overflow": 0,
-          "height": 10115,
+          "height": 10620,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 83,
+          "targets": 84,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
@@ -218,11 +218,11 @@
         },
         "412": {
           "overflow": 0,
-          "height": 9781,
+          "height": 10299,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
-          "targets": 83,
+          "targets": 84,
           "textLinks": 14,
           "textLinkSamples": [
             "출처 GenRank.com",
@@ -267,7 +267,7 @@
         },
         "360": {
           "overflow": 0,
-          "height": 2613,
+          "height": 2586,
           "smallestText": 12,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -459,7 +459,7 @@
       "widths": {
         "320": {
           "overflow": 0,
-          "height": 11152,
+          "height": 11126,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "스테이지 선택",
@@ -475,7 +475,7 @@
         },
         "360": {
           "overflow": 0,
-          "height": 7648,
+          "height": 7666,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -491,7 +491,7 @@
         },
         "390": {
           "overflow": 0,
-          "height": 7494,
+          "height": 7578,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
@@ -507,7 +507,7 @@
         },
         "412": {
           "overflow": 0,
-          "height": 7454,
+          "height": 7538,
           "smallestText": 13,
           "smallestTarget": 40,
           "smallestTargetText": "",
